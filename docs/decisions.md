@@ -284,4 +284,7 @@ players would round-trip constantly.
 **Prompted by:** Feature request 2026-09-22: pick one note (e.g. E) and have the drill
 randomize only the string — "play E on one of the highlighted strings."
 **Touches:** `Presentation/Drill/DrillView.swift`; the dormant
-`Infrastructure/Game/GameAllowedNoteNamesStore.swift` gains its first writer.
+`Infrastructure/Game/GameAllowedNoteNamesStore.swift` gains its first writer;
+`Domain/UseCases/SelectNextPromptUseCase.swift` suppresses name-the-note prompts under
+single-note focus (a one-answer quiz is a giveaway rep). Long form:
+`docs/superpowers/specs/2026-09-26-note-focus-picker-design.md`.
