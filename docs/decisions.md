@@ -270,3 +270,18 @@ first correct-answer ding, reported 2026-09-20.
 **Touches:** Touch-mode session configuration (placement under design — likely
 `Infrastructure/Input/TouchInputSource.swift`), leaving
 `Infrastructure/Audio/AudioKitPitchAdapter.swift` and `ComboSoundPlayer.swift` behavior intact.
+
+## 2026-09-26 — Put the target-note picker on the drill screen, not a new screen
+**Choice:** The note-focus control lives on the drill screen beside the existing string
+selector, as another inline setup option. No new screen, no Settings entry.
+**Why:** The drill screen is already where the player scopes a session (string choice lives
+there, `DrillView.swift:28-32`); a second surface for session scope would split one mental
+task across two places. The user chose it explicitly to keep cognitive load down — changing
+focus mid-practice must not require leaving the drill.
+**Considered:** A dedicated screen was rejected as new interface for a single choice. Settings
+placement was rejected because note focus changes per practice session, not per preference —
+players would round-trip constantly.
+**Prompted by:** Feature request 2026-09-22: pick one note (e.g. E) and have the drill
+randomize only the string — "play E on one of the highlighted strings."
+**Touches:** `Presentation/Drill/DrillView.swift`; the dormant
+`Infrastructure/Game/GameAllowedNoteNamesStore.swift` gains its first writer.
