@@ -57,7 +57,7 @@ struct SelectNextPromptTests {
         let uc = SelectNextPromptUseCase(maxBox: 4, nameNoteProbability: 0.5)
         var calls = 0
         let randoms: [Double] = [0.1, 0.0]
-        let prompt = uc.next(allowedStrings: Set([6]), allowedNoteNames: [.e], maxFretInclusive: 11, stats: [:], now: now, randomUnit: {
+        let prompt = uc.next(allowedStrings: Set([6]), allowedNoteNames: [.e, .a], maxFretInclusive: 11, stats: [:], now: now, randomUnit: {
             defer { calls += 1 }
             return randoms[min(calls, randoms.count - 1)]
         })
