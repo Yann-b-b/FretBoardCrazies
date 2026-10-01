@@ -61,7 +61,7 @@ struct SelectNextPromptUseCase {
         }
 
         guard let note = noteFor(key: chosen, maxFretInclusive: maxFretInclusive) else { return nil }
-        let direction: DrillDirection = directionRoll < nameNoteProbability ? .nameNote : .findPosition
+        let direction: DrillDirection = allowedNoteNames.count > 1 && directionRoll < nameNoteProbability ? .nameNote : .findPosition
         return DrillPrompt(direction: direction, targetNote: note, string: chosen.string)
     }
 
