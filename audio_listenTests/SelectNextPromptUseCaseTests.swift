@@ -17,7 +17,7 @@ struct SelectNextPromptUseCaseTests {
         for step in 0..<20 {
             let roll = Double(step) / 20.0
             let prompt = useCase.next(
-                allowedStrings: [0, 1, 2, 3, 4, 5],
+                allowedStrings: [1, 2, 3, 4, 5, 6],
                 allowedNoteNames: [.e],
                 maxFretInclusive: 11,
                 stats: [:],
@@ -30,7 +30,7 @@ struct SelectNextPromptUseCaseTests {
 
     @Test func singleNoteFocusNeverAsksToNameTheNote() {
         let prompt = useCase.next(
-            allowedStrings: [0, 1, 2, 3, 4, 5],
+            allowedStrings: [1, 2, 3, 4, 5, 6],
             allowedNoteNames: [.e],
             maxFretInclusive: 11,
             stats: [:],
@@ -42,7 +42,7 @@ struct SelectNextPromptUseCaseTests {
 
     @Test func multipleNotesStillAskToNameTheNote() {
         let prompt = useCase.next(
-            allowedStrings: [0, 1, 2, 3, 4, 5],
+            allowedStrings: [1, 2, 3, 4, 5, 6],
             allowedNoteNames: Set(NoteName.allCases),
             maxFretInclusive: 11,
             stats: [:],
