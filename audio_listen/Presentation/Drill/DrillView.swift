@@ -3,9 +3,11 @@ import SwiftUI
 struct DrillView: View {
     @StateObject private var viewModel: DrillViewModel
     private let allowedStringsStore: GameAllowedStringsStore
+    private let allowedNoteNamesStore: GameAllowedNoteNamesStore
     private let instrument: Instrument
 
     @State private var allowedStrings: Set<Int> = []
+    @State private var allowedNoteNames: Set<NoteName> = []
     @State private var comboSound = ComboSoundPlayer()
     @State private var checkPop = false
     @State private var beltBurst = false
@@ -34,11 +36,27 @@ struct DrillView: View {
         )
     }
 
-    init(viewModel: DrillViewModel, allowedStringsStore: GameAllowedStringsStore, instrument: Instrument = Instruments.guitar) {
+    private var noteChoiceSelection: Binding<Int> {
+        Binding(
+            get: {
+                guard allowedNoteNames.count == 1, let focused = allowedNoteNames.first else { return -1 }
+                return focused.rawValue
+            },
+            set: { raw in
+                let names = NoteName(rawValue: raw).map { Set([$0]) } ?? Set(NoteName.allCases)
+                allowedNoteNames = names
+                allowedNoteNamesStore.save(names)
+            }
+        )
+    }
+
+    init(viewModel: DrillViewModel, allowedStringsStore: GameAllowedStringsStore, allowedNoteNamesStore: GameAllowedNoteNamesStore, instrument: Instrument = Instruments.guitar) {
         _viewModel = StateObject(wrappedValue: viewModel)
         self.allowedStringsStore = allowedStringsStore
+        self.allowedNoteNamesStore = allowedNoteNamesStore
         self.instrument = instrument
         _allowedStrings = State(initialValue: allowedStringsStore.load(for: instrument))
+        _allowedNoteNames = State(initialValue: allowedNoteNamesStore.load())
     }
 
     var body: some View {
@@ -60,7 +78,10 @@ struct DrillView: View {
                 .scaledToFill()
                 .ignoresSafeArea()
         )
-        .onAppear { allowedStrings = allowedStringsStore.load(for: instrument) }
+        .onAppear {
+            allowedStrings = allowedStringsStore.load(for: instrument)
+            allowedNoteNames = allowedNoteNamesStore.load()
+        }
         .onChange(of: viewModel.comboCount) { oldValue, newValue in
             if newValue > oldValue {
                 comboSound.play(combo: newValue)
@@ -177,13 +198,20 @@ struct DrillView: View {
 
     private var idleSetup: some View {
         VStack(spacing: 16) {
-            Text("Pick strings, then press Space to start").foregroundStyle(.secondary)
+            Text("Pick strings and a note, then press Space to start").foregroundStyle(.secondary)
             Picker("Strings", selection: stringChoiceSelection) {
                 Section("Single string") {
                     ForEach(instrument.singleStringChoices) { Text($0.label).tag($0.id) }
                 }
                 Section("Cumulative") {
                     ForEach(instrument.cumulativeStringChoices) { Text($0.label).tag($0.id) }
+                }
+            }
+            .pickerStyle(.menu)
+            Picker("Note", selection: noteChoiceSelection) {
+                Text("All notes").tag(-1)
+                ForEach(NoteName.allCases, id: \.self) { note in
+                    Text(note.displayName).tag(note.rawValue)
                 }
             }
             .pickerStyle(.menu)

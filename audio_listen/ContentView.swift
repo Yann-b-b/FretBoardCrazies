@@ -39,6 +39,7 @@ struct ContentView: View {
             DrillView(
                 viewModel: container.makeDrillViewModel(),
                 allowedStringsStore: container.allowedStringsStore,
+                allowedNoteNamesStore: container.allowedNoteNamesStore,
                 instrument: container.currentInstrument
             )
             .id("\(touchMode)-\(selectedInstrumentId)")
