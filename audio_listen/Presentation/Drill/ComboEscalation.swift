@@ -38,13 +38,13 @@ enum ComboEscalation {
     private static func wiggle(for combo: Int, tier: ComboTier) -> CGFloat {
         switch tier {
         case .none, .two:
-            return 0
+            0
         case .one:
-            return ramp(combo, start: 2, end: ComboTier.tier2Threshold - 1)
+            ramp(combo, start: 2, end: ComboTier.tier2Threshold - 1)
         case .three:
-            return ramp(combo, start: ComboTier.tier3Threshold, end: ComboTier.tier4Threshold - 1)
+            ramp(combo, start: ComboTier.tier3Threshold, end: ComboTier.tier4Threshold - 1)
         case .four:
-            return maxWiggle
+            maxWiggle
         }
     }
 

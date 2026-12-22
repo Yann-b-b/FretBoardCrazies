@@ -35,7 +35,7 @@ struct FretboardView: View {
         }
         .frame(minHeight: minHeight)
         .background(Color(white: 0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(.rect(cornerRadius: 12))
     }
 
     private func fretLines(_ geo: FretboardGeometry) -> some View {
@@ -111,9 +111,9 @@ struct FretboardView: View {
 
     private func color(for level: MasteryLevel) -> Color {
         switch level {
-        case .unseen: return Color.gray.opacity(0.4)
-        case .learning: return .orange
-        case .mastered: return .green
+        case .unseen: Color.gray.opacity(0.4)
+        case .learning: .orange
+        case .mastered: .green
         }
     }
 
@@ -143,7 +143,7 @@ private struct TapToFret: ViewModifier {
     func body(content: Content) -> some View {
         if let onTap {
             content
-                .contentShape(Rectangle())
+                .contentShape(.rect)
                 .gesture(
                     DragGesture(minimumDistance: 0).onEnded { value in
                         if let position = geo.hitTest(point: value.location) {

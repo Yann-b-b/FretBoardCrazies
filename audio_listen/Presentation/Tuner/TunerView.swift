@@ -54,12 +54,12 @@ struct TunerView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
-            Image("bg-tuner")
+        .background {
+            Image(decorative: "bg-tuner")
                 .resizable()
                 .scaledToFill()
                 .ignoresSafeArea()
-        )
+        }
         .onDisappear {
             viewModel.stopListening()
         }

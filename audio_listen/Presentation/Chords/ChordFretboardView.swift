@@ -23,7 +23,7 @@ struct ChordFretboardView: View {
         }
         .frame(minHeight: 220)
         .background(Color(white: 0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(.rect(cornerRadius: 12))
     }
 
     private func fretLines(_ geo: FretboardGeometry) -> some View {

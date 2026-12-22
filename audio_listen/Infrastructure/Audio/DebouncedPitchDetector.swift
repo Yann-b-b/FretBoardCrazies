@@ -50,7 +50,7 @@ final class DebouncedPitchDetector: PitchDetectorProtocol {
     private var pendingWorkItem: DispatchWorkItem?
     
     private func handlePitch(_ pitch: DetectedPitch) {
-        let now = Date()
+        let now = Date.now
         
         if lastNote == pitch.note {
             if let start = lastNoteTime {

@@ -26,12 +26,12 @@ struct SettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
-            Image("bg-settings")
+        .background {
+            Image(decorative: "bg-settings")
                 .resizable()
                 .scaledToFill()
                 .ignoresSafeArea()
-        )
+        }
         .navigationTitle("Settings")
     }
 }

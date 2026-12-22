@@ -82,14 +82,14 @@ private struct NavRail: View {
                         .font(.footnote)
                         .frame(width: NavRail.tapTargetSize, height: NavRail.tapTargetSize)
                         .foregroundStyle(selection == tab ? Color.accentColor : Color.secondary)
-                        .background(selection == tab ? Color.accentColor.opacity(0.18) : Color.clear, in: Circle())
+                        .background(selection == tab ? Color.accentColor.opacity(0.18) : Color.clear, in: .circle)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tab.title)
             }
         }
         .padding(4)
-        .background(.ultraThinMaterial, in: Capsule())
+        .background(.ultraThinMaterial, in: .capsule)
         .shadow(radius: 8, y: 2)
     }
 }

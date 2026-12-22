@@ -35,7 +35,7 @@ struct ChordSuggesterView: View {
         .padding(.vertical)
         .task(id: TimerKey(playing: auto.isPlaying, pace: auto.pace, step: session.step)) {
             guard auto.isPlaying else { return }
-            try? await Task.sleep(nanoseconds: UInt64(auto.pace * 1_000_000_000))
+            try? await Task.sleep(for: .seconds(auto.pace))
             if !Task.isCancelled { session.advance() }
         }
     }
@@ -78,12 +78,14 @@ struct ChordSuggesterView: View {
                         .padding(.vertical, 12).padding(.horizontal, 18)
                 }
                 .buttonStyle(.bordered)
+                .accessibilityLabel("Reset to tonic")
 
                 Button { auto.isPlaying.toggle() } label: {
                     Image(systemName: auto.isPlaying ? "pause.fill" : "play.fill")
                         .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
                 }
                 .buttonStyle(.borderedProminent)
+                .accessibilityLabel(auto.isPlaying ? "Pause" : "Play")
 
                 Button {
                     auto.isPlaying = false
@@ -123,6 +125,7 @@ struct ChordSuggesterView: View {
             } label: {
                 Image(systemName: session.revealed ? "eye" : "eye.slash")
             }
+            .accessibilityLabel(session.revealed ? "Hide fingering" : "Show fingering")
         }
         .padding(.horizontal)
     }

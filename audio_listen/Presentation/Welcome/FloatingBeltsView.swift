@@ -16,7 +16,7 @@ struct FloatingBeltsView: View {
     var body: some View {
         GeometryReader { proxy in
             ForEach(sprites) { sprite in
-                Image(sprite.assetName)
+                Image(decorative: sprite.assetName)
                     .resizable()
                     .scaledToFit()
                     .frame(width: 60, height: 60)

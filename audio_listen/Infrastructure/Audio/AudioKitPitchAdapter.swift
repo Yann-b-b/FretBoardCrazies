@@ -39,7 +39,7 @@ final class AudioKitPitchAdapter: PitchDetectorProtocol {
         guard !isRunning else { return }
 
         #if os(iOS)
-        try Settings.setSession(category: .playAndRecord, with: [.defaultToSpeaker, .allowBluetooth])
+        try Settings.setSession(category: .playAndRecord, with: [.defaultToSpeaker, .allowBluetoothHFP])
         #endif
 
         guard let input = engine.input else {

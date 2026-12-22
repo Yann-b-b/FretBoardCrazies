@@ -223,7 +223,7 @@ final class DrillViewModel: ObservableObject {
         let current = all[prompt.itemKey] ?? ItemStats.unseen(at: clock.now())
         all[prompt.itemKey] = updateStats.applyCorrect(to: current, reactionTime: reactionTime, now: clock.now())
         progressRepository.save(all, for: instrument)
-        let mastered = all.values.filter { $0.box >= DrillTuning.maxBox }.count
+        let mastered = all.values.count { $0.box >= DrillTuning.maxBox }
         dailyHistoryStore.recordCorrect(for: instrument, now: clock.now(), reactionTime: reactionTime, masteredCount: mastered)
         todayCount = dailyHistoryStore.todayReps(for: instrument, now: clock.now())
         beltRank = BeltRank.from(stats: all, maxBox: DrillTuning.maxBox, universeSize: DrillTuning.universeSize(for: instrument))

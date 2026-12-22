@@ -1,5 +1,5 @@
 import Foundation
 
 struct SystemClock: Clock {
-    func now() -> Date { Date() }
+    func now() -> Date { Date.now }
 }

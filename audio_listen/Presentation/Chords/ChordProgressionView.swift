@@ -44,7 +44,7 @@ struct ChordProgressionView: View {
         .padding(.vertical)
         .task(id: TimerKey(playing: auto.isPlaying, pace: auto.pace, index: session.index)) {
             guard auto.isPlaying else { return }
-            try? await Task.sleep(nanoseconds: UInt64(auto.pace * 1_000_000_000))
+            try? await Task.sleep(for: .seconds(auto.pace))
             if !Task.isCancelled { session.advance() }
         }
     }
@@ -60,12 +60,14 @@ struct ChordProgressionView: View {
                         .padding(.vertical, 12).padding(.horizontal, 18)
                 }
                 .buttonStyle(.bordered)
+                .accessibilityLabel("Previous chord")
 
                 Button { auto.isPlaying.toggle() } label: {
                     Image(systemName: auto.isPlaying ? "pause.fill" : "play.fill")
                         .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
                 }
                 .buttonStyle(.borderedProminent)
+                .accessibilityLabel(auto.isPlaying ? "Pause" : "Play")
 
                 Button {
                     auto.isPlaying = false
@@ -110,6 +112,7 @@ struct ChordProgressionView: View {
             } label: {
                 Image(systemName: session.displayMode == .nameOnly ? "eye.slash" : "eye")
             }
+            .accessibilityLabel(session.displayMode == .nameOnly ? "Show fingering" : "Hide fingering")
         }
         .padding(.horizontal)
     }

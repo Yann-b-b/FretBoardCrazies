@@ -8,7 +8,7 @@ struct WelcomeView: View {
 
     var body: some View {
         ZStack {
-            Image("bg-welcome")
+            Image(decorative: "bg-welcome")
                 .resizable()
                 .scaledToFill()
                 .ignoresSafeArea()
@@ -23,7 +23,7 @@ struct WelcomeView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 HStack(spacing: 16) {
-                    Image("flame-small")
+                    Image(decorative: "flame-small")
                         .resizable()
                         .scaledToFit()
                         .frame(height: compact ? 36 : 48)
@@ -31,7 +31,7 @@ struct WelcomeView: View {
                         ForEach(InputMode.allCases, id: \.self, content: entryButton)
                     }
                     .frame(maxWidth: 320)
-                    Image("flame-large")
+                    Image(decorative: "flame-large")
                         .resizable()
                         .scaledToFit()
                         .frame(height: compact ? 44 : 60)

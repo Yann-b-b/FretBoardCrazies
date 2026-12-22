@@ -41,9 +41,9 @@ struct TrendView: View {
 
     private func value(for record: DailyRecord) -> Double {
         switch metric {
-        case .reps: return Double(record.reps)
-        case .mastered: return Double(record.masteredSnapshot)
-        case .reaction: return record.averageReaction
+        case .reps: Double(record.reps)
+        case .mastered: Double(record.masteredSnapshot)
+        case .reaction: record.averageReaction
         }
     }
 }

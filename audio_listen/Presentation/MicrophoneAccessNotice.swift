@@ -6,7 +6,7 @@ struct MicrophoneAccessNotice: View {
             Text(MicrophonePermissionCopy.denied)
                 .foregroundStyle(.red)
                 .multilineTextAlignment(.center)
-            Button("Open Settings") { openSystemSettings() }
+            Button("Open Settings", action: openSystemSettings)
                 .buttonStyle(.borderedProminent)
         }
         .padding()

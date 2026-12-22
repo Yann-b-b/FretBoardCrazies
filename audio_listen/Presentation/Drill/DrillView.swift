@@ -72,12 +72,12 @@ struct DrillView: View {
         }
         .padding(compact ? 12 : 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: compact ? .top : .center)
-        .background(
-            Image("bg-drill")
+        .background {
+            Image(decorative: "bg-drill")
                 .resizable()
                 .scaledToFill()
                 .ignoresSafeArea()
-        )
+        }
         .onAppear {
             allowedStrings = allowedStringsStore.load(for: instrument)
             allowedNoteNames = allowedNoteNamesStore.load()
@@ -89,15 +89,24 @@ struct DrillView: View {
         }
         .onChange(of: viewModel.beltRank.belt) { oldBelt, newBelt in
             guard newBelt.outranks(oldBelt) else { return }
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) {
-                beltBurst = true
-                beltPulse = true
+            celebrateBeltPromotion()
+        }
+    }
+
+    private func celebrateBeltPromotion() {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) {
+            beltBurst = true
+            beltPulse = true
+        }
+        Task {
+            do {
+                try await Task.sleep(for: .seconds(1))
+            } catch {
+                return
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                withAnimation(.easeOut(duration: 0.4)) {
-                    beltBurst = false
-                    beltPulse = false
-                }
+            withAnimation(.easeOut(duration: 0.4)) {
+                beltBurst = false
+                beltPulse = false
             }
         }
     }
@@ -107,13 +116,13 @@ struct DrillView: View {
             Text("Fretboard Drill").font(.title2).bold()
             Spacer()
             HStack(spacing: 6) {
-                Image(viewModel.beltRank.belt.assetName)
+                Image(decorative: viewModel.beltRank.belt.assetName)
                     .resizable()
                     .scaledToFit()
                     .frame(height: beltHeight)
                     .scaleEffect(beltPulse ? 1.3 : 1.0)
                     .overlay {
-                        Image("combo-burst")
+                        Image(decorative: "combo-burst")
                             .resizable()
                             .scaledToFit()
                             .frame(height: burstHeight)
@@ -133,7 +142,7 @@ struct DrillView: View {
         let visual = ComboEscalation.visual(for: viewModel.comboCount)
         let scale = min(1.0 + Double(viewModel.comboCount) * 0.05, 1.6)
         return HStack(spacing: 6) {
-            Image(visual.flameAsset)
+            Image(decorative: visual.flameAsset)
                 .resizable()
                 .scaledToFit()
                 .frame(height: flameHeight)
@@ -179,7 +188,7 @@ struct DrillView: View {
         case .success(let time, let prompt):
             promptView(prompt, reveal: true)
             HStack(spacing: 8) {
-                Image("correct-sticker")
+                Image(decorative: "correct-sticker")
                     .resizable()
                     .scaledToFit()
                     .frame(height: correctHeight)
@@ -204,7 +213,7 @@ struct DrillView: View {
                 notePicker
             }
             FretboardView(heatmap: [:], minHeight: fretboardHeight, instrument: instrument)
-            Button("Start") { viewModel.start() }
+            Button("Start", action: viewModel.start)
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.space, modifiers: [])
                 .disabled(allowedStrings.isEmpty)
@@ -268,12 +277,12 @@ struct DrillView: View {
 
     private var controlButtons: some View {
         HStack(spacing: 16) {
-            Button("Skip") { viewModel.skip() }
+            Button("Skip", action: viewModel.skip)
                 .keyboardShortcut("s", modifiers: [])
-            Button("End") { viewModel.stop() }
+            Button("End", action: viewModel.stop)
                 .keyboardShortcut(.cancelAction)
                 .tint(.red)
-            Button("Next") { viewModel.start() }
+            Button("Next", action: viewModel.start)
                 .keyboardShortcut(.space, modifiers: [])
         }
     }

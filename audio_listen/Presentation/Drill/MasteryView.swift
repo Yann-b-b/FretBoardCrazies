@@ -36,19 +36,19 @@ struct MasteryView: View {
         }
         .scrollContentBackground(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
-            Image("bg-progress")
+        .background {
+            Image(decorative: "bg-progress")
                 .resizable()
                 .scaledToFill()
                 .ignoresSafeArea()
-        )
+        }
         .onAppear(perform: reload)
     }
 
     private var beltCard: some View {
         VStack(spacing: 6) {
             HStack(spacing: 8) {
-                Image(beltRank.belt.assetName)
+                Image(decorative: beltRank.belt.assetName)
                     .resizable()
                     .scaledToFit()
                     .frame(height: 32)
