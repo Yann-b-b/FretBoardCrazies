@@ -1,8 +1,10 @@
 import AVFoundation
+import os
 
 final class ComboSoundPlayer {
     private var players: [String: AVAudioPlayer] = [:]
     private var lastTier: ComboTier = .none
+    private let logger = Logger(subsystem: "com.yannbaglinbunod.fretboardmastery", category: "ComboSoundPlayer")
 
     private let hitFiles: [ComboTier: String] = [
         .one: "combo-hit-1",
@@ -40,10 +42,18 @@ final class ComboSoundPlayer {
 
     private func player(named name: String) -> AVAudioPlayer? {
         if let existing = players[name] { return existing }
-        guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
-              let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
-        player.prepareToPlay()
-        players[name] = player
-        return player
+        guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else {
+            logger.error("Combo sound \(name, privacy: .public).wav is missing from the app bundle")
+            return nil
+        }
+        do {
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.prepareToPlay()
+            players[name] = player
+            return player
+        } catch {
+            logger.error("Combo sound \(name, privacy: .public).wav failed to load: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 }
