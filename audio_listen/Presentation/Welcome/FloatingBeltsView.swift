@@ -10,6 +10,7 @@ struct FloatingBeltsView: View {
     }
 
     @State private var animate = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let sprites = FloatingBeltsView.makeSprites()
 
@@ -36,7 +37,7 @@ struct FloatingBeltsView: View {
             }
         }
         .allowsHitTesting(false)
-        .onAppear { animate = true }
+        .onAppear { animate = !reduceMotion }
     }
 
     private static func makeSprites() -> [Sprite] {

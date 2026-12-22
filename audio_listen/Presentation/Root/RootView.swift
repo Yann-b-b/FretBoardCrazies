@@ -7,7 +7,7 @@ struct RootView: View {
         switch viewModel.route {
         case .welcome:
             WelcomeView(onStart: { mode in
-                withAnimation(.easeInOut) { viewModel.enterApp(using: mode) }
+                withAnimation(Motion.settle) { viewModel.enterApp(using: mode) }
             })
             .transition(.opacity)
         case .main:

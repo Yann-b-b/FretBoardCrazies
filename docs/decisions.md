@@ -288,3 +288,27 @@ randomize only the string — "play E on one of the highlighted strings."
 `Domain/UseCases/SelectNextPromptUseCase.swift` suppresses name-the-note prompts under
 single-note focus (a one-answer quiz is a giveaway rep). Long form:
 `docs/superpowers/specs/2026-09-26-note-focus-picker-design.md`.
+
+## 2026-12-22 — Dress the control layer as paper-cut stickers, keep glass to the nav rail (ios-ui-craft pass)
+**Choice:** On branch `deslop-uicraft`, every control and readout is restyled to match the
+existing illustrated art instead of stock iOS: one persimmon accent (`AccentColor`), warm
+adaptive ink/paper colours, SF Rounded heavy type, capsule "sticker" buttons and paper panels
+with a hard offset cut shadow, and a rosewood fretboard with brass frets. Liquid Glass is used
+once, on the floating nav rail (`glassEffect` behind `#available(iOS 26, macOS 26)`, falling
+back to `ultraThinMaterial`). All design constants live in `Presentation/Theme/Theme.swift`.
+**Why:** The backgrounds, belts and flames already give the app a paper-cut identity; the
+generic part was the system-blue layer above them. Extending the art's own language (die-cut
+shapes, hard shadows, warm palette) removes the mismatch without new assets or dependencies.
+Glass stays on navigation only because glass over game content would fight the illustration.
+**Considered:** Glass buttons and chips across the drill screen — rejected, it reads as stock
+iOS 26 and competes with the artwork. A dark "stage" scrim over the backgrounds — rejected,
+the assets already ship dark variants. Bundled display fonts — rejected, no font files; SF
+Rounded carries the playful tone.
+**Prompted by:** The de-slop comparison request (old look vs. two skill-guided passes), and the
+landscape constraint that the whole drill screen must fit with no scrolling: the combo badge
+moved into the header and status + Skip/End/Next share one row so the fretboard gets the
+remaining height.
+**Touches:** `Presentation/Theme/` (new), `ContentView.swift` nav rail, Welcome, Drill,
+`FretboardView`, Progress (`MasteryView`, `TrendView`), Tuner, Settings,
+`MicrophoneAccessNotice`, colour sets in `Assets.xcassets`. No game logic, audio, persistence
+or navigation changes.

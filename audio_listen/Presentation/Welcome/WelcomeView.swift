@@ -4,53 +4,68 @@ struct WelcomeView: View {
     let onStart: (InputMode) -> Void
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @State private var chosenMode: InputMode?
+
+    private static let entryColumnMaxWidth: CGFloat = 340
+    private static let wordmarkTilt = Angle.degrees(-2)
+
     private var compact: Bool { verticalSizeClass == .compact }
+
+    private var wordmark: AttributedString {
+        var board = AttributedString("FretBoard")
+        board.foregroundColor = Palette.ink
+        var mastery = AttributedString("Mastery")
+        mastery.foregroundColor = Palette.accent
+        return board + mastery
+    }
 
     var body: some View {
         ZStack {
-            Image(decorative: "bg-welcome")
-                .resizable()
-                .scaledToFill()
-                .ignoresSafeArea()
+            PaperBackdrop(assetName: "bg-welcome")
 
             FloatingBeltsView()
 
-            VStack(spacing: compact ? 12 : 20) {
-                Text("FretBoardMastery")
-                    .font(.system(size: compact ? 34 : 48, weight: .bold))
-                Text("Learn every note on the fretboard, one drill at a time.")
-                    .font(compact ? .subheadline : .title3)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                HStack(spacing: 16) {
+            VStack(spacing: compact ? Spacing.medium : Spacing.xLarge) {
+                VStack(spacing: Spacing.xSmall) {
+                    Text(wordmark)
+                        .font(compact ? Typeface.wordmarkCompact : Typeface.wordmarkRegular)
+                        .rotationEffect(Self.wordmarkTilt)
+                        .minimumScaleFactor(Typeface.tightFitScale)
+                        .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Learn every note on the fretboard, one drill at a time.")
+                        .font(compact ? Typeface.body : Typeface.sectionTitle)
+                        .foregroundStyle(Palette.inkSoft)
+                        .multilineTextAlignment(.center)
+                }
+                HStack(spacing: Spacing.large) {
                     Image(decorative: "flame-small")
                         .resizable()
                         .scaledToFit()
                         .frame(height: compact ? 36 : 48)
-                    VStack(spacing: 10) {
+                    VStack(spacing: Spacing.medium) {
                         ForEach(InputMode.allCases, id: \.self, content: entryButton)
                     }
-                    .frame(maxWidth: 320)
+                    .frame(maxWidth: Self.entryColumnMaxWidth)
                     Image(decorative: "flame-large")
                         .resizable()
                         .scaledToFit()
                         .frame(height: compact ? 44 : 60)
                 }
             }
-            .padding(compact ? 20 : 40)
+            .padding(compact ? Spacing.large : Spacing.xxLarge)
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: chosenMode)
     }
 
     private func entryButton(for mode: InputMode) -> some View {
         Button {
+            chosenMode = mode
             onStart(mode)
         } label: {
             Label(mode.title, systemImage: mode.systemImage)
-                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(mode == .instrument ? Color.accentColor : Color.secondary)
-        .controlSize(.large)
+        .buttonStyle(.sticker(mode == .instrument ? .primary : .quiet, fillsWidth: true))
         .accessibilityLabel(mode.title)
     }
 }
