@@ -197,30 +197,40 @@ struct DrillView: View {
     }
 
     private var idleSetup: some View {
-        VStack(spacing: 16) {
-            Text("Pick strings and a note, then press Space to start").foregroundStyle(.secondary)
-            Picker("Strings", selection: stringChoiceSelection) {
-                Section("Single string") {
-                    ForEach(instrument.singleStringChoices) { Text($0.label).tag($0.id) }
-                }
-                Section("Cumulative") {
-                    ForEach(instrument.cumulativeStringChoices) { Text($0.label).tag($0.id) }
-                }
+        VStack(spacing: compact ? 8 : 16) {
+            Text("Pick strings and a note, then start").foregroundStyle(.secondary)
+            HStack(spacing: 24) {
+                stringPicker
+                notePicker
             }
-            .pickerStyle(.menu)
-            Picker("Note", selection: noteChoiceSelection) {
-                Text("All notes").tag(-1)
-                ForEach(NoteName.allCases, id: \.self) { note in
-                    Text(note.displayName).tag(note.rawValue)
-                }
-            }
-            .pickerStyle(.menu)
             FretboardView(heatmap: [:], minHeight: fretboardHeight, instrument: instrument)
             Button("Start") { viewModel.start() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.space, modifiers: [])
                 .disabled(allowedStrings.isEmpty)
         }
+    }
+
+    private var stringPicker: some View {
+        Picker("Strings", selection: stringChoiceSelection) {
+            Section("Single string") {
+                ForEach(instrument.singleStringChoices) { Text($0.label).tag($0.id) }
+            }
+            Section("Cumulative") {
+                ForEach(instrument.cumulativeStringChoices) { Text($0.label).tag($0.id) }
+            }
+        }
+        .pickerStyle(.menu)
+    }
+
+    private var notePicker: some View {
+        Picker("Note", selection: noteChoiceSelection) {
+            Text("All notes").tag(-1)
+            ForEach(NoteName.allCases, id: \.self) { note in
+                Text(note.displayName).tag(note.rawValue)
+            }
+        }
+        .pickerStyle(.menu)
     }
 
     private func promptView(_ prompt: DrillPrompt, reveal: Bool) -> some View {
