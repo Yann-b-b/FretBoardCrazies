@@ -288,3 +288,51 @@ randomize only the string — "play E on one of the highlighted strings."
 `Domain/UseCases/SelectNextPromptUseCase.swift` suppresses name-the-note prompts under
 single-note focus (a one-answer quiz is a giveaway rep). Long form:
 `docs/superpowers/specs/2026-09-26-note-focus-picker-design.md`.
+
+## 2026-12-22 — Do hands-on work on the primary laptop; keep the subsidiary as a background worker
+**Choice:** UI iteration, simulator runs and device builds happen on the primary laptop. The
+always-on subsidiary (reachable as `ssh subsidiary` over Tailscale) holds a full clone at the
+same path with Xcode, an iOS simulator runtime, fastlane and Claude Code, and is used only for
+unattended sessions and test runs. GitHub is the hub between the two: push from whichever
+machine did the work, pull on the other before starting.
+**Why:** Most open work is visual and tactile (layout, fretboard, sound, mic). Seeing it from
+the subsidiary means screen-sharing a simulator over the tailnet, and a phone pairs with one
+Mac at a time.
+**Considered:** Moving all development to the subsidiary was the original request and was set
+up end to end, then dropped once the cost of viewing changes remotely was clear.
+**Prompted by:** Request on 2026-12-21 to run everything from the subsidiary, reconsidered on
+2026-12-22 after the setup was working.
+**Touches:** No repo files. The subsidiary has no code-signing identity, so it builds for the
+simulator only.
+
+## 2026-12-22 — Run the design clean-up as a three-way comparison on branches, with code fixes on dev
+**Choice:** Code-quality fixes that cause no visible change land directly on `dev` (reviewed
+with Paul Hudson's `swiftui-pro` skill). Visual changes are produced twice, on `deslop-wholiver`
+(guided by `wholiver/swiftui-design-skill`) and `deslop-uicraft` (guided by `ios-ui-craft`), and
+judged against the current look from identical screenshots. Nothing visual merges to `dev`
+until one direction is picked.
+**Why:** The owner cares about the output more than the code and wants to choose by looking.
+Keeping the code pass visually neutral gives all three variants the same baseline, so any
+difference in the screenshots is a design difference.
+**Considered:** A single design pass with one skill was the first proposal; the owner asked for
+both skills side by side. `ios-ui-craft` was flagged as riskier because its own maintainers
+disabled it as an "aesthetic manifesto" (dark-first, Liquid Glass) that could pull the app away
+from its illustrated identity; it is included anyway so the comparison shows that directly.
+**Prompted by:** The unreleased note picker pushed the drill setup screen off a landscape
+iPhone, which exposed that layout had never been checked from screenshots.
+**Touches:** `audio_listenUITests/ScreenWalkUITests.swift` (opt-in screen walk, enabled with
+`TEST_RUNNER_SCREEN_WALK_DIR`), `Presentation/Drill/DrillView.swift`, 22 files in the code pass.
+
+## 2026-12-22 — Trigger a swiftui-pro review from superpowers' completion skills with a hook
+**Choice:** A `PostToolUse` hook on the `Skill` tool (`~/.claude/hooks/swiftui-review.sh`, in
+user settings) fires when `superpowers:verification-before-completion`,
+`finishing-a-development-branch` or `requesting-code-review` loads. If Swift files changed
+relative to the upstream branch, it tells Claude to dispatch a subagent that reviews exactly
+those files with `swiftui-pro`, then apply what it agrees with and rerun tests.
+**Why:** Hooks cannot detect "a superpowers workflow has finished"; the completion-phase skills
+loading is the closest observable event. A per-session fingerprint of the diff stops repeats.
+**Considered:** A `Stop` hook that blocks until a review has run was rejected as heavier and
+prone to blocking unrelated turns. Putting the rule in CLAUDE.md was rejected because it relies
+on memory rather than firing on an event.
+**Prompted by:** Request on 2026-12-22 for the review to run automatically after superpowers work.
+**Touches:** `~/.claude/settings.json`, `~/.claude/hooks/swiftui-review.sh` (outside the repo).
