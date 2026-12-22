@@ -324,8 +324,9 @@ iPhone, which exposed that layout had never been checked from screenshots.
 `TEST_RUNNER_SCREEN_WALK_DIR`), `Presentation/Drill/DrillView.swift`, 22 files in the code pass.
 
 ## 2026-12-22 — Trigger a swiftui-pro review from superpowers' completion skills with a hook
-**Choice:** A `PostToolUse` hook on the `Skill` tool (`~/.claude/hooks/swiftui-review.sh`, in
-user settings) fires when `superpowers:verification-before-completion`,
+**Choice:** A `PostToolUse` hook on the `Skill` tool, scoped to this repository
+(`.claude/settings.local.json` running `.claude/hooks/swiftui-review.sh`), fires when
+`superpowers:verification-before-completion`,
 `finishing-a-development-branch` or `requesting-code-review` loads. If Swift files changed
 relative to the upstream branch, it tells Claude to dispatch a subagent that reviews exactly
 those files with `swiftui-pro`, then apply what it agrees with and rerun tests.
@@ -334,5 +335,11 @@ loading is the closest observable event. A per-session fingerprint of the diff s
 **Considered:** A `Stop` hook that blocks until a review has run was rejected as heavier and
 prone to blocking unrelated turns. Putting the rule in CLAUDE.md was rejected because it relies
 on memory rather than firing on an event.
+The hook was first installed in user settings and moved into this repository the same day,
+because superpowers is used in unrelated projects where a SwiftUI review should not fire. The
+settings entry names the script by absolute path: the documented `$CLAUDE_PROJECT_DIR` form
+resolves to the worktree in a session started inside `.claude/worktrees/`, where the script does
+not exist.
 **Prompted by:** Request on 2026-12-22 for the review to run automatically after superpowers work.
-**Touches:** `~/.claude/settings.json`, `~/.claude/hooks/swiftui-review.sh` (outside the repo).
+**Touches:** `.claude/settings.local.json`, `.claude/hooks/swiftui-review.sh`. Both sit under the
+gitignored `.claude/`, so they exist on this laptop only and are not in a clone.
