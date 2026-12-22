@@ -4,6 +4,7 @@ import XCTest
 final class ScreenWalkUITests: XCTestCase {
     private static let outputDirectoryVariable = "SCREEN_WALK_DIR"
     private static let settleSeconds: TimeInterval = 1.0
+    private static let scrollingTabTitles: Set<String> = ["Progress", "Settings"]
 
     private var outputDirectory: URL!
     private var shotIndex = 0
@@ -50,6 +51,10 @@ final class ScreenWalkUITests: XCTestCase {
             }
             tab.tap()
             try capture(tabTitle.lowercased())
+            if Self.scrollingTabTitles.contains(tabTitle) {
+                app.swipeUp()
+                try capture("\(tabTitle.lowercased())-scrolled")
+            }
         }
     }
 
