@@ -28,6 +28,7 @@ final class DrillViewModel: ObservableObject {
     private let maxFretInclusive: () -> Int
     private let countdownEnabled: Bool
     private let randomUnit: () -> Double
+    private let startingCombo: Int
     private let instrument: Instrument
 
     private var inputSubscription: AnyCancellable?
@@ -53,6 +54,7 @@ final class DrillViewModel: ObservableObject {
         maxFretInclusive: @escaping () -> Int,
         countdownEnabled: Bool,
         randomUnit: @escaping () -> Double,
+        startingCombo: Int = 0,
         instrument: Instrument = Instruments.guitar
     ) {
         self.input = input
@@ -71,6 +73,7 @@ final class DrillViewModel: ObservableObject {
         self.maxFretInclusive = maxFretInclusive
         self.countdownEnabled = countdownEnabled
         self.randomUnit = randomUnit
+        self.startingCombo = startingCombo
         self.instrument = instrument
         self.todayCount = dailyHistoryStore.todayReps(for: instrument, now: clock.now())
         self.beltRank = BeltRank.from(stats: progressRepository.loadAll(for: instrument), maxBox: DrillTuning.maxBox, universeSize: DrillTuning.universeSize(for: instrument))
@@ -85,7 +88,7 @@ final class DrillViewModel: ObservableObject {
     func start() {
         countdownToken = nil
         autoAdvanceToken = nil
-        comboCount = 0
+        comboCount = startingCombo
         lastWrongPosition = nil
         errorMessage = nil
         isMicrophoneAccessDenied = false

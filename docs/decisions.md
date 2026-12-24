@@ -378,3 +378,29 @@ up the idle "Detected" and "0.0 Hz" readouts, which the wholiver pass left in pl
 light-only). A mix of wholiver's drill layout with UI Craft's styling was offered and not taken.
 **Prompted by:** Owner's decision on 2026-12-24 after trying the build on device.
 **Touches:** Everything listed in the ios-ui-craft entry above.
+
+## 2026-12-24 — Make every visible state reachable by a frame catalogue with approved baselines
+**Choice:** The single happy-path screen walk is replaced by a frame catalogue
+(`audio_listenUITests/Frames/FrameCatalogue.swift`): a list of scenarios, each naming a state,
+the steps to reach it and what must be visible. A debug-only launch fixture
+(`audio_listen/DI/FrameFixture.swift`, read from the `FRAME_FIXTURE` environment variable) seeds
+progress, sets a starting combo, freezes the clock and replaces the microphone with scripted
+pitches, so combo tiers, belt promotion, a listening tuner and mic-denied notices are reachable
+on a simulator. `scripts/frames.py` captures the catalogue in light and dark, compares each
+frame with `frames/approved/`, and lists the new and changed ones for review. The rule that
+every visible change extends the catalogue lives in `CLAUDE.md`.
+**Why:** The owner does not want any state shipped that has not been looked at. The old walk
+reached ten frames; correct answers, combo flames, promotion, dark mode and bass were only
+checkable by hand on a phone.
+**Considered:** Reaching the states by really playing (fifty fast correct taps for the rainbow
+flame) was rejected as slow and timing-dependent. Snapshot-testing views in isolation was
+rejected because it skips the real navigation and layout the overflow bug came from. Pixel
+equality as a pass/fail gate was rejected because sprites and flames animate; the comparison
+only decides which frames a reviewer must open.
+**Prompted by:** The owner's request on 2026-12-24 after the 1.2.0 checklist listed states that
+no screenshot covered.
+**Touches:** `audio_listen/DI/` (`LaunchOverrides`, `FrameFixture`, container),
+`DrillViewModel` (`startingCombo`), `FretboardView` (accessibility identifier),
+`audio_listenUITests/Frames/`, `scripts/frames.py`, `scripts/test_frames.py`,
+`scripts/test_architecture.py`, `frames/approved/`, `CLAUDE.md`. Release builds contain none of
+the fixture code.

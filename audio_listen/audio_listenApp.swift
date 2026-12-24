@@ -9,6 +9,12 @@ import SwiftUI
 
 @main
 struct audio_listenApp: App {
+    init() {
+        #if DEBUG
+        FrameFixture.current?.seedPersistentState()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

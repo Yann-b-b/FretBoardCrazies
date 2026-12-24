@@ -55,6 +55,9 @@ struct FretboardView: View {
             .animation(Motion.bouncy, value: wrongPosition)
             .modifier(TapToFret(geo: geo, onTap: onTap))
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Fretboard")
+        .accessibilityIdentifier("fretboard")
         .frame(minHeight: minHeight)
         .background(
             LinearGradient(colors: [Palette.rosewoodLight, Palette.rosewoodDark], startPoint: .top, endPoint: .bottom)

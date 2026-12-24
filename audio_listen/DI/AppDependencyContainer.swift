@@ -20,6 +20,7 @@ final class AppDependencyContainer {
     private let selectedInstrumentStore = SelectedInstrumentStore()
     private let inputModeStore = InputModeStore()
     private let allowedNoteNamesProvider: AllowedNoteNamesProviding
+    private let overrides = LaunchOverrides.current
 
     var currentInstrument: Instrument { selectedInstrumentStore.selectedInstrument }
 
@@ -32,9 +33,7 @@ final class AppDependencyContainer {
 
     @MainActor
     func makeTunerViewModel() -> TunerViewModel {
-        let adapter = AudioKitPitchAdapter()
-        let detector = DebouncedPitchDetector(wrapping: adapter, stabilityDuration: 0.10)
-        return TunerViewModel(pitchDetector: detector, microphonePermission: SystemMicrophonePermission())
+        TunerViewModel(pitchDetector: overrides.makePitchDetector(), microphonePermission: overrides.microphonePermission)
     }
 
     @MainActor
@@ -56,12 +55,10 @@ final class AppDependencyContainer {
             touchSubmit = { [weak touch] position in touch?.submit(position) }
             nameNoteProbability = 0
         } else {
-            let adapter = AudioKitPitchAdapter()
-            let detector = DebouncedPitchDetector(wrapping: adapter, stabilityDuration: 0.10)
-            input = MicNoteSource(detector: detector)
-            microphonePermission = SystemMicrophonePermission()
+            input = MicNoteSource(detector: overrides.makePitchDetector())
+            microphonePermission = overrides.microphonePermission
             touchSubmit = nil
-            nameNoteProbability = 0.25
+            nameNoteProbability = overrides.nameNoteProbability ?? 0.25
         }
 
         return DrillViewModel(
@@ -74,13 +71,14 @@ final class AppDependencyContainer {
             stateMachine: DrillStateMachine(),
             progressRepository: drillProgressRepository,
             dailyHistoryStore: dailyHistoryStore,
-            clock: SystemClock(),
+            clock: overrides.clock,
             scheduler: TimerDrillScheduler(),
             allowedStrings: { strings.allowedStrings },
             allowedNoteNames: { names.allowedNoteNames },
             maxFretInclusive: { maxFret.maxFretInclusive },
             countdownEnabled: UserDefaults.standard.bool(forKey: GameSettingsKeys.countdownEnabled),
-            randomUnit: { Double.random(in: 0..<1) },
+            randomUnit: overrides.randomUnit,
+            startingCombo: overrides.startingCombo,
             instrument: instrument
         )
     }
