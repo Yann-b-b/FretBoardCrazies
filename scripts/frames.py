@@ -25,7 +25,7 @@ LANDSCAPE_ROTATION = "270"
 PNG_SIGNATURE_LENGTH = 8
 PNG_METADATA_CHUNKS = (b"eXIf", b"iTXt")
 CHANNEL_DIFFERENCE_FLOOR = 40
-CHANGED_FRACTION_THRESHOLD = 0.004
+CHANGED_CHANNEL_LIMIT = 60
 BMP_PIXEL_OFFSET_FIELD = slice(10, 14)
 
 
@@ -41,21 +41,22 @@ def without_metadata_chunks(png_bytes):
     return b"".join(kept)
 
 
-def changed_fraction(first_pixels, second_pixels):
+def changed_channels(first_pixels, second_pixels):
     if len(first_pixels) != len(second_pixels):
-        return 1.0
-    if not first_pixels:
-        return 0.0
-    changed = sum(
-        1 for first, second in zip(first_pixels, second_pixels) if abs(first - second) > CHANNEL_DIFFERENCE_FLOOR
-    )
-    return changed / len(first_pixels)
+        return max(len(first_pixels), len(second_pixels))
+    return sum(1 for first, second in zip(first_pixels, second_pixels) if abs(first - second) > CHANNEL_DIFFERENCE_FLOOR)
 
 
-def classify(fraction_changed):
-    if fraction_changed is None:
+def classify(changed_channel_count, motion_allowance=0):
+    if changed_channel_count is None:
         return "new"
-    return "changed" if fraction_changed > CHANGED_FRACTION_THRESHOLD else "unchanged"
+    return "changed" if changed_channel_count > CHANGED_CHANNEL_LIMIT + motion_allowance else "unchanged"
+
+
+def selected_for_approval(entry, requested_names):
+    if entry["status"] == "unchanged":
+        return False
+    return not requested_names or f'{entry["appearance"]}/{entry["name"]}' in requested_names
 
 
 def _sips(*arguments):
@@ -120,17 +121,17 @@ def compare():
                 captured.add(name)
                 latest = LATEST_DIR / appearance / name
                 approved = APPROVED_DIR / appearance / name
-                fraction = None
+                difference = None
                 if approved.exists():
-                    fraction = changed_fraction(_pixels(approved, scratch_dir), _pixels(latest, scratch_dir))
+                    difference = changed_channels(_pixels(approved, scratch_dir), _pixels(latest, scratch_dir))
                 entries.append({
                     "appearance": appearance,
                     "name": name,
                     "scenario": record["scenario"],
                     "frame": record["frame"],
                     "expect": record["expect"],
-                    "status": classify(fraction),
-                    "changedFraction": fraction,
+                    "status": classify(difference, record.get("motionAllowance", 0)),
+                    "changedChannels": difference,
                     "latest": str(latest),
                     "approved": str(approved) if approved.exists() else None,
                 })
@@ -139,7 +140,7 @@ def compare():
                 if orphan.name not in captured:
                     entries.append({
                         "appearance": appearance, "name": orphan.name, "scenario": orphan.stem, "frame": "",
-                        "expect": "", "status": "removed", "changedFraction": None, "latest": None,
+                        "expect": "", "status": "removed", "changedChannels": None, "latest": None,
                         "approved": str(orphan),
                     })
     return entries
@@ -171,21 +172,28 @@ def write_review_page(entries):
     )
 
 
-def approve(entries):
-    for entry in entries:
+def approve(entries, requested_names):
+    accepted = [entry for entry in entries if selected_for_approval(entry, requested_names)]
+    for entry in accepted:
         if entry["status"] == "removed":
             Path(entry["approved"]).unlink()
-        elif entry["status"] in ("new", "changed"):
+        else:
             target = APPROVED_DIR / entry["appearance"] / entry["name"]
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(entry["latest"], target)
+    return accepted
 
 
 def main(arguments):
     parser = argparse.ArgumentParser(description="Capture the frame catalogue and compare it with the approved frames.")
     parser.add_argument("--simulator", default="iPhone 17 Pro", help="Simulator to capture on")
     parser.add_argument("--raw-dir", help="Use frames already captured in this folder and skip the simulator run")
-    parser.add_argument("--approve", action="store_true", help="Accept every new, changed and removed frame as approved")
+    parser.add_argument(
+        "--approve",
+        nargs="*",
+        metavar="APPEARANCE/FRAME.jpg",
+        help="Accept the named frames as approved; with no names, accept every new, changed and removed frame",
+    )
     options = parser.parse_args(arguments)
 
     if not options.raw_dir:
@@ -198,9 +206,9 @@ def main(arguments):
     for entry in needs_review:
         print(f'{entry["status"]:9} {entry["appearance"]}/{entry["name"]}  {entry["expect"]}')
     print(f"{len(entries)} frames, {len(needs_review)} need review. Report: {REPORT_JSON}  Page: {REVIEW_HTML}")
-    if options.approve:
-        approve(entries)
-        print(f"Approved {len(needs_review)} frames into {APPROVED_DIR}")
+    if options.approve is not None:
+        accepted = approve(entries, set(options.approve))
+        print(f"Approved {len(accepted)} frames into {APPROVED_DIR}")
         return 0
     return 1 if needs_review else 0
 

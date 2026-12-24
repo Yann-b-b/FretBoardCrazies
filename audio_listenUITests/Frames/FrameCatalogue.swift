@@ -2,13 +2,19 @@
 import XCTest
 
 enum FrameCatalogue {
-    private static let successVisibleSeconds: TimeInterval = 0.35
     private static let semitoneOfA = 9
+    private static let celebrationPeakSeconds: TimeInterval = 0.35
+    private static let celebrationBurstAllowance = 3000
+    private static let afterSuccessHoldSeconds: TimeInterval = 5
+    private static let driftingSpritesAllowance = 6000
+    private static let wigglingFlameAllowance = 1000
     private static let inTuneA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
+    private static let flatA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: -18, amplitude: 0.12)
+    private static let sharpA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 22, amplitude: 0.24)
 
     static let scenarios: [FrameScenario] = [
         FrameScenario(name: "welcome", staysOnWelcome: true) { walker in
-            try walker.capture("first-launch", expect: "App title, both mode buttons fully visible, floating belt and flame sprites, nothing clipped")
+            try walker.capture("first-launch", motionAllowance: driftingSpritesAllowance, expect: "App title, both mode buttons fully visible, floating belt and flame sprites, nothing clipped")
         },
         FrameScenario(name: "drill-touch") { walker in
             try walker.capture("setup", expect: "Title, belt tag with Today 0, string and note pickers, whole fretboard, Start button fully visible")
@@ -17,14 +23,20 @@ enum FrameCatalogue {
             try walker.tapWrongFret()
             try walker.capture("wrong-tap", expect: "A miss-coloured marker on the tapped fret of the asked string, prompt unchanged")
             try walker.tapCorrectFret()
-            try walker.capture("correct", after: successVisibleSeconds, expect: "Accent marker with the note letter on the right fret, 'Correct!' with a reaction time, Today count 1")
-            try walker.capture("next-prompt", expect: "A fresh prompt after auto-advance, no leftover markers")
+            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the right fret, 'Correct!' with a reaction time, Today count 1")
+            try walker.capture("next-prompt", after: afterSuccessHoldSeconds, expect: "A fresh prompt after auto-advance, no leftover markers")
             try walker.tapButton("End")
             try walker.capture("ended", expect: "Back to setup with Today count kept")
         },
         FrameScenario(name: "drill-pickers") { walker in
             try walker.tapButton("Strings")
-            try walker.capture("string-menu", expect: "String menu open with single strings and cumulative presets, readable and on screen")
+            try walker.capture("string-menu", expect: "String menu open with the six single strings and a 'Several strings' row, all on screen")
+            try walker.tapButton("Several strings")
+            try walker.capture("string-groups", expect: "Submenu of cumulative string presets, all on screen")
+        },
+        FrameScenario(name: "drill-note-picker") { walker in
+            try walker.tapButton("Note")
+            try walker.capture("note-menu", expect: "Note chooser open with All notes selected and all twelve note names in two rows, everything on screen")
         },
         FrameScenario(name: "drill-countdown", launchArguments: ["-countdownEnabled", "YES"]) { walker in
             try walker.tapButton("Start")
@@ -39,8 +51,8 @@ enum FrameCatalogue {
             try walker.capture("before", expect: "White belt in the header tag")
             try walker.tapButton("Start")
             try walker.tapCorrectFret()
-            try walker.capture("celebration", after: successVisibleSeconds, expect: "Belt promotion celebration visible over the drill, readable")
-            try walker.capture("after", after: 2.5, expect: "Yellow belt in the header tag, celebration gone, drill usable")
+            try walker.capture("celebration", after: celebrationPeakSeconds, motionAllowance: celebrationBurstAllowance, expect: "Star burst on a yellow belt tag in the header, 'Correct!' below the board")
+            try walker.capture("after", after: afterSuccessHoldSeconds, expect: "Yellow belt in the header tag, celebration gone, drill usable")
         },
         FrameScenario(name: "progress-empty") { walker in
             try walker.tapButton("Progress")
@@ -58,8 +70,10 @@ enum FrameCatalogue {
             try walker.tapButton("Tuner")
             try walker.capture("idle", expect: "Dial with tuning fork and hint, Start button, no debug readouts")
             try walker.tapButton("Start")
-            try walker.capture("listening", expect: "Dial shows A2 and a frequency near 110 Hz, input-level ring partly filled, Stop button")
+            try walker.capture("listening", expect: "Dial shows A2 near 110 Hz, needle centred in jade with 'In tune', input-level ring partly filled, Stop button")
         },
+        tunerScenario(name: "tuner-flat", pitch: flatA2, expect: "A2 with the needle left of centre and '18 cents flat', all inside the dial"),
+        tunerScenario(name: "tuner-sharp", pitch: sharpA2, expect: "A2 with the needle right of centre and '22 cents sharp', all inside the dial"),
         FrameScenario(name: "tuner-mic-denied", fixture: FrameFixtureConfiguration(microphone: .denied)) { walker in
             try walker.tapButton("Tuner")
             try walker.tapButton("Start")
@@ -94,18 +108,26 @@ enum FrameCatalogue {
             try walker.capture("setup", expect: "Four-string fretboard filling the same panel, bass string names in the picker")
             try walker.tapButton("Start")
             try walker.tapCorrectFret()
-            try walker.capture("correct", after: successVisibleSeconds, expect: "Marker on the right fret of a four-string board, 'Correct!'")
+            try walker.captureWhileCorrect("correct", expect: "Marker on the right fret of a four-string board, 'Correct!'")
             try walker.tapButton("End")
             try walker.tapButton("Progress")
             try walker.capture("progress", expect: "Four-string heatmap with seeded mastery dots")
         }
     ]
 
+    private static func tunerScenario(name: String, pitch: FrameFixtureConfiguration.ScriptedPitch, expect: String) -> FrameScenario {
+        FrameScenario(name: name, fixture: FrameFixtureConfiguration(pitches: [pitch])) { walker in
+            try walker.tapButton("Tuner")
+            try walker.tapButton("Start")
+            try walker.capture("listening", expect: expect)
+        }
+    }
+
     private static func comboScenario(name: String, startingCombo: Int, expect: String) -> FrameScenario {
         FrameScenario(name: name, fixture: FrameFixtureConfiguration(startingCombo: startingCombo)) { walker in
             try walker.tapButton("Start")
             try walker.tapCorrectFret()
-            try walker.capture("flame", after: successVisibleSeconds, expect: expect)
+            try walker.captureWhileCorrect("flame", motionAllowance: wigglingFlameAllowance, expect: expect)
         }
     }
 }

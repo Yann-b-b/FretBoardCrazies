@@ -27,11 +27,11 @@ final class FrameWalkUITests: XCTestCase {
         let root = try XCTUnwrap(ProcessInfo.processInfo.environment[Self.outputDirectoryVariable])
         let outputDirectory = URL(fileURLWithPath: root, isDirectory: true).appendingPathComponent(folder, isDirectory: true)
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
-        XCUIDevice.shared.orientation = .landscapeLeft
         XCUIDevice.shared.appearance = appearance
 
         var records: [FrameRecord] = []
         for scenario in FrameCatalogue.scenarios {
+            XCUIDevice.shared.orientation = .landscapeLeft
             let app = XCUIApplication()
             app.launchEnvironment[FrameFixtureConfiguration.environmentVariable] = try scenario.fixture.environmentValue()
             app.launchArguments = scenario.launchArguments

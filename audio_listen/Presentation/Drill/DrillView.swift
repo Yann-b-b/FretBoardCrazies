@@ -14,10 +14,13 @@ struct DrillView: View {
     @State private var beltPulse = false
     @State private var wigglePhase = false
     @State private var rainbowPhase = 0.0
+    @State private var isChoosingNote = false
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private static let allNotesTag = -1
+    private static let noteChoicesPerRow = 6
+    private static let comboMaxScale = 1.25
     private static let compactFretboardMinHeight: CGFloat = 120
     private static let regularFretboardMinHeight: CGFloat = 220
     private static let regularFretboardMaxHeight: CGFloat = 320
@@ -189,7 +192,7 @@ struct DrillView: View {
     private var comboBadge: some View {
         let showing = viewModel.comboCount >= 2
         let visual = ComboEscalation.visual(for: viewModel.comboCount)
-        let scale = min(1.0 + Double(viewModel.comboCount) * 0.05, 1.6)
+        let scale = min(1.0 + Double(viewModel.comboCount) * 0.05, Self.comboMaxScale)
         return HStack(spacing: Spacing.xSmall) {
             Image(decorative: visual.flameAsset)
                 .resizable()
@@ -197,6 +200,7 @@ struct DrillView: View {
                 .frame(height: flameHeight)
                 .hueRotation(.degrees(visual.rainbow ? rainbowPhase : 0))
                 .offset(x: wigglePhase ? visual.wiggleAmplitude : -visual.wiggleAmplitude)
+                .padding(.horizontal, visual.wiggleAmplitude)
                 .animation(.easeInOut(duration: 0.3).repeatForever(autoreverses: true), value: wigglePhase)
             Text("\(viewModel.comboCount) combo")
                 .font(Typeface.stat)
@@ -204,6 +208,9 @@ struct DrillView: View {
                 .hueRotation(.degrees(visual.rainbow ? rainbowPhase : 0))
                 .contentTransition(.numericText())
         }
+        .padding(.horizontal, Spacing.medium)
+        .frame(height: flameHeight)
+        .paperPanel(cornerRadius: flameHeight / 2)
         .scaleEffect(scale)
         .opacity(showing ? 1 : 0)
         .frame(height: flameHeight)
@@ -269,15 +276,18 @@ struct DrillView: View {
 
     private var stringPicker: some View {
         Menu {
-            Picker("Strings", selection: stringChoiceSelection) {
-                Section("Single string") {
-                    ForEach(instrument.singleStringChoices) { Text($0.label).tag($0.id) }
-                }
-                Section("Cumulative") {
-                    ForEach(instrument.cumulativeStringChoices) { Text($0.label).tag($0.id) }
-                }
+            Picker("One string", selection: stringChoiceSelection) {
+                ForEach(instrument.singleStringChoices) { Text($0.label).tag($0.id) }
             }
             .pickerStyle(.inline)
+            .labelsHidden()
+            Menu("Several strings") {
+                Picker("Several strings", selection: stringChoiceSelection) {
+                    ForEach(instrument.cumulativeStringChoices) { Text($0.label).tag($0.id) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
         } label: {
             SetupChip(title: "Strings", value: selectedStringChoice.label)
         }
@@ -286,19 +296,45 @@ struct DrillView: View {
     }
 
     private var notePicker: some View {
-        Menu {
-            Picker("Note", selection: noteChoiceSelection) {
-                Text("All notes").tag(Self.allNotesTag)
-                ForEach(NoteName.allCases, id: \.self) { note in
-                    Text(note.displayName).tag(note.rawValue)
-                }
-            }
-            .pickerStyle(.inline)
+        Button {
+            isChoosingNote = true
         } label: {
             SetupChip(title: "Note", value: focusedNoteName?.displayName ?? "All notes")
         }
         .buttonStyle(.plain)
+        .popover(isPresented: $isChoosingNote) {
+            noteChoices
+                .presentationCompactAdaptation(.popover)
+        }
         .sensoryFeedback(.selection, trigger: allowedNoteNames)
+    }
+
+    private var noteChoices: some View {
+        let rows = stride(from: 0, to: NoteName.allCases.count, by: Self.noteChoicesPerRow).map { start in
+            Array(NoteName.allCases[start..<min(start + Self.noteChoicesPerRow, NoteName.allCases.count)])
+        }
+        return VStack(spacing: Spacing.medium) {
+            noteChoice("All notes", tag: Self.allNotesTag)
+            Grid(horizontalSpacing: Spacing.small, verticalSpacing: Spacing.medium) {
+                ForEach(rows, id: \.self) { row in
+                    GridRow {
+                        ForEach(row, id: \.self) { note in
+                            noteChoice(note.displayName, tag: note.rawValue)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(Spacing.large)
+    }
+
+    private func noteChoice(_ title: String, tag: Int) -> some View {
+        Button(title) {
+            noteChoiceSelection.wrappedValue = tag
+            isChoosingNote = false
+        }
+        .buttonStyle(.sticker(noteChoiceSelection.wrappedValue == tag ? .primary : .quiet))
+        .accessibilityAddTraits(noteChoiceSelection.wrappedValue == tag ? .isSelected : [])
     }
 
     private func promptView(_ prompt: DrillPrompt, reveal: Bool) -> some View {

@@ -18,6 +18,7 @@ struct FrameFixture: Decodable {
     }
 
     static let environmentVariable = "FRAME_FIXTURE"
+    static let successHoldSeconds: TimeInterval = 4
 
     static let current: FrameFixture? = {
         guard let json = ProcessInfo.processInfo.environment[environmentVariable] else { return nil }
@@ -40,6 +41,7 @@ struct FrameFixture: Decodable {
         return LaunchOverrides(
             clock: FixedClock(date: .now),
             startingCombo: startingCombo,
+            successHoldSeconds: Self.successHoldSeconds,
             randomUnit: { sequence.next() },
             nameNoteProbability: nameNoteOnly ? 1 : nil,
             microphonePermission: FixedMicrophonePermission(status: microphone == .granted ? .granted : .denied),

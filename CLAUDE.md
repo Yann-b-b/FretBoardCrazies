@@ -17,8 +17,12 @@ a landscape iPhone simulator and compares each frame with its approved copy in `
 - Before calling visual work done, run `python3 scripts/frames.py`, open every frame it reports
   as new or changed, and check it against its `expect` text. Say which frames were looked at
   and what was wrong with them.
-- Run `python3 scripts/frames.py --approve` only after those frames have been looked at and the
-  owner has agreed to the new look. Commit `frames/approved/` with the change.
+- Approve by name, `python3 scripts/frames.py --raw-dir build/frames/raw --approve light/x.jpg
+  dark/x.jpg`, and only frames that have been opened. A bare `--approve` accepts everything and
+  has already let an upside-down frame into the baseline once. Commit `frames/approved/` with
+  the change.
+- A frame that differs with no code change is a harness flake (the simulator flipping
+  orientation, a capture landing late). Fix the harness; do not approve it.
 - A defect seen in a frame is reported even when it is outside the current task.
 
 ## Tests

@@ -79,6 +79,7 @@ final class AppDependencyContainer {
             countdownEnabled: UserDefaults.standard.bool(forKey: GameSettingsKeys.countdownEnabled),
             randomUnit: overrides.randomUnit,
             startingCombo: overrides.startingCombo,
+            successHoldSeconds: overrides.successHoldSeconds,
             instrument: instrument
         )
     }

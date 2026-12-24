@@ -29,6 +29,7 @@ final class DrillViewModel: ObservableObject {
     private let countdownEnabled: Bool
     private let randomUnit: () -> Double
     private let startingCombo: Int
+    private let successHoldSeconds: TimeInterval
     private let instrument: Instrument
 
     private var inputSubscription: AnyCancellable?
@@ -55,6 +56,7 @@ final class DrillViewModel: ObservableObject {
         countdownEnabled: Bool,
         randomUnit: @escaping () -> Double,
         startingCombo: Int = 0,
+        successHoldSeconds: TimeInterval = 1.0,
         instrument: Instrument = Instruments.guitar
     ) {
         self.input = input
@@ -74,6 +76,7 @@ final class DrillViewModel: ObservableObject {
         self.countdownEnabled = countdownEnabled
         self.randomUnit = randomUnit
         self.startingCombo = startingCombo
+        self.successHoldSeconds = successHoldSeconds
         self.instrument = instrument
         self.todayCount = dailyHistoryStore.todayReps(for: instrument, now: clock.now())
         self.beltRank = BeltRank.from(stats: progressRepository.loadAll(for: instrument), maxBox: DrillTuning.maxBox, universeSize: DrillTuning.universeSize(for: instrument))
@@ -218,7 +221,7 @@ final class DrillViewModel: ObservableObject {
         recordCorrect(for: prompt, reactionTime: reaction)
         comboCount = reaction <= DrillTuning.fastReactionSeconds ? comboCount + 1 : 0
         stateMachine.transition(to: .success(reactionTime: reaction, prompt: prompt))
-        autoAdvanceToken = scheduler.scheduleAfter(1.0) { [weak self] in self?.advance() }
+        autoAdvanceToken = scheduler.scheduleAfter(successHoldSeconds) { [weak self] in self?.advance() }
     }
 
     private func recordCorrect(for prompt: DrillPrompt, reactionTime: TimeInterval) {

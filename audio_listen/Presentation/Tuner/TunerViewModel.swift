@@ -13,6 +13,7 @@ final class TunerViewModel: ObservableObject {
     @Published private(set) var currentNote: String = "—"
     @Published private(set) var frequency: Double = 0
     @Published private(set) var amplitude: Float = 0
+    @Published private(set) var centsFromNote: Double = 0
     @Published private(set) var isListening = false
     @Published var errorMessage: String?
     @Published private(set) var isMicrophoneAccessDenied = false
@@ -47,6 +48,7 @@ final class TunerViewModel: ObservableObject {
                     self?.currentNote = pitch.note.displayName
                     self?.frequency = pitch.frequency
                     self?.amplitude = pitch.amplitude
+                    self?.centsFromNote = pitch.centsFromNote
                 }
                 .store(in: &cancellables)
             try pitchDetector.start()
@@ -64,5 +66,6 @@ final class TunerViewModel: ObservableObject {
         currentNote = "—"
         frequency = 0
         amplitude = 0
+        centsFromNote = 0
     }
 }

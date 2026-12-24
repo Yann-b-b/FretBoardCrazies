@@ -78,8 +78,10 @@ struct TunerView: View {
                         .animation(Motion.bouncy, value: viewModel.currentNote)
                     Text(String(format: "%.1f Hz", viewModel.frequency))
                         .font(Typeface.stat)
-                        .foregroundStyle(Palette.accent)
+                        .foregroundStyle(Palette.inkSoft)
                         .monospacedDigit()
+                    TuningMeter(cents: viewModel.centsFromNote)
+                        .padding(.top, Spacing.small)
                 } else {
                     Image(systemName: "tuningfork")
                         .font(Typeface.display(noteSize))
@@ -95,7 +97,7 @@ struct TunerView: View {
         .frame(maxWidth: Self.dialMaxDiameter, maxHeight: Self.dialMaxDiameter)
         .frame(maxHeight: .infinity)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(String(format: "Input level %.0f percent", inputLevel * 100))
+        .accessibilityValue(viewModel.isListening ? TuningMeter.verdict(for: viewModel.centsFromNote) : "Not listening")
     }
 
     private func toggleListening() {
@@ -103,6 +105,56 @@ struct TunerView: View {
             viewModel.stopListening()
         } else {
             viewModel.startListening()
+        }
+    }
+}
+
+private struct TuningMeter: View {
+    private static let rangeCents = 50.0
+    private static let trackWidth: CGFloat = 150
+    private static let trackHeight: CGFloat = 6
+    private static let centreTickHeight: CGFloat = 16
+    private static let needleSize: CGFloat = 16
+
+    let cents: Double
+
+    private var accuracy: TuningAccuracy { .from(cents: cents) }
+
+    private var needleOffset: CGFloat {
+        let clamped = min(max(cents, -Self.rangeCents), Self.rangeCents)
+        return CGFloat(clamped / Self.rangeCents) * Self.trackWidth / 2
+    }
+
+    private var tint: Color { accuracy == .inTune ? Palette.jade : Palette.accent }
+
+    static func verdict(for cents: Double) -> String {
+        let distance = abs(cents).formatted(.number.precision(.fractionLength(0)))
+        switch TuningAccuracy.from(cents: cents) {
+        case .inTune: return "In tune"
+        case .flat: return "\(distance) cents flat"
+        case .sharp: return "\(distance) cents sharp"
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: Spacing.xSmall) {
+            ZStack {
+                Capsule()
+                    .fill(Palette.inkFaint)
+                    .frame(width: Self.trackWidth, height: Self.trackHeight)
+                Capsule()
+                    .fill(Palette.inkSoft)
+                    .frame(width: Spacing.hairline, height: Self.centreTickHeight)
+                Circle()
+                    .fill(tint)
+                    .frame(width: Self.needleSize, height: Self.needleSize)
+                    .offset(x: needleOffset)
+                    .animation(Motion.settle, value: needleOffset)
+            }
+            Text(Self.verdict(for: cents))
+                .font(Typeface.caption)
+                .foregroundStyle(tint)
+                .contentTransition(.numericText())
         }
     }
 }

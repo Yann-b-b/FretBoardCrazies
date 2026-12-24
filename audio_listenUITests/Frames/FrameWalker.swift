@@ -6,6 +6,7 @@ struct FrameRecord: Encodable {
     let scenario: String
     let frame: String
     let expect: String
+    let motionAllowance: Int
 }
 
 struct DrillPromptReading {
@@ -16,6 +17,7 @@ struct DrillPromptReading {
 @MainActor
 final class FrameWalker {
     private static let settledSeconds: TimeInterval = 1.0
+    private static let rotationSeconds: TimeInterval = 1.5
     private static let fretboardColumns = 13.0
     private static let semitonesByName: [String: Int] = [
         "C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5,
@@ -33,11 +35,33 @@ final class FrameWalker {
         self.outputDirectory = outputDirectory
     }
 
-    func capture(_ frame: String, after delay: TimeInterval = FrameWalker.settledSeconds, expect: String) throws {
+    func capture(
+        _ frame: String,
+        after delay: TimeInterval = FrameWalker.settledSeconds,
+        motionAllowance: Int = 0,
+        expect: String
+    ) throws {
+        if XCUIDevice.shared.orientation != .landscapeLeft {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            Thread.sleep(forTimeInterval: Self.rotationSeconds)
+        }
         Thread.sleep(forTimeInterval: delay)
         let file = "\(scenario.name)--\(frame).png"
         try XCUIScreen.main.screenshot().pngRepresentation.write(to: outputDirectory.appendingPathComponent(file))
-        records.append(FrameRecord(file: file, scenario: scenario.name, frame: frame, expect: expect))
+        records.append(FrameRecord(file: file, scenario: scenario.name, frame: frame, expect: expect, motionAllowance: motionAllowance))
+    }
+
+    func captureWhileCorrect(_ frame: String, motionAllowance: Int = 0, expect: String) throws {
+        let success = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Correct!'"))
+            .firstMatch
+        guard success.waitForExistence(timeout: 3) else {
+            throw FrameWalkError.missingElement("'Correct!' after the answer in scenario \(scenario.name)")
+        }
+        try capture(frame, after: 0, motionAllowance: motionAllowance, expect: expect)
+        guard success.exists else {
+            throw FrameWalkError.stateEndedBeforeCapture("\(scenario.name)--\(frame)")
+        }
     }
 
     func tapButton(_ label: String) throws {
@@ -100,11 +124,13 @@ final class FrameWalker {
 enum FrameWalkError: Error, CustomStringConvertible {
     case missingElement(String)
     case unreadablePrompt(String)
+    case stateEndedBeforeCapture(String)
 
     var description: String {
         switch self {
         case .missingElement(let what): "Could not find \(what)"
         case .unreadablePrompt(let label): "Could not read a note and string from prompt '\(label)'"
+        case .stateEndedBeforeCapture(let frame): "The success state had already ended when \(frame) was captured"
         }
     }
 }

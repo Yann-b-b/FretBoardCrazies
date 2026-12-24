@@ -3,6 +3,7 @@ import Foundation
 struct LaunchOverrides {
     var clock: Clock = SystemClock()
     var startingCombo = 0
+    var successHoldSeconds: TimeInterval = 1.0
     var randomUnit: () -> Double = { Double.random(in: 0..<1) }
     var nameNoteProbability: Double?
     var microphonePermission: MicrophonePermissionRequesting = SystemMicrophonePermission()
