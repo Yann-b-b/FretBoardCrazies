@@ -17,6 +17,7 @@ struct DrillView: View {
     @State private var isChoosingNote = false
     @EnvironmentObject private var notation: NotationSettings
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
+    @Environment(\.ambientMotionEnabled) private var ambientMotionEnabled
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private static let allNotesTag = -1
@@ -307,7 +308,7 @@ struct DrillView: View {
             SetupChip(title: "Note", value: focusedNoteName?.displayName(style: notation.style) ?? "All notes")
         }
         .buttonStyle(.plain)
-        .popover(isPresented: $isChoosingNote) {
+        .popover(isPresented: $isChoosingNote, arrowEdge: .top) {
             noteChoices
                 .presentationCompactAdaptation(.popover)
         }
@@ -423,7 +424,7 @@ struct DrillView: View {
                 Image(systemName: "waveform")
                     .font(Typeface.sectionTitle)
                     .foregroundStyle(Palette.accent)
-                    .symbolEffect(.variableColor.iterative)
+                    .symbolEffect(.variableColor.iterative, isActive: ambientMotionEnabled)
                 Text("Detected")
                     .eyebrowStyle()
                 Text(viewModel.detectedNote?.displayName(style: notation.style) ?? "—")

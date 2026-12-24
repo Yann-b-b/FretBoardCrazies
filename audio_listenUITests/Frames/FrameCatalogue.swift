@@ -10,7 +10,7 @@ enum FrameCatalogue {
     private static let celebrationBurstAllowance = 3000
     private static let afterSuccessHoldSeconds: TimeInterval = 5
     private static let beltSettledSeconds: TimeInterval = 1.5
-    private static let driftingSpritesAllowance = 6000
+    private static let menuScrollIndicatorFadedSeconds: TimeInterval = 2.5
     private static let wigglingFlameAllowance = 1000
     private static let inTuneA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
     private static let flatA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: -18, amplitude: 0.12)
@@ -18,7 +18,7 @@ enum FrameCatalogue {
 
     static let scenarios: [FrameScenario] = [
         FrameScenario(name: "welcome", staysOnWelcome: true) { walker in
-            try walker.capture("first-launch", motionAllowance: driftingSpritesAllowance, expect: "App title, both mode buttons fully visible, floating belt and flame sprites, nothing clipped")
+            try walker.capture("first-launch", expect: "App title, both mode buttons fully visible, belt sprites held still in two rows, nothing clipped")
         },
         FrameScenario(name: "drill-touch") { walker in
             try walker.capture("setup", expect: "Title, belt tag with Today 0, string and note pickers, whole fretboard, Start button fully visible")
@@ -34,9 +34,9 @@ enum FrameCatalogue {
         },
         FrameScenario(name: "drill-pickers") { walker in
             try walker.tapButton("Strings")
-            try walker.capture("string-menu", expect: "String menu open with the six single strings and a 'Several strings' row, all on screen")
+            try walker.capture("string-menu", after: menuScrollIndicatorFadedSeconds, expect: "String menu open with the six single strings and a 'Several strings' row, all on screen")
             try walker.tapButton("Several strings")
-            try walker.capture("string-groups", expect: "Submenu of cumulative string presets, all on screen")
+            try walker.capture("string-groups", after: menuScrollIndicatorFadedSeconds, expect: "Submenu of cumulative string presets, all on screen")
         },
         FrameScenario(name: "drill-note-picker") { walker in
             try walker.tapButton("Note")
@@ -171,6 +171,14 @@ enum FrameCatalogue {
             try walker.capture("banjo-selected", expect: "All five instrument names readable in the picker with Banjo selected, nothing truncated")
         }
     ]
+
+    static func scenarios(named commaSeparatedNames: String) throws -> [FrameScenario] {
+        let names = Set(commaSeparatedNames.split(separator: ",").map(String.init))
+        guard !names.isEmpty else { return scenarios }
+        let unknown = names.subtracting(scenarios.map(\.name))
+        guard unknown.isEmpty else { throw FrameWalkError.unknownScenarios(unknown.sorted()) }
+        return scenarios.filter { names.contains($0.name) }
+    }
 
     private static func instrumentScenario(_ instrument: FrameInstrument, setupExpect: String) -> FrameScenario {
         FrameScenario(

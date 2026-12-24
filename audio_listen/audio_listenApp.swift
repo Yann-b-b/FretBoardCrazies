@@ -9,6 +9,8 @@ import SwiftUI
 
 @main
 struct audio_listenApp: App {
+    private let overrides = LaunchOverrides.current
+
     init() {
         #if DEBUG
         FrameFixture.current?.seedPersistentState()
@@ -18,6 +20,8 @@ struct audio_listenApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .environment(\.ambientMotionEnabled, overrides.ambientMotionEnabled)
+                .persistentSystemOverlays(overrides.homeIndicatorHidden ? .hidden : .automatic)
                 #if os(macOS)
                 .frame(minWidth: 720, minHeight: 560)
                 #endif

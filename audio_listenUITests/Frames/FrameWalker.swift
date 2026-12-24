@@ -18,6 +18,7 @@ struct DrillPromptReading {
 final class FrameWalker {
     private static let settledSeconds: TimeInterval = 1.0
     private static let rotationSeconds: TimeInterval = 1.5
+    private static let elementTimeoutSeconds: TimeInterval = 15
     private static let fretboardColumns = 13.0
     private static let semitonesByName: [String: Int] = [
         "C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5,
@@ -57,7 +58,7 @@ final class FrameWalker {
         let success = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH 'Correct!'"))
             .firstMatch
-        guard success.waitForExistence(timeout: 3) else {
+        guard success.waitForExistence(timeout: Self.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("'Correct!' after the answer in scenario \(scenario.name)")
         }
         try capture(frame, after: settleSeconds, motionAllowance: motionAllowance, expect: expect)
@@ -70,7 +71,7 @@ final class FrameWalker {
         let button = app.buttons
             .matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ","))
             .firstMatch
-        guard button.waitForExistence(timeout: 5) else {
+        guard button.waitForExistence(timeout: Self.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("button '\(label)' in scenario \(scenario.name)")
         }
         button.tap()
@@ -80,7 +81,7 @@ final class FrameWalker {
         let prompt = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS 'on string'"))
             .firstMatch
-        guard prompt.waitForExistence(timeout: 5) else {
+        guard prompt.waitForExistence(timeout: Self.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("find-the-note prompt in scenario \(scenario.name)")
         }
         let words = prompt.label.replacingOccurrences(of: ",", with: "").split(separator: " ")
@@ -112,7 +113,7 @@ final class FrameWalker {
 
     private func tapFret(_ fret: Int, onString string: Int) throws {
         let fretboard = app.descendants(matching: .any)["fretboard"]
-        guard fretboard.waitForExistence(timeout: 5) else {
+        guard fretboard.waitForExistence(timeout: Self.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("fretboard in scenario \(scenario.name)")
         }
         let offset = CGVector(
@@ -127,12 +128,16 @@ enum FrameWalkError: Error, CustomStringConvertible {
     case missingElement(String)
     case unreadablePrompt(String)
     case stateEndedBeforeCapture(String)
+    case unreadableShard(String)
+    case unknownScenarios([String])
 
     var description: String {
         switch self {
         case .missingElement(let what): "Could not find \(what)"
         case .unreadablePrompt(let label): "Could not read a note and string from prompt '\(label)'"
         case .stateEndedBeforeCapture(let frame): "The success state had already ended when \(frame) was captured"
+        case .unreadableShard(let description): "Shard '\(description)' is not 'index/count' with index below count"
+        case .unknownScenarios(let names): "The catalogue has no scenarios named \(names.joined(separator: ", "))"
         }
     }
 }

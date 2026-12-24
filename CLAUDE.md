@@ -17,6 +17,10 @@ a landscape iPhone simulator and compares each frame with its approved copy in `
 - Before calling visual work done, run `python3 scripts/frames.py`, open every frame it reports
   as new or changed, and check it against its `expect` text. Say which frames were looked at
   and what was wrong with them.
+- A full run builds once and walks the catalogue on four simulators in parallel (about four
+  minutes). While iterating, capture only what changed: `python3 scripts/frames.py --only
+  settings,drill-touch`. Two checkouts capturing at once each need their own
+  `--simulator-prefix`, and `--simulators-per-appearance 1` keeps the machine responsive.
 - Approve by name, `python3 scripts/frames.py --raw-dir build/frames/raw --approve light/x.jpg
   dark/x.jpg`, and only frames that have been opened. A bare `--approve` accepts everything and
   has already let an upside-down frame into the baseline once. Commit `frames/approved/` with

@@ -72,3 +72,45 @@ def test_selected_for_approval_takes_only_named_frames():
 
     assert frames.selected_for_approval(named, {"light/a.jpg"})
     assert not frames.selected_for_approval(other, {"light/a.jpg"})
+
+
+def test_capture_jobs_give_every_appearance_its_own_simulators():
+    jobs = frames.capture_jobs(simulators_per_appearance=2)
+
+    assert [(job["appearance"], job["shard"], job["shard_count"]) for job in jobs] == [
+        ("light", 0, 2), ("light", 1, 2), ("dark", 0, 2), ("dark", 1, 2),
+    ]
+    assert len({job["simulator"] for job in jobs}) == 4
+
+
+def test_simulator_identifier_finds_an_available_simulator_by_name():
+    devices = {
+        "runtime": [
+            {"name": "Frame Walk 1", "udid": "gone", "isAvailable": False},
+            {"name": "Frame Walk 1", "udid": "ready", "isAvailable": True},
+        ]
+    }
+
+    assert frames.simulator_identifier("Frame Walk 1", devices) == "ready"
+    assert frames.simulator_identifier("Frame Walk 2", devices) is None
+
+
+def test_merged_catalogue_joins_the_parts_each_simulator_wrote():
+    assert frames.merged_catalogue([[{"file": "a.png"}], [{"file": "b.png"}]]) == [{"file": "a.png"}, {"file": "b.png"}]
+
+
+def test_removed_entries_reports_approved_frames_that_were_not_captured(tmp_path, monkeypatch):
+    monkeypatch.setattr(frames, "APPROVED_DIR", tmp_path)
+    (tmp_path / "light").mkdir()
+    (tmp_path / "light" / "kept.jpg").touch()
+    (tmp_path / "light" / "dropped.jpg").touch()
+
+    removed = frames.removed_entries("light", {"kept.jpg"})
+
+    assert [(entry["name"], entry["status"]) for entry in removed] == [("dropped.jpg", "removed")]
+
+
+def test_capture_jobs_name_simulators_after_the_given_prefix():
+    jobs = frames.capture_jobs(simulators_per_appearance=1, simulator_name_prefix="Route A")
+
+    assert [job["simulator"] for job in jobs] == ["Route A 1", "Route A 2"]

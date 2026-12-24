@@ -44,6 +44,8 @@ struct FrameFixture: Decodable {
             successHoldSeconds: Self.successHoldSeconds,
             randomUnit: { sequence.next() },
             nameNoteProbability: nameNoteOnly ? 1 : nil,
+            ambientMotionEnabled: false,
+            homeIndicatorHidden: true,
             microphonePermission: FixedMicrophonePermission(status: microphone == .granted ? .granted : .denied),
             makePitchDetector: { ScriptedPitchDetector(pitches: scriptedPitches) }
         )

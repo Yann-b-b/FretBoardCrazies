@@ -6,6 +6,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -18,6 +20,14 @@ DERIVED_DATA_DIR = WORK_DIR / "derived-data"
 REPORT_JSON = WORK_DIR / "report.json"
 REVIEW_HTML = WORK_DIR / "review.html"
 CATALOGUE_FILE = "catalogue.json"
+CATALOGUE_PART_PATTERN = "catalogue*.json"
+PRODUCTS_DIR = DERIVED_DATA_DIR / "Build" / "Products"
+RESULTS_DIR = WORK_DIR / "results"
+UI_TEST = "audio_listenUITests/FrameWalkUITests/testCaptureCatalogue"
+SIMULATOR_DEVICE_TYPE = "iPhone 17 Pro"
+DEFAULT_SIMULATOR_NAME_PREFIX = "Frame Walk"
+DEFAULT_SIMULATORS_PER_APPEARANCE = 2
+IMAGE_WORKERS = 8
 APPEARANCES = ("light", "dark")
 FRAME_WIDTH = 1000
 JPEG_QUALITY = "82"
@@ -72,26 +82,120 @@ def _pixels(image_path, scratch_dir):
     return bitmap[int.from_bytes(bitmap[BMP_PIXEL_OFFSET_FIELD], "little") :]
 
 
-def capture(simulator_name):
-    shutil.rmtree(RAW_DIR, ignore_errors=True)
-    RAW_DIR.mkdir(parents=True)
+def _run(command, environment):
+    return subprocess.run(command, cwd=REPO_ROOT, env=environment, capture_output=True, text=True)
+
+
+def _simctl(*arguments):
+    result = _run(["xcrun", "simctl", *arguments], {**os.environ, "DEVELOPER_DIR": DEVELOPER_DIR})
+    if result.returncode != 0:
+        raise SystemExit(f"simctl {' '.join(arguments)} failed: {result.stderr}")
+    return result.stdout
+
+
+def capture_jobs(simulators_per_appearance, simulator_name_prefix=DEFAULT_SIMULATOR_NAME_PREFIX):
+    return [
+        {
+            "simulator": f"{simulator_name_prefix} {appearance_index * simulators_per_appearance + shard + 1}",
+            "appearance": appearance,
+            "shard": shard,
+            "shard_count": simulators_per_appearance,
+        }
+        for appearance_index, appearance in enumerate(APPEARANCES)
+        for shard in range(simulators_per_appearance)
+    ]
+
+
+def simulator_identifier(name, devices_by_runtime):
+    matches = [
+        device["udid"]
+        for devices in devices_by_runtime.values()
+        for device in devices
+        if device["name"] == name and device["isAvailable"]
+    ]
+    return matches[0] if matches else None
+
+
+def _prepared_simulator(job):
+    devices = json.loads(_simctl("list", "devices", "--json"))["devices"]
+    identifier = simulator_identifier(job["simulator"], devices)
+    if identifier is None:
+        identifier = _simctl("create", job["simulator"], SIMULATOR_DEVICE_TYPE).strip()
+    _simctl("bootstatus", identifier, "-b")
+    _simctl("ui", identifier, "appearance", job["appearance"])
+    return identifier
+
+
+def _build_for_testing():
     command = [
-        "xcodebuild", "test",
+        "xcodebuild", "build-for-testing",
         "-project", "audio_listen.xcodeproj",
         "-scheme", "audio_listen",
-        "-destination", f"platform=iOS Simulator,name={simulator_name}",
+        "-destination", "generic/platform=iOS Simulator",
         "-derivedDataPath", str(DERIVED_DATA_DIR),
-        "-only-testing:audio_listenUITests/FrameWalkUITests",
-        "-parallel-testing-enabled", "NO",
         "-skipPackagePluginValidation",
         "-skipMacroValidation",
     ]
-    environment = {**os.environ, "DEVELOPER_DIR": DEVELOPER_DIR, "TEST_RUNNER_FRAME_WALK_DIR": str(RAW_DIR)}
-    result = subprocess.run(command, cwd=REPO_ROOT, env=environment, capture_output=True, text=True)
+    for stale in PRODUCTS_DIR.glob("*.xctestrun"):
+        stale.unlink()
+    result = _run(command, {**os.environ, "DEVELOPER_DIR": DEVELOPER_DIR})
+    test_runs = list(PRODUCTS_DIR.glob("*.xctestrun"))
+    if result.returncode != 0 or len(test_runs) != 1:
+        errors = [line for line in result.stdout.splitlines() if "error:" in line]
+        raise SystemExit(f"Build for the frame walk failed (xcodebuild exit {result.returncode}):\n" + "\n".join(errors or result.stdout.splitlines()[-15:]))
+    return test_runs[0]
+
+
+def _walk(job, test_run, only_scenarios):
+    identifier = _prepared_simulator(job)
+    result_bundle = RESULTS_DIR / f'{job["appearance"]}-{job["shard"]}.xcresult'
+    command = [
+        "xcodebuild", "test-without-building",
+        "-xctestrun", str(test_run),
+        "-destination", f"platform=iOS Simulator,id={identifier}",
+        "-resultBundlePath", str(result_bundle),
+        f"-only-testing:{UI_TEST}",
+        "-parallel-testing-enabled", "NO",
+    ]
+    environment = {
+        **os.environ,
+        "DEVELOPER_DIR": DEVELOPER_DIR,
+        "TEST_RUNNER_FRAME_WALK_DIR": str(RAW_DIR),
+        "TEST_RUNNER_FRAME_WALK_APPEARANCE": job["appearance"],
+        "TEST_RUNNER_FRAME_WALK_SHARD": f'{job["shard"]}/{job["shard_count"]}',
+        "TEST_RUNNER_FRAME_WALK_ONLY": ",".join(only_scenarios),
+    }
+    result = _run(command, environment)
     problems = [line for line in result.stdout.splitlines() if "stopped early" in line or "error:" in line]
-    if result.returncode != 0 or problems:
-        tail = result.stdout.splitlines()[-15:] + result.stderr.splitlines()[-15:]
-        raise SystemExit(f"Frame walk failed (xcodebuild exit {result.returncode}):\n" + "\n".join(problems or tail))
+    if result.returncode == 0 and not problems:
+        return None
+    tail = result.stdout.splitlines()[-15:] + result.stderr.splitlines()[-15:]
+    return f'{job["simulator"]} ({job["appearance"]}) failed, xcodebuild exit {result.returncode}:\n' + "\n".join(problems or tail)
+
+
+def capture(simulators_per_appearance, simulator_name_prefix, only_scenarios):
+    for stale_dir in (RAW_DIR, RESULTS_DIR):
+        shutil.rmtree(stale_dir, ignore_errors=True)
+    RAW_DIR.mkdir(parents=True)
+    test_run = _build_for_testing()
+    jobs = capture_jobs(simulators_per_appearance, simulator_name_prefix)
+    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        failures = [failure for failure in pool.map(lambda job: _walk(job, test_run, only_scenarios), jobs) if failure]
+    if failures:
+        raise SystemExit("Frame walk failed:\n" + "\n\n".join(failures))
+
+
+def merged_catalogue(parts):
+    return [record for part in parts for record in part]
+
+
+def _normalise_frame(source, target_dir):
+    upright = target_dir / source.name
+    upright.write_bytes(without_metadata_chunks(source.read_bytes()))
+    _sips("-r", LANDSCAPE_ROTATION, str(upright))
+    _sips("--resampleWidth", str(FRAME_WIDTH), str(upright))
+    _sips("-s", "format", "jpeg", "-s", "formatOptions", JPEG_QUALITY, str(upright), "--out", str(upright.with_suffix(".jpg")))
+    upright.unlink()
 
 
 def normalise(raw_dir):
@@ -100,49 +204,56 @@ def normalise(raw_dir):
         source_dir = Path(raw_dir) / appearance
         target_dir = LATEST_DIR / appearance
         target_dir.mkdir(parents=True)
-        shutil.copy(source_dir / CATALOGUE_FILE, target_dir / CATALOGUE_FILE)
-        for source in sorted(source_dir.glob("*.png")):
-            upright = target_dir / source.name
-            upright.write_bytes(without_metadata_chunks(source.read_bytes()))
-            _sips("-r", LANDSCAPE_ROTATION, str(upright))
-            _sips("--resampleWidth", str(FRAME_WIDTH), str(upright))
-            _sips("-s", "format", "jpeg", "-s", "formatOptions", JPEG_QUALITY, str(upright), "--out", str(upright.with_suffix(".jpg")))
-            upright.unlink()
+        parts = [json.loads(part.read_text()) for part in sorted(source_dir.glob(CATALOGUE_PART_PATTERN))]
+        if not parts:
+            raise SystemExit(f"No catalogue was written to {source_dir}; the {appearance} walk did not run")
+        (target_dir / CATALOGUE_FILE).write_text(json.dumps(merged_catalogue(parts)))
+        with ThreadPoolExecutor(max_workers=IMAGE_WORKERS) as pool:
+            list(pool.map(lambda source: _normalise_frame(source, target_dir), sorted(source_dir.glob("*.png"))))
 
 
-def compare():
+def _compared(appearance, record, scratch_dir):
+    name = Path(record["file"]).with_suffix(".jpg").name
+    latest = LATEST_DIR / appearance / name
+    approved = APPROVED_DIR / appearance / name
+    difference = None
+    if approved.exists():
+        difference = changed_channels(_pixels(approved, scratch_dir), _pixels(latest, scratch_dir))
+    return {
+        "appearance": appearance,
+        "name": name,
+        "scenario": record["scenario"],
+        "frame": record["frame"],
+        "expect": record["expect"],
+        "status": classify(difference, record.get("motionAllowance", 0)),
+        "changedChannels": difference,
+        "latest": str(latest),
+        "approved": str(approved) if approved.exists() else None,
+    }
+
+
+def removed_entries(appearance, captured_names):
+    approved_dir = APPROVED_DIR / appearance
+    return [
+        {
+            "appearance": appearance, "name": orphan.name, "scenario": orphan.stem, "frame": "",
+            "expect": "", "status": "removed", "changedChannels": None, "latest": None,
+            "approved": str(orphan),
+        }
+        for orphan in (sorted(approved_dir.glob("*.jpg")) if approved_dir.exists() else [])
+        if orphan.name not in captured_names
+    ]
+
+
+def compare(whole_catalogue_was_captured):
     entries = []
-    with tempfile.TemporaryDirectory() as scratch_dir:
+    with tempfile.TemporaryDirectory() as scratch_dir, ThreadPoolExecutor(max_workers=IMAGE_WORKERS) as pool:
         for appearance in APPEARANCES:
             records = json.loads((LATEST_DIR / appearance / CATALOGUE_FILE).read_text())
-            captured = set()
-            for record in records:
-                name = Path(record["file"]).with_suffix(".jpg").name
-                captured.add(name)
-                latest = LATEST_DIR / appearance / name
-                approved = APPROVED_DIR / appearance / name
-                difference = None
-                if approved.exists():
-                    difference = changed_channels(_pixels(approved, scratch_dir), _pixels(latest, scratch_dir))
-                entries.append({
-                    "appearance": appearance,
-                    "name": name,
-                    "scenario": record["scenario"],
-                    "frame": record["frame"],
-                    "expect": record["expect"],
-                    "status": classify(difference, record.get("motionAllowance", 0)),
-                    "changedChannels": difference,
-                    "latest": str(latest),
-                    "approved": str(approved) if approved.exists() else None,
-                })
-            approved_dir = APPROVED_DIR / appearance
-            for orphan in sorted(approved_dir.glob("*.jpg")) if approved_dir.exists() else []:
-                if orphan.name not in captured:
-                    entries.append({
-                        "appearance": appearance, "name": orphan.name, "scenario": orphan.stem, "frame": "",
-                        "expect": "", "status": "removed", "changedChannels": None, "latest": None,
-                        "approved": str(orphan),
-                    })
+            compared = list(pool.map(lambda record: _compared(appearance, record, scratch_dir), records))
+            entries.extend(compared)
+            if whole_catalogue_was_captured:
+                entries.extend(removed_entries(appearance, {entry["name"] for entry in compared}))
     return entries
 
 
@@ -186,7 +297,23 @@ def approve(entries, requested_names):
 
 def main(arguments):
     parser = argparse.ArgumentParser(description="Capture the frame catalogue and compare it with the approved frames.")
-    parser.add_argument("--simulator", default="iPhone 17 Pro", help="Simulator to capture on")
+    parser.add_argument(
+        "--simulators-per-appearance",
+        type=int,
+        default=DEFAULT_SIMULATORS_PER_APPEARANCE,
+        help="How many simulators share the scenarios of each appearance",
+    )
+    parser.add_argument(
+        "--simulator-prefix",
+        default=DEFAULT_SIMULATOR_NAME_PREFIX,
+        help="Simulators are named '<prefix> 1', '<prefix> 2'...; give each checkout its own prefix to capture side by side",
+    )
+    parser.add_argument(
+        "--only",
+        default="",
+        metavar="SCENARIO,SCENARIO",
+        help="Capture and compare only these scenarios; frames of other scenarios are left alone",
+    )
     parser.add_argument("--raw-dir", help="Use frames already captured in this folder and skip the simulator run")
     parser.add_argument(
         "--approve",
@@ -196,16 +323,21 @@ def main(arguments):
     )
     options = parser.parse_args(arguments)
 
+    only_scenarios = [name for name in options.only.split(",") if name]
+    started = time.monotonic()
     if not options.raw_dir:
-        capture(options.simulator)
+        capture(options.simulators_per_appearance, options.simulator_prefix, only_scenarios)
     normalise(options.raw_dir or RAW_DIR)
-    entries = compare()
+    entries = compare(whole_catalogue_was_captured=not only_scenarios)
     REPORT_JSON.write_text(json.dumps(entries, indent=2))
     write_review_page(entries)
     needs_review = [entry for entry in entries if entry["status"] != "unchanged"]
     for entry in needs_review:
         print(f'{entry["status"]:9} {entry["appearance"]}/{entry["name"]}  {entry["expect"]}')
-    print(f"{len(entries)} frames, {len(needs_review)} need review. Report: {REPORT_JSON}  Page: {REVIEW_HTML}")
+    print(
+        f"{len(entries)} frames, {len(needs_review)} need review, {time.monotonic() - started:.0f} s. "
+        f"Report: {REPORT_JSON}  Page: {REVIEW_HTML}"
+    )
     if options.approve is not None:
         accepted = approve(entries, set(options.approve))
         print(f"Approved {len(accepted)} frames into {APPROVED_DIR}")

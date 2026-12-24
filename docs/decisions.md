@@ -473,3 +473,43 @@ gives no parameterised poses).
 `Infrastructure/Subscription/`, `Presentation/Subscription/SubscriptionState.swift`,
 `AppDependencyContainer`, `ContentView`, `scripts/test_architecture.py`, `art/studio/`.
 Real purchases still need products created in App Store Connect; prices are placeholders.
+
+## 2026-12-24 — Capture frames in parallel and remove every timing-dependent difference
+**Choice:** `scripts/frames.py` builds the app once, then walks the catalogue on four simulators at
+the same time (two per appearance, each taking every second scenario). The script puts each
+simulator in light or dark before the walk; the test no longer switches appearance itself.
+`--only a,b` captures named scenarios, `--simulator-prefix` lets two checkouts capture side by
+side. Under a fixture the app hides the home indicator and holds ambient motion still (welcome
+sprites, the listening icon). Menu frames wait for the scroll bar to fade.
+**Why:** A full run took about ten minutes because some ninety app launches ran one after
+another; in parallel it takes a little over four. Each "flake" had a cause: the home indicator
+comes and goes on the system's schedule, the appearance switch raced the app launch, sprites
+were captured at whatever phase the clock gave, and the banjo baselines had been approved
+mid-animation, so every correct later run differed from them.
+**Considered:** Masking the home-indicator strip in the comparison (route-supporter's fix; hides
+real content under the strip). One xcodebuild run per appearance on one simulator (fixes the
+appearance race but is no faster). Raising motion allowances (hides real changes).
+**Prompted by:** The four route sessions each hit different false differences while running at
+once; the owner asked for the harness to be fixed and made faster.
+**Touches:** `scripts/frames.py`, `audio_listenUITests/Frames/`, `LaunchOverrides`,
+`FrameFixture`, `audio_listenApp`, `FloatingBeltsView`, `DrillView`, `CLAUDE.md`.
+
+## 2026-12-24 — Second round of routes: one direction, four takes
+**Choice:** After comparing the first four routes the owner fixed the direction; four new
+branches (`mix-*`) each build it whole and differ only where it is still open.
+Fixed for all: one set of achievements, not per instrument, shown as a trophy shelf that also
+holds the belts; the fretboard, marker and flame looks from `route-supporter`, with more
+options and one fretboard and one flame kept for Pro; Pro sells the Coach features from
+`route-coach` (weak-spots drill, by-string breakdown, full history) shown as locked cards, and
+is refined and expanded; the instrument sprites from `route-sticker-album`; a new, cuter coach
+character that is not a guitar pick; nothing a free player has today is capped or locked;
+no "support the app" framing; locked Pro items are visible on each page but quiet.
+Open, and varied between branches: whether daily quests exist and what they earn, whether the
+trail returns as a Pro feature, whether there is a mascot to dress, and how new notes are
+introduced.
+**Why:** The owner liked parts of every route and none whole.
+**Considered:** Per-instrument sticker albums (owner: players stay on one instrument, design
+disliked). A 60-notes-a-day free allowance (owner: free players must keep the basic functions).
+A pay-to-support tier (owner: Pro must buy a better experience).
+**Prompted by:** Owner's review of the four routes on 2026-12-24.
+**Touches:** new branches only; `dev` is unchanged by this entry.

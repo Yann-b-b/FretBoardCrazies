@@ -54,7 +54,7 @@ struct MasteryView: View {
                 .screenTitleStyle()
             Text("\(beltRank.belt.displayName) belt")
                 .font(Typeface.sectionTitle)
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Palette.ink)
         }
     }
 
