@@ -2,14 +2,19 @@ import SwiftUI
 
 struct MicrophoneAccessNotice: View {
     var body: some View {
-        VStack(spacing: 10) {
+        HStack(spacing: Spacing.medium) {
+            Image(systemName: "mic.slash.fill")
+                .font(Typeface.screenTitle)
+                .foregroundStyle(Palette.accent)
             Text(MicrophonePermissionCopy.denied)
-                .foregroundStyle(.red)
-                .multilineTextAlignment(.center)
+                .font(Typeface.body)
+                .foregroundStyle(Palette.ink)
+                .multilineTextAlignment(.leading)
             Button("Open Settings", action: openSystemSettings)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.sticker)
         }
-        .padding()
+        .padding(Spacing.medium)
+        .paperPanel()
     }
 
     private func openSystemSettings() {

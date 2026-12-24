@@ -10,6 +10,24 @@ struct FretboardView: View {
     var minHeight: CGFloat = 220
     var instrument: Instrument = Instruments.guitar
 
+    private enum Style {
+        static let nutWidth: CGFloat = 5
+        static let fretWidth: CGFloat = 2
+        static let fretOpacity = 0.75
+        static let thinnestString: CGFloat = 1
+        static let stringGrowth: CGFloat = 0.35
+        static let stringOpacity = 0.8
+        static let glowWidth: CGFloat = 4
+        static let glowRadius: CGFloat = 6
+        static let inlaySize: CGFloat = 11
+        static let inlayOpacity = 0.5
+        static let heatmapDotSize: CGFloat = 15
+        static let markerSize: CGFloat = 26
+        static let markerRing: CGFloat = 2.5
+        static let singleInlayFrets = [3, 5, 7, 9]
+        static let octaveFret = 12
+    }
+
     private var stringCount: Int { instrument.stringCount }
     private let fretCount = 12
 
@@ -17,86 +35,100 @@ struct FretboardView: View {
         GeometryReader { proxy in
             let geo = FretboardGeometry(size: proxy.size, stringCount: stringCount, fretCount: fretCount)
             ZStack {
+                inlayDots(geo)
                 fretLines(geo)
                 stringLines(geo)
-                inlayDots(geo)
                 if let string = highlightedString {
                     stringGlow(geo, string: string)
                 }
                 heatmapDots(geo)
                 if let position = highlightedPosition {
-                    targetDot(geo, position: position)
+                    marker(geo, position: position, fill: Palette.accent, label: revealLabel)
+                        .transition(.scale.combined(with: .opacity))
                 }
                 if let position = wrongPosition {
-                    wrongDot(geo, position: position)
+                    marker(geo, position: position, fill: Palette.miss, label: nil)
+                        .transition(.scale.combined(with: .opacity))
                 }
             }
+            .animation(Motion.bouncy, value: highlightedPosition)
+            .animation(Motion.bouncy, value: wrongPosition)
             .modifier(TapToFret(geo: geo, onTap: onTap))
         }
         .frame(minHeight: minHeight)
-        .background(Color(white: 0.12))
-        .clipShape(.rect(cornerRadius: 12))
+        .background(
+            LinearGradient(colors: [Palette.rosewoodLight, Palette.rosewoodDark], startPoint: .top, endPoint: .bottom)
+        )
+        .clipShape(.rect(cornerRadius: Radius.fretboard))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.fretboard)
+                .strokeBorder(Palette.bone.opacity(Style.inlayOpacity), lineWidth: Sizing.panelBorder)
+        }
+        .cutShadow()
     }
 
     private func fretLines(_ geo: FretboardGeometry) -> some View {
         ForEach(0...fretCount, id: \.self) { fret in
+            let isNut = fret == 0
             let x = geo.size.width / CGFloat(fretCount + 1) * CGFloat(fret + 1)
             Path { p in
                 p.move(to: CGPoint(x: x, y: geo.stringY(1)))
                 p.addLine(to: CGPoint(x: x, y: geo.stringY(stringCount)))
             }
-            .stroke(Color.gray.opacity(fret == 0 ? 0.9 : 0.4), lineWidth: fret == 0 ? 3 : 1)
+            .stroke(
+                isNut ? Palette.bone : Palette.brass.opacity(Style.fretOpacity),
+                style: StrokeStyle(lineWidth: isNut ? Style.nutWidth : Style.fretWidth, lineCap: .round)
+            )
         }
     }
 
     private func stringLines(_ geo: FretboardGeometry) -> some View {
         ForEach(1...stringCount, id: \.self) { string in
-            Path { p in
-                p.move(to: CGPoint(x: 0, y: geo.stringY(string)))
-                p.addLine(to: CGPoint(x: geo.size.width, y: geo.stringY(string)))
-            }
-            .stroke(Color.gray.opacity(0.6), lineWidth: 1)
+            stringPath(geo, string: string)
+                .stroke(
+                    Palette.steel.opacity(Style.stringOpacity),
+                    lineWidth: Style.thinnestString + CGFloat(string - 1) * Style.stringGrowth
+                )
         }
     }
 
-    private func inlayDots(_ geo: FretboardGeometry) -> some View {
-        let singleDotFrets = [3, 5, 7, 9]
-        let octaveFret = 12
-        let dotColor = Color(white: 0.45)
-        let dotSize: CGFloat = 10
-        let centerY = geo.size.height / 2
-        let stringSpacing = geo.stringY(1)
-        return ZStack {
-            ForEach(singleDotFrets, id: \.self) { fret in
-                Circle()
-                    .fill(dotColor)
-                    .frame(width: dotSize, height: dotSize)
-                    .position(x: geo.point(string: 1, fret: fret).x, y: centerY)
-            }
-            ForEach([centerY - stringSpacing, centerY + stringSpacing], id: \.self) { y in
-                Circle()
-                    .fill(dotColor)
-                    .frame(width: dotSize, height: dotSize)
-                    .position(x: geo.point(string: 1, fret: octaveFret).x, y: y)
-            }
-        }
-    }
-
-    private func stringGlow(_ geo: FretboardGeometry, string: Int) -> some View {
+    private func stringPath(_ geo: FretboardGeometry, string: Int) -> Path {
         Path { p in
             p.move(to: CGPoint(x: 0, y: geo.stringY(string)))
             p.addLine(to: CGPoint(x: geo.size.width, y: geo.stringY(string)))
         }
-        .stroke(Color.yellow, lineWidth: 3)
+    }
+
+    private func inlayDots(_ geo: FretboardGeometry) -> some View {
+        let centerY = geo.size.height / 2
+        let stringSpacing = geo.stringY(1)
+        return ZStack {
+            ForEach(Style.singleInlayFrets, id: \.self) { fret in
+                inlay.position(x: geo.point(string: 1, fret: fret).x, y: centerY)
+            }
+            ForEach([centerY - stringSpacing, centerY + stringSpacing], id: \.self) { y in
+                inlay.position(x: geo.point(string: 1, fret: Style.octaveFret).x, y: y)
+            }
+        }
+    }
+
+    private var inlay: some View {
+        Circle()
+            .fill(Palette.pearl.opacity(Style.inlayOpacity))
+            .frame(width: Style.inlaySize, height: Style.inlaySize)
+    }
+
+    private func stringGlow(_ geo: FretboardGeometry, string: Int) -> some View {
+        stringPath(geo, string: string)
+            .stroke(Palette.gold, style: StrokeStyle(lineWidth: Style.glowWidth, lineCap: .round))
+            .shadow(color: Palette.gold, radius: Style.glowRadius)
     }
 
     @ViewBuilder
     private func heatmapDots(_ geo: FretboardGeometry) -> some View {
         ForEach(Array(heatmap.keys), id: \.self) { key in
             if let fret = fret(for: key), let level = heatmap[key] {
-                Circle()
-                    .fill(color(for: level))
-                    .frame(width: 14, height: 14)
+                MasteryDot(level: level, size: Style.heatmapDotSize)
                     .position(geo.point(string: key.string, fret: fret))
             }
         }
@@ -109,30 +141,41 @@ struct FretboardView: View {
         return nil
     }
 
-    private func color(for level: MasteryLevel) -> Color {
-        switch level {
-        case .unseen: Color.gray.opacity(0.4)
-        case .learning: .orange
-        case .mastered: .green
-        }
-    }
-
-    private func targetDot(_ geo: FretboardGeometry, position: FretPosition) -> some View {
-        let point = geo.point(string: position.string, fret: position.fret)
-        return ZStack {
-            Circle().fill(Color.orange).frame(width: 22, height: 22).position(point)
-            if let label = revealLabel {
-                Text(label).font(.caption).bold().foregroundStyle(.white)
-                    .position(x: point.x, y: point.y - 20)
-            }
-        }
-    }
-
-    private func wrongDot(_ geo: FretboardGeometry, position: FretPosition) -> some View {
+    private func marker(_ geo: FretboardGeometry, position: FretPosition, fill: Color, label: String?) -> some View {
         Circle()
-            .fill(Color(red: 1.0, green: 0.42, blue: 0.42))
-            .frame(width: 22, height: 22)
+            .fill(fill)
+            .overlay { Circle().strokeBorder(Palette.onAccent, lineWidth: Style.markerRing) }
+            .overlay {
+                if let label {
+                    Text(label)
+                        .font(Typeface.caption)
+                        .foregroundStyle(Palette.onAccent)
+                        .minimumScaleFactor(Typeface.tightFitScale)
+                }
+            }
+            .frame(width: Style.markerSize, height: Style.markerSize)
             .position(geo.point(string: position.string, fret: position.fret))
+    }
+}
+
+struct MasteryDot: View {
+    let level: MasteryLevel
+    let size: CGFloat
+
+    private static let unseenOpacity = 0.45
+    private static let unseenRingWidth: CGFloat = 1.5
+
+    var body: some View {
+        switch level {
+        case .unseen:
+            Circle()
+                .strokeBorder(Palette.pearl.opacity(Self.unseenOpacity), lineWidth: Self.unseenRingWidth)
+                .frame(width: size, height: size)
+        case .learning:
+            Circle().fill(Palette.amber).frame(width: size, height: size)
+        case .mastered:
+            Circle().fill(Palette.jade).frame(width: size, height: size)
+        }
     }
 }
 

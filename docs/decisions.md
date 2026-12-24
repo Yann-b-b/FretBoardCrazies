@@ -343,3 +343,38 @@ not exist.
 **Prompted by:** Request on 2026-12-22 for the review to run automatically after superpowers work.
 **Touches:** `.claude/settings.local.json`, `.claude/hooks/swiftui-review.sh`. Both sit under the
 gitignored `.claude/`, so they exist on this laptop only and are not in a clone.
+
+## 2026-12-22 — Dress the control layer as paper-cut stickers, keep glass to the nav rail (ios-ui-craft pass)
+**Choice:** On branch `deslop-uicraft`, every control and readout is restyled to match the
+existing illustrated art instead of stock iOS: one persimmon accent (`AccentColor`), warm
+adaptive ink/paper colours, SF Rounded heavy type, capsule "sticker" buttons and paper panels
+with a hard offset cut shadow, and a rosewood fretboard with brass frets. Liquid Glass is used
+once, on the floating nav rail (`glassEffect` behind `#available(iOS 26, macOS 26)`, falling
+back to `ultraThinMaterial`). All design constants live in `Presentation/Theme/Theme.swift`.
+**Why:** The backgrounds, belts and flames already give the app a paper-cut identity; the
+generic part was the system-blue layer above them. Extending the art's own language (die-cut
+shapes, hard shadows, warm palette) removes the mismatch without new assets or dependencies.
+Glass stays on navigation only because glass over game content would fight the illustration.
+**Considered:** Glass buttons and chips across the drill screen — rejected, it reads as stock
+iOS 26 and competes with the artwork. A dark "stage" scrim over the backgrounds — rejected,
+the assets already ship dark variants. Bundled display fonts — rejected, no font files; SF
+Rounded carries the playful tone.
+**Prompted by:** The de-slop comparison request (old look vs. two skill-guided passes), and the
+landscape constraint that the whole drill screen must fit with no scrolling: the combo badge
+moved into the header and status + Skip/End/Next share one row so the fretboard gets the
+remaining height.
+**Touches:** `Presentation/Theme/` (new), `ContentView.swift` nav rail, Welcome, Drill,
+`FretboardView`, Progress (`MasteryView`, `TrendView`), Tuner, Settings,
+`MicrophoneAccessNotice`, colour sets in `Assets.xcassets`. No game logic, audio, persistence
+or navigation changes.
+
+## 2026-12-24 — Adopt the ios-ui-craft look; drop the wholiver direction
+**Choice:** `deslop-uicraft` is merged into `dev` and becomes the app's look. `deslop-wholiver`
+is kept as an unmerged branch for reference and gets no further work.
+**Why:** The owner compared all three looks side by side, then ran the UI Craft build on an
+iPhone 17, and preferred it, the fretboard in particular. It also keeps dark mode and cleans
+up the idle "Detected" and "0.0 Hz" readouts, which the wholiver pass left in place.
+**Considered:** The wholiver pass (serif titles, drill controls in one row above the board,
+light-only). A mix of wholiver's drill layout with UI Craft's styling was offered and not taken.
+**Prompted by:** Owner's decision on 2026-12-24 after trying the build on device.
+**Touches:** Everything listed in the ios-ui-craft entry above.

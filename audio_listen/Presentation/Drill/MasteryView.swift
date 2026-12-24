@@ -19,53 +19,113 @@ struct MasteryView: View {
         _beltRank = State(initialValue: BeltRank.from(stats: [:], maxBox: masteredBox, universeSize: DrillTuning.universeSize(for: instrument)))
     }
 
+    private static let fretboardHeight: CGFloat = 200
+    private static let ladderBeltHeight: CGFloat = 30
+    private static let currentBeltScale = 1.3
+    private static let unearnedBeltOpacity = 0.4
+    private static let rankBarHeight: CGFloat = 8
+    private static let swatchSize: CGFloat = 22
+    private static let swatchDotSize: CGFloat = 12
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
-                Text("Progress").font(.title2).bold()
-                beltCard
-                FretboardView(heatmap: heatmap, instrument: instrument)
-                HStack(spacing: 24) {
-                    legend(color: .gray, label: "Unseen \(totals.unseen)")
-                    legend(color: .orange, label: "Learning \(totals.learning)")
-                    legend(color: .green, label: "Mastered \(totals.mastered)")
+            VStack(spacing: Spacing.large) {
+                HStack(alignment: .top, spacing: Spacing.large) {
+                    rankSummary
+                    Spacer(minLength: 0)
+                    beltLadder
                 }
+                FretboardView(heatmap: heatmap, minHeight: Self.fretboardHeight, instrument: instrument)
+                    .frame(height: Self.fretboardHeight)
+                legendTag
                 TrendView(history: history)
             }
-            .padding(24)
+            .padding(.horizontal, Spacing.medium)
+            .padding(.vertical, Spacing.small)
         }
-        .scrollContentBackground(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            Image(decorative: "bg-progress")
-                .resizable()
-                .scaledToFill()
-                .ignoresSafeArea()
-        }
+        .background { PaperBackdrop(assetName: "bg-progress") }
         .onAppear(perform: reload)
     }
 
-    private var beltCard: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 8) {
-                Image(decorative: beltRank.belt.assetName)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: 32)
-                Text("\(beltRank.belt.displayName) belt").font(.headline)
-            }
-            ProgressView(value: beltRank.belt == .black ? 1.0 : beltRank.fractionToNext)
-                .frame(maxWidth: 280)
-            Text(beltRank.belt == .black ? "Max rank" : "Progress to next belt")
-                .font(.caption).foregroundStyle(.secondary)
+    private var rankSummary: some View {
+        VStack(alignment: .leading, spacing: Spacing.hairline) {
+            Text("Progress")
+                .screenTitleStyle()
+            Text("\(beltRank.belt.displayName) belt")
+                .font(Typeface.sectionTitle)
+                .foregroundStyle(Palette.accent)
         }
     }
 
-    private func legend(color: Color, label: String) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 12, height: 12)
-            Text(label)
+    private var beltLadder: some View {
+        VStack(spacing: Spacing.small) {
+            HStack(spacing: Spacing.small) {
+                ForEach(Belt.allCases, id: \.self) { belt in
+                    let isCurrent = belt == beltRank.belt
+                    let isEarned = !belt.outranks(beltRank.belt)
+                    Image(decorative: belt.assetName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: Self.ladderBeltHeight)
+                        .scaleEffect(isCurrent ? Self.currentBeltScale : 1)
+                        .opacity(isEarned ? 1 : Self.unearnedBeltOpacity)
+                }
+            }
+            HStack(spacing: Spacing.small) {
+                Text(beltRank.belt == .black ? "Max rank" : "Progress to next belt")
+                    .eyebrowStyle()
+                rankBar
+            }
         }
+        .padding(.horizontal, Spacing.large)
+        .padding(.vertical, Spacing.small)
+        .paperPanel()
+        .animation(Motion.bouncy, value: beltRank)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(beltRank.belt.displayName) belt")
+        .accessibilityValue(beltRank.fractionToNext.formatted(.percent.precision(.fractionLength(0))))
+    }
+
+    private var rankBar: some View {
+        Capsule()
+            .fill(Palette.inkFaint)
+            .frame(height: Self.rankBarHeight)
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule()
+                        .fill(Palette.accent)
+                        .frame(width: max(Self.rankBarHeight, proxy.size.width * beltRank.fractionToNext))
+                }
+            }
+    }
+
+    private var legendTag: some View {
+        HStack(spacing: Spacing.xLarge) {
+            legend(level: .unseen, label: "Unseen", count: totals.unseen)
+            legend(level: .learning, label: "Learning", count: totals.learning)
+            legend(level: .mastered, label: "Mastered", count: totals.mastered)
+        }
+        .padding(.horizontal, Spacing.large)
+        .frame(height: Sizing.tapTarget)
+        .paperPanel(cornerRadius: Sizing.tapTarget / 2)
+    }
+
+    private func legend(level: MasteryLevel, label: String, count: Int) -> some View {
+        HStack(spacing: Spacing.small) {
+            Circle()
+                .fill(Palette.rosewoodLight)
+                .frame(width: Self.swatchSize, height: Self.swatchSize)
+                .overlay { MasteryDot(level: level, size: Self.swatchDotSize) }
+            Text(label)
+                .eyebrowStyle()
+            Text("\(count)")
+                .font(Typeface.stat)
+                .foregroundStyle(Palette.ink)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func reload() {

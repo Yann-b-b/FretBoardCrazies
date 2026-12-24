@@ -19,7 +19,7 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaInset(edge: .leading, spacing: 0) {
                 NavRail(selection: $selection)
-                    .padding(.leading, 2)
+                    .padding(.leading, Spacing.hairline)
             }
         #else
         TabView(selection: $selection) {
@@ -68,29 +68,38 @@ struct ContentView: View {
 
 #if os(iOS)
 private struct NavRail: View {
-    static let tapTargetSize: CGFloat = 44
-
     @Binding var selection: AppTab
+    @Namespace private var selectionIndicator
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: Spacing.xSmall) {
             ForEach(ReleaseScope.shippingTabs) { tab in
+                let isSelected = selection == tab
                 Button {
                     selection = tab
                 } label: {
                     Image(systemName: tab.systemImage)
-                        .font(.footnote)
-                        .frame(width: NavRail.tapTargetSize, height: NavRail.tapTargetSize)
-                        .foregroundStyle(selection == tab ? Color.accentColor : Color.secondary)
-                        .background(selection == tab ? Color.accentColor.opacity(0.18) : Color.clear, in: .circle)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(isSelected ? Palette.onAccent : Palette.inkSoft)
+                        .frame(width: Sizing.tapTarget, height: Sizing.tapTarget)
+                        .background {
+                            if isSelected {
+                                Circle()
+                                    .fill(Palette.accent)
+                                    .matchedGeometryEffect(id: "selection", in: selectionIndicator)
+                            }
+                        }
+                        .contentShape(.circle)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(4)
-        .background(.ultraThinMaterial, in: .capsule)
-        .shadow(radius: 8, y: 2)
+        .padding(Spacing.xSmall)
+        .navigationGlass(in: .capsule)
+        .animation(Motion.bouncy, value: selection)
+        .sensoryFeedback(.selection, trigger: selection)
     }
 }
 #endif
