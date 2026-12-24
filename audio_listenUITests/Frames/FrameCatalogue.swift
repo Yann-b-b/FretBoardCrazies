@@ -9,6 +9,7 @@ enum FrameCatalogue {
     private static let celebrationPeakSeconds: TimeInterval = 0.35
     private static let celebrationBurstAllowance = 3000
     private static let afterSuccessHoldSeconds: TimeInterval = 5
+    private static let beltSettledSeconds: TimeInterval = 1.5
     private static let driftingSpritesAllowance = 6000
     private static let wigglingFlameAllowance = 1000
     private static let inTuneA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
@@ -117,7 +118,7 @@ enum FrameCatalogue {
             try walker.tapButton("Start")
             try walker.capture("prompt", expect: "Prompt on string 5 with only the short string glowing from the fifth fret")
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "Marker at or beyond the fifth fret on the short string, 'Correct!'")
+            try walker.captureWhileCorrect("correct", after: beltSettledSeconds, expect: "Marker at or beyond the fifth fret on the short string, 'Correct!'")
         },
         FrameScenario(name: "solfege-drill", launchArguments: solfegeArguments) { walker in
             try walker.capture("setup", expect: "String chip reads 'Low mi', note chip 'All notes'")
@@ -142,7 +143,7 @@ enum FrameCatalogue {
         },
         FrameScenario(name: "settings-fret-range", launchArguments: upperHalfFretsArguments) { walker in
             try walker.tapButton("Settings")
-            try walker.capture("top", expect: "Frets to drill section with four choices, '6–11' selected, no 'Limit targets' switch left")
+            try walker.capture("top", expect: "Frets to drill section with three choices, '6–11' selected, no 'Limit targets' switch left")
             walker.app.swipeUp()
             try walker.capture("scrolled", expect: "Countdown and Touch mode switches at the end, nothing cut off")
         },
@@ -181,7 +182,7 @@ enum FrameCatalogue {
             try walker.capture("setup", expect: setupExpect)
             try walker.tapButton("Start")
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "Marker on the right fret for this instrument's tuning, 'Correct!'")
+            try walker.captureWhileCorrect("correct", after: beltSettledSeconds, expect: "Marker on the right fret for this instrument's tuning, 'Correct!'")
             try walker.tapButton("End")
             try walker.tapButton("Progress")
             try walker.capture("progress", expect: "Heatmap with this instrument's string count and seeded mastery dots")

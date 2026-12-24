@@ -53,14 +53,14 @@ final class FrameWalker {
         records.append(FrameRecord(file: file, scenario: scenario.name, frame: frame, expect: expect, motionAllowance: motionAllowance))
     }
 
-    func captureWhileCorrect(_ frame: String, motionAllowance: Int = 0, expect: String) throws {
+    func captureWhileCorrect(_ frame: String, after settleSeconds: TimeInterval = 0, motionAllowance: Int = 0, expect: String) throws {
         let success = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH 'Correct!'"))
             .firstMatch
         guard success.waitForExistence(timeout: 3) else {
             throw FrameWalkError.missingElement("'Correct!' after the answer in scenario \(scenario.name)")
         }
-        try capture(frame, after: 0, motionAllowance: motionAllowance, expect: expect)
+        try capture(frame, after: settleSeconds, motionAllowance: motionAllowance, expect: expect)
         guard success.exists else {
             throw FrameWalkError.stateEndedBeforeCapture("\(scenario.name)--\(frame)")
         }

@@ -11,3 +11,5 @@ art/_candidates/
 art/index.html
 __pycache__/
 **/xcuserdata/**/xcdebugger/
+art/studio/node_modules/
+art/studio/out/

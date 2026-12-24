@@ -8,18 +8,13 @@ struct FretRangeStore {
     }
 
     func load() -> FretRange {
-        if let stored = defaults.string(forKey: GameSettingsKeys.fretRange), let range = FretRange(rawValue: stored) {
-            return range
+        guard let stored = defaults.string(forKey: GameSettingsKeys.fretRange), let range = FretRange(rawValue: stored) else {
+            return .firstTwelve
         }
-        return legacyLimitWasTurnedOff ? .wholeNeck : .firstTwelve
+        return range
     }
 
     func save(_ range: FretRange) {
         defaults.set(range.rawValue, forKey: GameSettingsKeys.fretRange)
-    }
-
-    private var legacyLimitWasTurnedOff: Bool {
-        defaults.object(forKey: GameSettingsKeys.limitFretsToTwelve) != nil
-            && !defaults.bool(forKey: GameSettingsKeys.limitFretsToTwelve)
     }
 }

@@ -79,7 +79,7 @@ final class AppDependencyContainer {
             scheduler: TimerDrillScheduler(),
             allowedStrings: { strings.allowedStrings },
             allowedNoteNames: { names.allowedNoteNames },
-            fretRange: { fretRangeStore.load().frets(on: instrument) },
+            fretRange: { fretRangeStore.load().frets },
             countdownEnabled: UserDefaults.standard.bool(forKey: GameSettingsKeys.countdownEnabled),
             randomUnit: overrides.randomUnit,
             startingCombo: overrides.startingCombo,

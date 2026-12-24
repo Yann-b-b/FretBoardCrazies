@@ -11,38 +11,51 @@ struct FretRangeTests {
     }
 
     @Test func rangesCoverTheExpectedFrets() {
-        let guitar = Instruments.guitar
-        #expect(FretRange.lowerHalf.frets(on: guitar) == 0...5)
-        #expect(FretRange.upperHalf.frets(on: guitar) == 6...11)
-        #expect(FretRange.firstTwelve.frets(on: guitar) == 0...11)
-        #expect(FretRange.wholeNeck.frets(on: guitar) == 0...guitar.fretCount)
+        #expect(FretRange.lowerHalf.frets == 0...5)
+        #expect(FretRange.upperHalf.frets == 6...11)
+        #expect(FretRange.firstTwelve.frets == 0...11)
     }
 
     @Test func titlesNameTheFrets() {
-        #expect(FretRange.allCases.map(\.title) == ["0–5", "6–11", "0–11", "All"])
+        #expect(FretRange.allCases.map(\.title) == ["0–5", "6–11", "0–11"])
     }
 
     @Test func nothingStoredMeansFirstTwelveFrets() {
         #expect(FretRangeStore(defaults: emptyDefaults()).load() == .firstTwelve)
     }
 
-    @Test func oldLimitSwitchTurnedOffMeansWholeNeck() {
+    @Test func savedRangeIsReadBack() {
         let defaults = emptyDefaults()
-        defaults.set(false, forKey: GameSettingsKeys.limitFretsToTwelve)
-        #expect(FretRangeStore(defaults: defaults).load() == .wholeNeck)
-    }
-
-    @Test func oldLimitSwitchLeftOnMeansFirstTwelveFrets() {
-        let defaults = emptyDefaults()
-        defaults.set(true, forKey: GameSettingsKeys.limitFretsToTwelve)
-        #expect(FretRangeStore(defaults: defaults).load() == .firstTwelve)
-    }
-
-    @Test func savedRangeBeatsTheOldLimitSwitch() {
-        let defaults = emptyDefaults()
-        defaults.set(false, forKey: GameSettingsKeys.limitFretsToTwelve)
         FretRangeStore(defaults: defaults).save(.upperHalf)
         #expect(FretRangeStore(defaults: defaults).load() == .upperHalf)
+    }
+
+    @Test func everyRangeOffersAtLeastOneNoteOnEveryStringOfEveryInstrument() {
+        for instrument in Instruments.all {
+            for range in FretRange.allCases {
+                for string in 1...instrument.stringCount {
+                    let candidates = SelectNextPromptUseCase(instrument: instrument).candidates(
+                        allowedStrings: [string],
+                        allowedNoteNames: Set(NoteName.allCases),
+                        maxFretInclusive: range.frets.upperBound,
+                        minFretInclusive: range.frets.lowerBound
+                    )
+                    #expect(!candidates.isEmpty, "\(instrument.id) string \(string) has no note in \(range.title)")
+                }
+            }
+        }
+    }
+
+    @Test func everyRangeChangesWhichNotesAreAsked() {
+        let offered = FretRange.allCases.map { range in
+            Set(SelectNextPromptUseCase().candidates(
+                allowedStrings: [6],
+                allowedNoteNames: Set(NoteName.allCases),
+                maxFretInclusive: range.frets.upperBound,
+                minFretInclusive: range.frets.lowerBound
+            ))
+        }
+        #expect(Set(offered).count == FretRange.allCases.count)
     }
 
     @Test func unreadableStoredRangeFallsBackToFirstTwelveFrets() {
