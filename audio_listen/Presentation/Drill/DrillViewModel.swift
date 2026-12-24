@@ -4,13 +4,14 @@ import Foundation
 @MainActor
 final class DrillViewModel: ObservableObject {
     @Published private(set) var state: DrillState = .idle
-    @Published private(set) var detectedNote: String = "—"
+    @Published private(set) var detectedNote: Note?
     @Published private(set) var todayCount: Int = 0
     @Published private(set) var comboCount: Int = 0
     @Published private(set) var beltRank: BeltRank
     @Published var errorMessage: String?
     @Published private(set) var lastWrongPosition: FretPosition?
     @Published private(set) var isMicrophoneAccessDenied = false
+    @Published private(set) var upcomingPrompt: DrillPrompt?
 
     private let input: NoteInputSource
     private let microphonePermission: MicrophonePermissionRequesting?
@@ -21,11 +22,13 @@ final class DrillViewModel: ObservableObject {
     private let stateMachine: DrillStateMachine
     private let progressRepository: DrillProgressRepositoryProtocol
     private let dailyHistoryStore: DailyHistoryStore
+    private let achievementStore: AchievementProgressStore
+    private let inputMode: InputMode
     private let clock: Clock
     private let scheduler: DrillScheduler
     private let allowedStrings: () -> Set<Int>
     private let allowedNoteNames: () -> Set<NoteName>
-    private let maxFretInclusive: () -> Int
+    private let fretRange: () -> ClosedRange<Int>
     private let countdownEnabled: Bool
     private let randomUnit: () -> Double
     private let startingCombo: Int
@@ -48,11 +51,13 @@ final class DrillViewModel: ObservableObject {
         stateMachine: DrillStateMachine,
         progressRepository: DrillProgressRepositoryProtocol,
         dailyHistoryStore: DailyHistoryStore,
+        achievementStore: AchievementProgressStore,
+        inputMode: InputMode,
         clock: Clock,
         scheduler: DrillScheduler,
         allowedStrings: @escaping () -> Set<Int>,
         allowedNoteNames: @escaping () -> Set<NoteName>,
-        maxFretInclusive: @escaping () -> Int,
+        fretRange: @escaping () -> ClosedRange<Int>,
         countdownEnabled: Bool,
         randomUnit: @escaping () -> Double,
         startingCombo: Int = 0,
@@ -68,11 +73,13 @@ final class DrillViewModel: ObservableObject {
         self.stateMachine = stateMachine
         self.progressRepository = progressRepository
         self.dailyHistoryStore = dailyHistoryStore
+        self.achievementStore = achievementStore
+        self.inputMode = inputMode
         self.clock = clock
         self.scheduler = scheduler
         self.allowedStrings = allowedStrings
         self.allowedNoteNames = allowedNoteNames
-        self.maxFretInclusive = maxFretInclusive
+        self.fretRange = fretRange
         self.countdownEnabled = countdownEnabled
         self.randomUnit = randomUnit
         self.startingCombo = startingCombo
@@ -92,6 +99,7 @@ final class DrillViewModel: ObservableObject {
         countdownToken = nil
         autoAdvanceToken = nil
         comboCount = startingCombo
+        upcomingPrompt = nil
         lastWrongPosition = nil
         errorMessage = nil
         isMicrophoneAccessDenied = false
@@ -126,7 +134,8 @@ final class DrillViewModel: ObservableObject {
         autoAdvanceToken = nil
         stopListening()
         stateMachine.transition(to: .idle)
-        detectedNote = "—"
+        detectedNote = nil
+        upcomingPrompt = nil
     }
 
     func skip() {
@@ -145,11 +154,14 @@ final class DrillViewModel: ObservableObject {
         touchSubmit?(position)
     }
 
-    private func nextPrompt() -> DrillPrompt? {
-        selectNextPrompt.next(
+    private func nextPrompt(excluding excludedKey: DrillItemKey? = nil) -> DrillPrompt? {
+        let frets = fretRange()
+        return selectNextPrompt.next(
             allowedStrings: allowedStrings(),
             allowedNoteNames: allowedNoteNames(),
-            maxFretInclusive: maxFretInclusive(),
+            maxFretInclusive: frets.upperBound,
+            minFretInclusive: frets.lowerBound,
+            excluding: excludedKey,
             stats: progressRepository.loadAll(for: instrument),
             now: clock.now(),
             randomUnit: randomUnit
@@ -173,23 +185,28 @@ final class DrillViewModel: ObservableObject {
 
     private func beginPlaying(prompt: DrillPrompt) {
         stateMachine.transition(to: .playing(startTime: clock.now(), prompt: prompt))
+        prepareUpcomingPrompt(after: prompt)
         startListening()
+    }
+
+    private func prepareUpcomingPrompt(after prompt: DrillPrompt) {
+        let playerIsFast = comboCount >= DrillTuning.upcomingPromptPreviewStreak
+        upcomingPrompt = playerIsFast ? nextPrompt(excluding: prompt.itemKey) : nil
     }
 
     private func advance() {
         countdownToken = nil
         autoAdvanceToken = nil
         lastWrongPosition = nil
-        guard let prompt = nextPrompt() else {
+        guard let prompt = upcomingPrompt ?? nextPrompt() else {
             stop()
             return
         }
-        stateMachine.transition(to: .playing(startTime: clock.now(), prompt: prompt))
-        startListening()
+        beginPlaying(prompt: prompt)
     }
 
     private func startListening() {
-        detectedNote = "—"
+        detectedNote = nil
         do {
             if !engineStarted {
                 try input.start()
@@ -209,7 +226,7 @@ final class DrillViewModel: ObservableObject {
     }
 
     private func handle(_ note: Note) {
-        detectedNote = note.displayName
+        detectedNote = note
         guard case .playing(let startTime, let prompt) = state else { return }
         guard validateNote.execute(detected: note, target: prompt.targetNote) else {
             lastWrongPosition = instrument.positions(for: note, maxFretInclusive: 12).first { $0.string == prompt.string }
@@ -220,6 +237,7 @@ final class DrillViewModel: ObservableObject {
         let reaction = clock.now().timeIntervalSince(startTime)
         recordCorrect(for: prompt, reactionTime: reaction)
         comboCount = reaction <= DrillTuning.fastReactionSeconds ? comboCount + 1 : 0
+        achievementStore.recordCorrect(for: instrument, mode: inputMode, streak: comboCount, now: clock.now())
         stateMachine.transition(to: .success(reactionTime: reaction, prompt: prompt))
         autoAdvanceToken = scheduler.scheduleAfter(successHoldSeconds) { [weak self] in self?.advance() }
     }

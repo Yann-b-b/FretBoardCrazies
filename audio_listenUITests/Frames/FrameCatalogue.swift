@@ -3,6 +3,9 @@ import XCTest
 
 enum FrameCatalogue {
     private static let semitoneOfA = 9
+    private static let solfegeArguments = ["-notationStyle", "solfege"]
+    private static let upperHalfFretsArguments = ["-fretRange", "upperHalf"]
+    private static let previewStreak = 5
     private static let celebrationPeakSeconds: TimeInterval = 0.35
     private static let celebrationBurstAllowance = 3000
     private static let afterSuccessHoldSeconds: TimeInterval = 5
@@ -99,21 +102,91 @@ enum FrameCatalogue {
             walker.app.swipeUp()
             try walker.capture("scrolled", expect: "Remaining options down to the end of the list, nothing hidden under the nav rail")
         },
+        instrumentScenario(.bass, setupExpect: "Four-string fretboard filling the same panel, bass string names in the picker"),
+        instrumentScenario(.ukulele, setupExpect: "Four-string fretboard, string picker showing C as the lowest string"),
+        instrumentScenario(.banjo, setupExpect: "Five strings, the fifth drawn only from the fifth fret onward, picker showing Low D"),
+        instrumentScenario(.mandolin, setupExpect: "Four-string fretboard, string picker showing G"),
         FrameScenario(
-            name: "bass",
+            name: "banjo-short-string",
             fixture: FrameFixtureConfiguration(progress: .midway),
-            launchArguments: ["-audio_listen_selected_instrument", "bass"],
-            instrument: .bass
+            launchArguments: ["-audio_listen_selected_instrument", "banjo"],
+            instrument: .banjo
         ) { walker in
-            try walker.capture("setup", expect: "Four-string fretboard filling the same panel, bass string names in the picker")
+            try walker.tapButton("Strings")
+            try walker.tapButton("High G")
+            try walker.tapButton("Start")
+            try walker.capture("prompt", expect: "Prompt on string 5 with only the short string glowing from the fifth fret")
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "Marker at or beyond the fifth fret on the short string, 'Correct!'")
+        },
+        FrameScenario(name: "solfege-drill", launchArguments: solfegeArguments) { walker in
+            try walker.capture("setup", expect: "String chip reads 'Low mi', note chip 'All notes'")
+            try walker.tapButton("Note")
+            try walker.capture("note-chooser", expect: "Twelve solfège names in two rows, 'sol#' not truncated")
+            try walker.tapButton("All notes")
+            try walker.tapButton("Start")
+            try walker.capture("prompt", expect: "Prompt note in solfège followed by 'on string 6'")
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "Marker label in solfège fits inside the marker")
+        },
+        FrameScenario(name: "solfege-tuner", fixture: FrameFixtureConfiguration(pitches: [inTuneA2]), launchArguments: solfegeArguments) { walker in
+            try walker.tapButton("Tuner")
+            try walker.tapButton("Start")
+            try walker.capture("listening", expect: "Dial shows 'la2' at 110 Hz, in tune")
+        },
+        FrameScenario(name: "solfege-settings", launchArguments: solfegeArguments) { walker in
+            try walker.tapButton("Settings")
+            try walker.capture("top", expect: "Note names section with 'do ré mi' selected, above the Game options")
+            walker.app.swipeUp()
+            try walker.capture("scrolled", expect: "Game options reachable after scrolling, nothing cut off at the bottom")
+        },
+        FrameScenario(name: "settings-fret-range", launchArguments: upperHalfFretsArguments) { walker in
+            try walker.tapButton("Settings")
+            try walker.capture("top", expect: "Frets to drill section with four choices, '6–11' selected, no 'Limit targets' switch left")
+            walker.app.swipeUp()
+            try walker.capture("scrolled", expect: "Countdown and Touch mode switches at the end, nothing cut off")
+        },
+        FrameScenario(name: "drill-fret-range", launchArguments: upperHalfFretsArguments) { walker in
             try walker.tapButton("Start")
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "Marker on the right fret of a four-string board, 'Correct!'")
-            try walker.tapButton("End")
-            try walker.tapButton("Progress")
-            try walker.capture("progress", expect: "Four-string heatmap with seeded mastery dots")
+            try walker.captureWhileCorrect("correct", expect: "Correct marker sits between frets 6 and 11")
+        },
+        FrameScenario(name: "drill-next-preview", fixture: FrameFixtureConfiguration(startingCombo: previewStreak)) { walker in
+            try walker.tapButton("Start")
+            try walker.capture("prompt", expect: "Small 'Next' label with a note and string at the right of the prompt row, not touching the prompt or the header")
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "'Next' preview still showing beside the answered prompt")
+        },
+        FrameScenario(name: "achievements-empty") { walker in
+            try walker.tapButton("Achievements")
+            try walker.capture("top", expect: "Five icons in the nav rail, Playing and Tapping columns, four cards at 0 with grey medallions")
+        },
+        FrameScenario(name: "achievements-midway", fixture: FrameFixtureConfiguration(progress: .midway)) { walker in
+            try walker.tapButton("Achievements")
+            try walker.capture("top", expect: "Playing shows 37 / 100 and 12 / 50 with part-filled bars, Tapping shows both earned with coloured medallions")
+        },
+        FrameScenario(name: "settings-instruments", launchArguments: ["-audio_listen_selected_instrument", "banjo"]) { walker in
+            try walker.tapButton("Settings")
+            try walker.capture("banjo-selected", expect: "All five instrument names readable in the picker with Banjo selected, nothing truncated")
         }
     ]
+
+    private static func instrumentScenario(_ instrument: FrameInstrument, setupExpect: String) -> FrameScenario {
+        FrameScenario(
+            name: instrument.identifier,
+            fixture: FrameFixtureConfiguration(progress: .midway),
+            launchArguments: ["-audio_listen_selected_instrument", instrument.identifier],
+            instrument: instrument
+        ) { walker in
+            try walker.capture("setup", expect: setupExpect)
+            try walker.tapButton("Start")
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "Marker on the right fret for this instrument's tuning, 'Correct!'")
+            try walker.tapButton("End")
+            try walker.tapButton("Progress")
+            try walker.capture("progress", expect: "Heatmap with this instrument's string count and seeded mastery dots")
+        }
+    }
 
     private static func tunerScenario(name: String, pitch: FrameFixtureConfiguration.ScriptedPitch, expect: String) -> FrameScenario {
         FrameScenario(name: name, fixture: FrameFixtureConfiguration(pitches: [pitch])) { walker in

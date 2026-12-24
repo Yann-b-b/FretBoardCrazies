@@ -15,6 +15,8 @@ final class AppDependencyContainer {
     let allowedNoteNamesStore: GameAllowedNoteNamesStore
     let drillProgressRepository: DrillProgressRepositoryProtocol
     let dailyHistoryStore = DailyHistoryStore()
+    let achievementStore = AchievementProgressStore()
+    let notationSettings = NotationSettings(store: NotationStyleStore())
     let progressionSelectionStore = ProgressionSelectionStore()
 
     private let selectedInstrumentStore = SelectedInstrumentStore()
@@ -41,7 +43,7 @@ final class AppDependencyContainer {
         let instrument = currentInstrument
         let strings = UserDefaultsAllowedStringsProvider(store: allowedStringsStore, instrument: instrument)
         let names = allowedNoteNamesProvider
-        let maxFret = UserDefaultsMaxFretProvider(instrument: instrument)
+        let fretRangeStore = FretRangeStore()
         let touchMode = UserDefaults.standard.bool(forKey: GameSettingsKeys.touchMode)
 
         let input: NoteInputSource
@@ -71,11 +73,13 @@ final class AppDependencyContainer {
             stateMachine: DrillStateMachine(),
             progressRepository: drillProgressRepository,
             dailyHistoryStore: dailyHistoryStore,
+            achievementStore: achievementStore,
+            inputMode: touchMode ? .tapping : .instrument,
             clock: overrides.clock,
             scheduler: TimerDrillScheduler(),
             allowedStrings: { strings.allowedStrings },
             allowedNoteNames: { names.allowedNoteNames },
-            maxFretInclusive: { maxFret.maxFretInclusive },
+            fretRange: { fretRangeStore.load().frets(on: instrument) },
             countdownEnabled: UserDefaults.standard.bool(forKey: GameSettingsKeys.countdownEnabled),
             randomUnit: overrides.randomUnit,
             startingCombo: overrides.startingCombo,

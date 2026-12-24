@@ -15,7 +15,7 @@
 
 2. **Focus mode** — single-note drill on one string, play it as fast as possible.
    New view + new nav entry (working name "Focus"). Random string with anti-repeat.
-3. **Achievements page** — per mode: reach 100, and hit a 50 streak. Start with just these two.
+3. **Achievements page** — per mode: reach 100, and hit a 50 streak. Start with just these two. — **built on dev 2026-12-24**
 
 ## 🎸 v2.0 — Chord Trainer (big)
 
@@ -31,8 +31,8 @@ already the "note mastery" engine, so much of the foundation is reusable.
 
 ## Backlog 💭
 
-4. Advanced: choose which frets to drill (e.g. frets 0–5 or 6–11).
-5. Show the next note before the first is played once you're getting too fast.
+4. Advanced: choose which frets to drill (e.g. frets 0–5 or 6–11). — **built on dev 2026-12-24**
+5. Show the next note before the first is played once you're getting too fast. — **built on dev 2026-12-24**
 6. Improvisation of next notes — ML setup or basic fretboard heuristics.
 7. Chord page — how would it look? Start small.
 

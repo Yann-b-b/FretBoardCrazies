@@ -9,6 +9,7 @@ import Foundation
 
 enum GameSettingsKeys {
     static let limitFretsToTwelve = "limitFretsToTwelve"
+    static let fretRange = "fretRange"
     static let countdownEnabled = "countdownEnabled"
     static let touchMode = "touchMode"
 }

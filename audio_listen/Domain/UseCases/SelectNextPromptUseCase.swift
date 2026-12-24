@@ -14,11 +14,12 @@ struct SelectNextPromptUseCase {
     func candidates(
         allowedStrings: Set<Int>,
         allowedNoteNames: Set<NoteName>,
-        maxFretInclusive: Int
+        maxFretInclusive: Int,
+        minFretInclusive: Int = 0
     ) -> [DrillItemKey] {
         var result: [DrillItemKey] = []
         for string in allowedStrings.sorted() {
-            for fret in 0...maxFretInclusive {
+            for fret in minFretInclusive...maxFretInclusive {
                 guard let note = instrument.note(at: string, fret: fret) else { continue }
                 guard allowedNoteNames.contains(note.name) else { continue }
                 let key = DrillItemKey(noteName: note.name, string: string)
@@ -34,11 +35,20 @@ struct SelectNextPromptUseCase {
         allowedStrings: Set<Int>,
         allowedNoteNames: Set<NoteName>,
         maxFretInclusive: Int,
+        minFretInclusive: Int = 0,
+        excluding excludedKey: DrillItemKey? = nil,
         stats: [DrillItemKey: ItemStats],
         now _: Date,
         randomUnit: () -> Double
     ) -> DrillPrompt? {
-        let keys = candidates(allowedStrings: allowedStrings, allowedNoteNames: allowedNoteNames, maxFretInclusive: maxFretInclusive)
+        let allKeys = candidates(
+            allowedStrings: allowedStrings,
+            allowedNoteNames: allowedNoteNames,
+            maxFretInclusive: maxFretInclusive,
+            minFretInclusive: minFretInclusive
+        )
+        let otherKeys = allKeys.filter { $0 != excludedKey }
+        let keys = otherKeys.isEmpty ? allKeys : otherKeys
         guard !keys.isEmpty else { return nil }
 
         let weights = keys.map { key -> Double in
@@ -60,13 +70,13 @@ struct SelectNextPromptUseCase {
             }
         }
 
-        guard let note = noteFor(key: chosen, maxFretInclusive: maxFretInclusive) else { return nil }
+        guard let note = noteFor(key: chosen, frets: minFretInclusive...maxFretInclusive) else { return nil }
         let direction: DrillDirection = allowedNoteNames.count > 1 && directionRoll < nameNoteProbability ? .nameNote : .findPosition
         return DrillPrompt(direction: direction, targetNote: note, string: chosen.string)
     }
 
-    private func noteFor(key: DrillItemKey, maxFretInclusive: Int) -> Note? {
-        for fret in 0...maxFretInclusive {
+    private func noteFor(key: DrillItemKey, frets: ClosedRange<Int>) -> Note? {
+        for fret in frets {
             if let note = instrument.note(at: key.string, fret: fret), note.name == key.noteName {
                 return note
             }

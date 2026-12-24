@@ -50,11 +50,13 @@ private func makeViewModel(
         stateMachine: DrillStateMachine(),
         progressRepository: repo,
         dailyHistoryStore: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
+        achievementStore: AchievementProgressStore(defaults: defaults),
+        inputMode: .tapping,
         clock: clock,
         scheduler: scheduler,
         allowedStrings: { Set([6]) },
         allowedNoteNames: { [.e] },
-        maxFretInclusive: { 11 },
+        fretRange: { 0...11 },
         countdownEnabled: countdownEnabled,
         randomUnit: { 0.0 }
     )
@@ -80,11 +82,13 @@ private func makeTouchViewModel() -> (DrillViewModel, TouchSubmitSpy) {
         stateMachine: DrillStateMachine(),
         progressRepository: repo,
         dailyHistoryStore: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
+        achievementStore: AchievementProgressStore(defaults: defaults),
+        inputMode: .tapping,
         clock: FakeClock(),
         scheduler: FakeScheduler(),
         allowedStrings: { Set([6]) },
         allowedNoteNames: { [.e] },
-        maxFretInclusive: { 11 },
+        fretRange: { 0...11 },
         countdownEnabled: false,
         randomUnit: { 0.0 }
     )
@@ -117,11 +121,13 @@ struct DrillViewModelTests {
             stateMachine: DrillStateMachine(),
             progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
             dailyHistoryStore: DailyHistoryStore(defaults: defaults),
+            achievementStore: AchievementProgressStore(defaults: defaults),
+            inputMode: .tapping,
             clock: FakeClock(),
             scheduler: FakeScheduler(),
             allowedStrings: { [] },
             allowedNoteNames: { [.e] },
-            maxFretInclusive: { 11 },
+            fretRange: { 0...11 },
             countdownEnabled: false,
             randomUnit: { 0.0 }
         )
@@ -226,11 +232,13 @@ struct DrillViewModelTests {
             stateMachine: DrillStateMachine(),
             progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
             dailyHistoryStore: history,
+            achievementStore: AchievementProgressStore(defaults: defaults),
+            inputMode: .tapping,
             clock: clock,
             scheduler: FakeScheduler(),
             allowedStrings: { Set([6]) },
             allowedNoteNames: { [.e] },
-            maxFretInclusive: { 11 },
+            fretRange: { 0...11 },
             countdownEnabled: false,
             randomUnit: { 0.0 }
         )
@@ -336,5 +344,121 @@ struct DrillViewModelTests {
         source.subject.send(Note(.e, octave: 2))
         try? await Task.sleep(for: .milliseconds(50))
         #expect(vm.lastWrongPosition == nil)
+    }
+}
+
+struct DrillViewModelUpcomingPromptTests {
+    @MainActor
+    private func makeViewModel(
+        source: StubNoteInputSource,
+        clock: FakeClock,
+        scheduler: FakeScheduler,
+        startingCombo: Int,
+        achievementStore: AchievementProgressStore
+    ) -> DrillViewModel {
+        let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
+        return DrillViewModel(
+            input: source,
+            selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: 0.0),
+            updateStats: UpdateItemStatsUseCase(),
+            validateNote: ValidateNoteUseCase(),
+            stateMachine: DrillStateMachine(),
+            progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
+            dailyHistoryStore: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
+            achievementStore: achievementStore,
+            inputMode: .instrument,
+            clock: clock,
+            scheduler: scheduler,
+            allowedStrings: { Set([6]) },
+            allowedNoteNames: { [.e, .a] },
+            fretRange: { 0...11 },
+            countdownEnabled: false,
+            randomUnit: { 0.0 },
+            startingCombo: startingCombo
+        )
+    }
+
+    private func isolatedAchievementStore() -> AchievementProgressStore {
+        AchievementProgressStore(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!, calendar: Calendar(identifier: .gregorian))
+    }
+
+    @MainActor
+    private func currentPrompt(of viewModel: DrillViewModel) -> DrillPrompt? {
+        if case .playing(_, let prompt) = viewModel.state { return prompt }
+        return nil
+    }
+
+    @Test @MainActor func noUpcomingPromptBelowThePreviewStreak() {
+        let viewModel = makeViewModel(
+            source: StubNoteInputSource(),
+            clock: FakeClock(),
+            scheduler: FakeScheduler(),
+            startingCombo: DrillTuning.upcomingPromptPreviewStreak - 1,
+            achievementStore: isolatedAchievementStore()
+        )
+        viewModel.start()
+        #expect(viewModel.upcomingPrompt == nil)
+    }
+
+    @Test @MainActor func upcomingPromptAppearsAtThePreviewStreakAndDiffersFromTheCurrentOne() throws {
+        let viewModel = makeViewModel(
+            source: StubNoteInputSource(),
+            clock: FakeClock(),
+            scheduler: FakeScheduler(),
+            startingCombo: DrillTuning.upcomingPromptPreviewStreak,
+            achievementStore: isolatedAchievementStore()
+        )
+        viewModel.start()
+        let current = try #require(currentPrompt(of: viewModel))
+        let upcoming = try #require(viewModel.upcomingPrompt)
+        #expect(upcoming.itemKey != current.itemKey)
+    }
+
+    @Test @MainActor func previewedPromptIsTheOnePlayedNext() async throws {
+        let source = StubNoteInputSource()
+        let scheduler = FakeScheduler()
+        let viewModel = makeViewModel(
+            source: source,
+            clock: FakeClock(),
+            scheduler: scheduler,
+            startingCombo: DrillTuning.upcomingPromptPreviewStreak,
+            achievementStore: isolatedAchievementStore()
+        )
+        viewModel.start()
+        let current = try #require(currentPrompt(of: viewModel))
+        let previewed = try #require(viewModel.upcomingPrompt)
+        source.subject.send(current.targetNote)
+        try? await Task.sleep(for: .milliseconds(50))
+        scheduler.firePendingAfter()
+        #expect(currentPrompt(of: viewModel) == previewed)
+    }
+
+    @Test @MainActor func stoppingClearsTheUpcomingPrompt() {
+        let viewModel = makeViewModel(
+            source: StubNoteInputSource(),
+            clock: FakeClock(),
+            scheduler: FakeScheduler(),
+            startingCombo: DrillTuning.upcomingPromptPreviewStreak,
+            achievementStore: isolatedAchievementStore()
+        )
+        viewModel.start()
+        viewModel.stop()
+        #expect(viewModel.upcomingPrompt == nil)
+    }
+
+    @Test @MainActor func correctAnswerCountsTowardsAchievementsForItsMode() async throws {
+        let source = StubNoteInputSource()
+        let clock = FakeClock()
+        let achievementStore = isolatedAchievementStore()
+        let viewModel = makeViewModel(source: source, clock: clock, scheduler: FakeScheduler(), startingCombo: 0, achievementStore: achievementStore)
+        viewModel.start()
+        let current = try #require(currentPrompt(of: viewModel))
+        clock.advance(by: 1.0)
+        source.subject.send(current.targetNote)
+        try? await Task.sleep(for: .milliseconds(50))
+        let recorded = achievementStore.load(for: Instruments.guitar, mode: .instrument)
+        #expect(recorded.bestStreak == 1)
+        #expect(recorded.bestDayCount == 1)
+        #expect(achievementStore.load(for: Instruments.guitar, mode: .tapping) == .none)
     }
 }

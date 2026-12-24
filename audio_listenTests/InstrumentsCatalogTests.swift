@@ -2,8 +2,8 @@ import Testing
 @testable import audio_listen
 
 struct InstrumentsCatalogTests {
-    @Test func catalogIsGuitarThenBass() {
-        #expect(Instruments.all.map(\.id) == ["guitar", "bass"])
+    @Test func catalogListsGuitarFirstThenTheOtherInstruments() {
+        #expect(Instruments.all.map(\.id) == ["guitar", "bass", "ukulele", "banjo", "mandolin"])
     }
 
     @Test func bassIsFourStringStandardTuning() {

@@ -3,7 +3,7 @@ import Testing
 
 struct AppTabTests {
     @Test func firstReleaseShipsOnlyTheOriginalFourScreens() {
-        #expect(ReleaseScope.shippingTabs == [.drill, .progress, .tuner, .settings])
+        #expect(ReleaseScope.shippingTabs == [.drill, .progress, .achievements, .tuner, .settings])
     }
 
     @Test func chordScreensAreBuiltButNotShipped() {

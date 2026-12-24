@@ -10,7 +10,7 @@ import Foundation
 
 @MainActor
 final class TunerViewModel: ObservableObject {
-    @Published private(set) var currentNote: String = "—"
+    @Published private(set) var currentNote: Note?
     @Published private(set) var frequency: Double = 0
     @Published private(set) var amplitude: Float = 0
     @Published private(set) var centsFromNote: Double = 0
@@ -45,7 +45,7 @@ final class TunerViewModel: ObservableObject {
             pitchDetector.currentPitch
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] pitch in
-                    self?.currentNote = pitch.note.displayName
+                    self?.currentNote = pitch.note
                     self?.frequency = pitch.frequency
                     self?.amplitude = pitch.amplitude
                     self?.centsFromNote = pitch.centsFromNote
@@ -63,7 +63,7 @@ final class TunerViewModel: ObservableObject {
         pitchDetector.stop()
         cancellables.removeAll()
         isListening = false
-        currentNote = "—"
+        currentNote = nil
         frequency = 0
         amplitude = 0
         centsFromNote = 0

@@ -9,6 +9,13 @@ enum InputMode: CaseIterable {
         }
     }
 
+    var shortTitle: String {
+        switch self {
+        case .instrument: "Playing"
+        case .tapping: "Tapping"
+        }
+    }
+
     var systemImage: String {
         switch self {
         case .instrument: "guitars.fill"

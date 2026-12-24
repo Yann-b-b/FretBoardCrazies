@@ -47,14 +47,18 @@ struct FrameScenario {
 struct FrameInstrument {
     let identifier: String
     let openStringSemitones: [Int]
+    var startFrets: [Int: Int] = [:]
 
     static let guitar = FrameInstrument(identifier: "guitar", openStringSemitones: [4, 11, 7, 2, 9, 4])
     static let bass = FrameInstrument(identifier: "bass", openStringSemitones: [7, 2, 9, 4])
+    static let ukulele = FrameInstrument(identifier: "ukulele", openStringSemitones: [9, 4, 0, 7])
+    static let banjo = FrameInstrument(identifier: "banjo", openStringSemitones: [2, 11, 7, 2, 7], startFrets: [5: 5])
+    static let mandolin = FrameInstrument(identifier: "mandolin", openStringSemitones: [4, 9, 2, 7])
 
     var stringCount: Int { openStringSemitones.count }
 
     func fret(forSemitone semitone: Int, onString string: Int) -> Int {
-        ((semitone - openStringSemitones[string - 1]) % 12 + 12) % 12
+        startFrets[string, default: 0] + ((semitone - openStringSemitones[string - 1]) % 12 + 12) % 12
     }
 }
 #endif

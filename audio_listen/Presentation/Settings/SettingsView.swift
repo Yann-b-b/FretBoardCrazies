@@ -2,9 +2,10 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage(GameSettingsKeys.countdownEnabled) private var countdownEnabled = false
-    @AppStorage(GameSettingsKeys.limitFretsToTwelve) private var limitFretsToTwelve = true
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
+    @EnvironmentObject private var notation: NotationSettings
+    @State private var fretRange = FretRangeStore().load()
 
     var body: some View {
         ScrollView {
@@ -15,11 +16,26 @@ struct SettingsView: View {
                     InstrumentPicker(selectedId: $selectedInstrumentId)
                         .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
                 }
+                section("Note names") {
+                    ChoiceChips(
+                        options: [
+                            ChoiceChips.Option(value: NotationStyle.letters, title: "C D E"),
+                            ChoiceChips.Option(value: NotationStyle.solfege, title: "do ré mi")
+                        ],
+                        selection: $notation.style
+                    )
+                    .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
+                }
+                section("Frets to drill") {
+                    ChoiceChips(
+                        options: FretRange.allCases.map { ChoiceChips.Option(value: $0, title: $0.title) },
+                        selection: $fretRange
+                    )
+                    .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
+                }
                 section("Game") {
                     VStack(spacing: Spacing.small) {
                         settingToggle("Countdown", detail: "3-2-1 before each prompt", isOn: $countdownEnabled)
-                        rowDivider
-                        settingToggle("Limit targets to frets 0–11", detail: "Keeps prompts below the twelfth fret", isOn: $limitFretsToTwelve)
                         rowDivider
                         settingToggle("Touch mode", detail: "Tap notes instead of playing", isOn: $touchMode)
                     }
@@ -35,6 +51,9 @@ struct SettingsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { PaperBackdrop(assetName: "bg-settings") }
         .navigationTitle("Settings")
+        .onChange(of: fretRange) { _, chosenRange in
+            FretRangeStore().save(chosenRange)
+        }
     }
 
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {

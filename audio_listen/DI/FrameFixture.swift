@@ -62,6 +62,21 @@ struct FrameFixture: Decodable {
         } catch {
             fatalError("Could not encode seeded history: \(error)")
         }
+        seedAchievements(for: instrument)
+    }
+
+    private func seedAchievements(for instrument: Instrument) {
+        guard progress == .midway else { return }
+        let store = AchievementProgressStore()
+        let everythingEarned = AchievementProgress(
+            bestStreak: Achievements.fiftyStreak.goal,
+            bestDayCount: Achievements.hundredInADay.goal,
+            currentDayStart: nil,
+            currentDayCount: 0
+        )
+        let partWay = AchievementProgress(bestStreak: 12, bestDayCount: 37, currentDayStart: nil, currentDayCount: 0)
+        store.save(everythingEarned, for: instrument, mode: .tapping)
+        store.save(partWay, for: instrument, mode: .instrument)
     }
 
     private func seededStats(for instrument: Instrument) -> [DrillItemKey: ItemStats] {

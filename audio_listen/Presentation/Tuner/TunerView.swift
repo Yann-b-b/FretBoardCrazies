@@ -3,6 +3,7 @@ import SwiftUI
 struct TunerView: View {
     @StateObject private var viewModel: TunerViewModel
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @EnvironmentObject private var notation: NotationSettings
 
     private static let loudAmplitude: Float = 0.25
     private static let dialMaxDiameter: CGFloat = 320
@@ -24,7 +25,7 @@ struct TunerView: View {
     var body: some View {
         VStack(spacing: Spacing.medium) {
             HStack {
-                Text("Guitar Tuner")
+                Text("Tuner")
                     .screenTitleStyle()
                 Spacer(minLength: 0)
             }
@@ -71,7 +72,7 @@ struct TunerView: View {
                 .animation(Motion.settle, value: inputLevel)
             VStack(spacing: 0) {
                 if viewModel.isListening {
-                    Text(viewModel.currentNote)
+                    Text(viewModel.currentNote?.displayName(style: notation.style) ?? "—")
                         .font(Typeface.display(noteSize))
                         .foregroundStyle(Palette.ink)
                         .contentTransition(.numericText())

@@ -41,48 +41,6 @@ struct NoteConverterTests {
     }
 }
 
-// MARK: - UserDefaultsMaxFretProvider
-
-struct UserDefaultsMaxFretProviderTests {
-    @Test func missingKeyMeansCap11() {
-        let suite = "test.\(UUID().uuidString)"
-        guard let defaults = UserDefaults(suiteName: suite) else {
-            Issue.record("Could not create UserDefaults suite")
-            return
-        }
-        defer { defaults.removePersistentDomain(forName: suite) }
-
-        let provider = UserDefaultsMaxFretProvider(defaults: defaults)
-        #expect(provider.maxFretInclusive == GameTargetFretBounds.limitedMaxFretInclusive)
-    }
-
-    @Test func explicitFalseMeansFullFretboard() {
-        let suite = "test.\(UUID().uuidString)"
-        guard let defaults = UserDefaults(suiteName: suite) else {
-            Issue.record("Could not create UserDefaults suite")
-            return
-        }
-        defer { defaults.removePersistentDomain(forName: suite) }
-
-        defaults.set(false, forKey: GameSettingsKeys.limitFretsToTwelve)
-        let provider = UserDefaultsMaxFretProvider(defaults: defaults)
-        #expect(provider.maxFretInclusive == Instruments.guitar.fretCount)
-    }
-
-    @Test func explicitTrueMeansCap11() {
-        let suite = "test.\(UUID().uuidString)"
-        guard let defaults = UserDefaults(suiteName: suite) else {
-            Issue.record("Could not create UserDefaults suite")
-            return
-        }
-        defer { defaults.removePersistentDomain(forName: suite) }
-
-        defaults.set(true, forKey: GameSettingsKeys.limitFretsToTwelve)
-        let provider = UserDefaultsMaxFretProvider(defaults: defaults)
-        #expect(provider.maxFretInclusive == GameTargetFretBounds.limitedMaxFretInclusive)
-    }
-}
-
 // MARK: - GameAllowedStringsStore (per instrument)
 
 struct PerInstrumentAllowedStringsStoreTests {

@@ -34,6 +34,12 @@ struct ContentView: View {
 
     @ViewBuilder
     private func screen(for tab: AppTab) -> some View {
+        destination(for: tab)
+            .environmentObject(container.notationSettings)
+    }
+
+    @ViewBuilder
+    private func destination(for tab: AppTab) -> some View {
         switch tab {
         case .drill:
             DrillView(
@@ -58,6 +64,9 @@ struct ContentView: View {
                 instrument: container.currentInstrument
             )
             .id(selectedInstrumentId)
+        case .achievements:
+            AchievementsView(store: container.achievementStore, instrument: container.currentInstrument)
+                .id(selectedInstrumentId)
         case .tuner:
             TunerView(viewModel: container.makeTunerViewModel())
         case .settings:

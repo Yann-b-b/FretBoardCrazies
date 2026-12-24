@@ -15,6 +15,7 @@ struct DrillView: View {
     @State private var wigglePhase = false
     @State private var rainbowPhase = 0.0
     @State private var isChoosingNote = false
+    @EnvironmentObject private var notation: NotationSettings
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -38,8 +39,12 @@ struct DrillView: View {
     private var countdownSize: CGFloat { compact ? 36 : 56 }
 
     private var selectedStringChoice: StringChoice {
-        instrument.stringChoices.first { $0.strings == allowedStrings } ?? instrument.defaultStringChoice
+        stringChoices.first { $0.strings == allowedStrings } ?? singleStringChoices.first ?? instrument.defaultStringChoice
     }
+
+    private var singleStringChoices: [StringChoice] { instrument.singleStringChoices(style: notation.style) }
+    private var cumulativeStringChoices: [StringChoice] { instrument.cumulativeStringChoices(style: notation.style) }
+    private var stringChoices: [StringChoice] { singleStringChoices + cumulativeStringChoices }
 
     private var focusedNoteName: NoteName? {
         allowedNoteNames.count == 1 ? allowedNoteNames.first : nil
@@ -49,7 +54,7 @@ struct DrillView: View {
         Binding(
             get: { selectedStringChoice.id },
             set: { id in
-                guard let choice = instrument.stringChoices.first(where: { $0.id == id }) else { return }
+                guard let choice = stringChoices.first(where: { $0.id == id }) else { return }
                 allowedStrings = choice.strings
                 allowedStringsStore.save(choice.strings, for: instrument)
             }
@@ -277,13 +282,13 @@ struct DrillView: View {
     private var stringPicker: some View {
         Menu {
             Picker("One string", selection: stringChoiceSelection) {
-                ForEach(instrument.singleStringChoices) { Text($0.label).tag($0.id) }
+                ForEach(singleStringChoices) { Text($0.label).tag($0.id) }
             }
             .pickerStyle(.inline)
             .labelsHidden()
             Menu("Several strings") {
                 Picker("Several strings", selection: stringChoiceSelection) {
-                    ForEach(instrument.cumulativeStringChoices) { Text($0.label).tag($0.id) }
+                    ForEach(cumulativeStringChoices) { Text($0.label).tag($0.id) }
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
@@ -299,7 +304,7 @@ struct DrillView: View {
         Button {
             isChoosingNote = true
         } label: {
-            SetupChip(title: "Note", value: focusedNoteName?.displayName ?? "All notes")
+            SetupChip(title: "Note", value: focusedNoteName?.displayName(style: notation.style) ?? "All notes")
         }
         .buttonStyle(.plain)
         .popover(isPresented: $isChoosingNote) {
@@ -319,7 +324,7 @@ struct DrillView: View {
                 ForEach(rows, id: \.self) { row in
                     GridRow {
                         ForEach(row, id: \.self) { note in
-                            noteChoice(note.displayName, tag: note.rawValue)
+                            noteChoice(note.displayName(style: notation.style), tag: note.rawValue)
                         }
                     }
                 }
@@ -341,37 +346,65 @@ struct DrillView: View {
         VStack(spacing: compact ? Spacing.small : Spacing.medium) {
             switch prompt.direction {
             case .findPosition:
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
-                    Text(prompt.targetNote.name.displayName)
+                promptRow(HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
+                    Text(prompt.targetNote.name.displayName(style: notation.style))
                         .font(Typeface.display(promptNoteSize))
                         .foregroundStyle(Palette.accent)
                     Text("on string \(prompt.string)")
                         .font(Typeface.screenTitle)
                         .foregroundStyle(Palette.ink)
                 }
-                .frame(height: promptHeight)
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .combine))
                 fretboard(FretboardView(
                     highlightedString: prompt.string,
                     highlightedPosition: reveal ? position(for: prompt) : nil,
-                    revealLabel: reveal ? prompt.targetNote.name.displayName : nil,
+                    revealLabel: reveal ? prompt.targetNote.name.displayName(style: notation.style) : nil,
                     onTap: (touchMode && !reveal) ? { viewModel.submitTouch($0) } : nil,
                     wrongPosition: reveal ? nil : viewModel.lastWrongPosition,
                     minHeight: fretboardMinHeight,
                     instrument: instrument
                 ))
             case .nameNote:
-                Text(reveal ? prompt.targetNote.name.displayName : "Name this note")
+                promptRow(Text(reveal ? prompt.targetNote.name.displayName(style: notation.style) : "Name this note")
                     .font(reveal ? Typeface.display(promptNoteSize) : Typeface.screenTitle)
-                    .foregroundStyle(reveal ? Palette.accent : Palette.ink)
-                    .frame(height: promptHeight)
+                    .foregroundStyle(reveal ? Palette.accent : Palette.ink))
                 fretboard(FretboardView(
                     highlightedPosition: position(for: prompt),
-                    revealLabel: reveal ? prompt.targetNote.name.displayName : nil,
+                    revealLabel: reveal ? prompt.targetNote.name.displayName(style: notation.style) : nil,
                     minHeight: fretboardMinHeight,
                     instrument: instrument
                 ))
             }
+        }
+    }
+
+    private func promptRow(_ prompt: some View) -> some View {
+        prompt
+            .frame(maxWidth: .infinity)
+            .frame(height: promptHeight)
+            .overlay(alignment: .trailing) { upcomingPromptPreview }
+    }
+
+    @ViewBuilder
+    private var upcomingPromptPreview: some View {
+        if let upcoming = viewModel.upcomingPrompt {
+            VStack(alignment: .trailing, spacing: Spacing.hairline) {
+                Text("Next")
+                    .eyebrowStyle()
+                Text(summary(ofUpcoming: upcoming))
+                    .font(Typeface.sectionTitle)
+                    .foregroundStyle(Palette.inkSoft)
+            }
+            .padding(.trailing, Spacing.small)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("upcoming-prompt")
+        }
+    }
+
+    private func summary(ofUpcoming prompt: DrillPrompt) -> String {
+        switch prompt.direction {
+        case .findPosition: "\(prompt.targetNote.name.displayName(style: notation.style)) · string \(prompt.string)"
+        case .nameNote: "Name a note"
         }
     }
 
@@ -393,7 +426,7 @@ struct DrillView: View {
                     .symbolEffect(.variableColor.iterative)
                 Text("Detected")
                     .eyebrowStyle()
-                Text(viewModel.detectedNote)
+                Text(viewModel.detectedNote?.displayName(style: notation.style) ?? "—")
                     .font(Typeface.stat)
                     .foregroundStyle(Palette.ink)
             }

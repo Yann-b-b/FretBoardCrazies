@@ -3,6 +3,7 @@ enum AppTab: CaseIterable, Identifiable {
     case chords
     case suggest
     case progress
+    case achievements
     case tuner
     case settings
 
@@ -14,6 +15,7 @@ enum AppTab: CaseIterable, Identifiable {
         case .chords: "Chords"
         case .suggest: "Suggest"
         case .progress: "Progress"
+        case .achievements: "Achievements"
         case .tuner: "Tuner"
         case .settings: "Settings"
         }
@@ -25,6 +27,7 @@ enum AppTab: CaseIterable, Identifiable {
         case .chords: "pianokeys"
         case .suggest: "wand.and.stars"
         case .progress: "chart.bar.fill"
+        case .achievements: "trophy.fill"
         case .tuner: "tuningfork"
         case .settings: "gearshape.fill"
         }
@@ -32,5 +35,5 @@ enum AppTab: CaseIterable, Identifiable {
 }
 
 enum ReleaseScope {
-    static let shippingTabs: [AppTab] = [.drill, .progress, .tuner, .settings]
+    static let shippingTabs: [AppTab] = [.drill, .progress, .achievements, .tuner, .settings]
 }

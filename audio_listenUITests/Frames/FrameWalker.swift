@@ -21,7 +21,9 @@ final class FrameWalker {
     private static let fretboardColumns = 13.0
     private static let semitonesByName: [String: Int] = [
         "C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5,
-        "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11
+        "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11,
+        "do": 0, "do#": 1, "ré": 2, "ré#": 3, "mi": 4, "fa": 5,
+        "fa#": 6, "sol": 7, "sol#": 8, "la": 9, "la#": 10, "si": 11
     ]
 
     let app: XCUIApplication

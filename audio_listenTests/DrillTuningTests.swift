@@ -12,4 +12,15 @@ struct DrillTuningTests {
         #expect(DrillTuning.universeSize(for: Instruments.guitar) == 72)
         #expect(DrillTuning.universeSize(for: Instruments.bass) == 48)
     }
+
+    @Test func universeCountsOnlyNotesTheBanjoDroneStringCanReach() {
+        let fullStrings = 4 * 12
+        let droneNotes = GameTargetFretBounds.limitedMaxFretInclusive - Instruments.banjoDroneStartFret + 1
+        #expect(DrillTuning.universeSize(for: Instruments.banjo) == fullStrings + droneNotes)
+    }
+
+    @Test func fourStringInstrumentsHaveFortyEightItems() {
+        #expect(DrillTuning.universeSize(for: Instruments.ukulele) == 48)
+        #expect(DrillTuning.universeSize(for: Instruments.mandolin) == 48)
+    }
 }

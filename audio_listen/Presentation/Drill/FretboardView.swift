@@ -76,7 +76,7 @@ struct FretboardView: View {
             let x = geo.size.width / CGFloat(fretCount + 1) * CGFloat(fret + 1)
             Path { p in
                 p.move(to: CGPoint(x: x, y: geo.stringY(1)))
-                p.addLine(to: CGPoint(x: x, y: geo.stringY(stringCount)))
+                p.addLine(to: CGPoint(x: x, y: geo.stringY(lastStringCrossing(fret: fret))))
             }
             .stroke(
                 isNut ? Palette.bone : Palette.brass.opacity(Style.fretOpacity),
@@ -90,16 +90,30 @@ struct FretboardView: View {
             stringPath(geo, string: string)
                 .stroke(
                     Palette.steel.opacity(Style.stringOpacity),
-                    lineWidth: Style.thinnestString + CGFloat(string - 1) * Style.stringGrowth
+                    lineWidth: Style.thinnestString + CGFloat(higherPitchedStringCount(than: string)) * Style.stringGrowth
                 )
         }
     }
 
     private func stringPath(_ geo: FretboardGeometry, string: Int) -> Path {
         Path { p in
-            p.move(to: CGPoint(x: 0, y: geo.stringY(string)))
+            p.move(to: CGPoint(x: stringStartX(geo, string: string), y: geo.stringY(string)))
             p.addLine(to: CGPoint(x: geo.size.width, y: geo.stringY(string)))
         }
+    }
+
+    private func lastStringCrossing(fret: Int) -> Int {
+        instrument.strings.lastIndex { $0.startFret <= fret + 1 }.map { $0 + 1 } ?? stringCount
+    }
+
+    private func higherPitchedStringCount(than string: Int) -> Int {
+        let pitch = instrument.strings[string - 1].openNote.midiNumber
+        return instrument.strings.count { $0.openNote.midiNumber > pitch }
+    }
+
+    private func stringStartX(_ geo: FretboardGeometry, string: Int) -> CGFloat {
+        let startFret = instrument.strings[string - 1].startFret
+        return geo.size.width / CGFloat(fretCount + 1) * CGFloat(startFret)
     }
 
     private func inlayDots(_ geo: FretboardGeometry) -> some View {

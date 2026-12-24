@@ -404,3 +404,49 @@ no screenshot covered.
 `audio_listenUITests/Frames/`, `scripts/frames.py`, `scripts/test_frames.py`,
 `scripts/test_architecture.py`, `frames/approved/`, `CLAUDE.md`. Release builds contain none of
 the fixture code.
+
+## 2026-12-24 — Add ukulele, banjo and mandolin; count progress by reachable notes
+**Choice:** `Instruments.all` gains ukulele (G C E A, high G), 5-string banjo in open G and
+mandolin (four single strings). The banjo's fifth string starts at fret 5 and the fretboard
+draws it, and the fret lines under it, only from there. `DrillTuning.universeSize` now counts the
+distinct note names each string can reach within frets 0–11 instead of strings × 12.
+**Why:** The banjo's short string reaches seven note names below fret 12, not twelve, so the
+old count made the top belts unreachable on banjo. Guitar and bass totals are unchanged.
+**Considered:** Treating the short string as full length (wrong picture, unreachable prompts).
+Leaving the short string out of the drill (it is the string banjo players most need to learn).
+**Prompted by:** Owner's request for banjo and ukulele; mandolin proposed and accepted.
+**Touches:** `Instruments.swift`, `DrillTuning.swift`, `FretboardView.swift`, Settings picker,
+frame catalogue. Pitch detection at these instruments' ranges has not been tried on a real one.
+
+## 2026-12-24 — Build do-re-mi notation as specified in September
+**Choice:** Implemented `docs/superpowers/specs/2026-09-06-notation-style-design.md`: a
+`NotationStyle` defaulting from the device language (fr, it, es, pt, ro → solfège) with a
+Settings override. One addition to the spec: string-picker labels follow the style too.
+**Why:** The spec was approved and unbuilt; leaving string names in letters beside solfège
+prompts would have read as a bug.
+**Considered:** Converting the hidden chord screens as the spec lists — not done, they are
+unreachable in the shipping build and still use letters.
+**Prompted by:** Owner's go-ahead on 2026-12-24.
+**Touches:** `NotationStyle.swift`, `NotationStyleStore.swift`, `NotationSettings.swift`,
+`DrillView`, `TunerView`, both view models now publish a `Note` instead of a string.
+
+## 2026-12-24 — Fret range, next-note preview and achievements
+**Choice:** (1) The "Limit targets to frets 0–11" switch becomes a four-way "Frets to drill"
+choice in Settings: 0–5, 6–11, 0–11, All. A player who had the old switch off starts on All.
+Progress is shared across ranges. (2) Once the combo reaches 5, the drill picks the following
+prompt early and shows it beside the current one; the previewed prompt is the one played next
+and is never the same item as the current one. (3) A fifth nav-rail page lists achievements per
+instrument and per input mode (playing, tapping): 100 correct answers in one day, and a
+50 combo. Progress is stored at `audio_listen_achievements.<instrument>.<mode>`.
+**Why:** These are items 3, 4 and 5 of `ideas.md`. A range choice in Settings keeps the drill
+header to two pickers. Tying the preview to the existing combo avoids a second notion of "fast".
+A catalogue of achievement rules means a new one needs no view changes.
+**Considered:** Fret range as a third chip on the drill screen (no room in landscape).
+"Reach 100" as a lifetime total — the owner's wording is ambiguous; one day was chosen because
+the header already counts "Today", and it is a one-line rule change. An unlock toast during the
+drill — left out until the page itself has been tried.
+**Prompted by:** Owner's request on 2026-12-24.
+**Touches:** `FretRange.swift`, `FretRangeStore.swift` (replacing `MaxFretProviding` and its
+provider), `SelectNextPromptUseCase`, `DrillViewModel`, `DrillView`, `Achievement.swift`,
+`AchievementProgressStore.swift`, `AchievementsView.swift`, `AppTab`, `SettingsView`,
+`FrameFixture`, frame catalogue.
