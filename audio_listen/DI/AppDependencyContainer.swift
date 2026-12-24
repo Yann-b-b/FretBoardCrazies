@@ -17,6 +17,7 @@ final class AppDependencyContainer {
     let dailyHistoryStore = DailyHistoryStore()
     let achievementStore = AchievementProgressStore()
     let notationSettings = NotationSettings(store: NotationStyleStore())
+    let subscriptionState = AppDependencyContainer.makeSubscriptionState()
     let progressionSelectionStore = ProgressionSelectionStore()
 
     private let selectedInstrumentStore = SelectedInstrumentStore()
@@ -25,6 +26,14 @@ final class AppDependencyContainer {
     private let overrides = LaunchOverrides.current
 
     var currentInstrument: Instrument { selectedInstrumentStore.selectedInstrument }
+
+    private static func makeSubscriptionState() -> SubscriptionState {
+        #if DEBUG
+        SubscriptionState(service: SimulatedSubscriptionService(), isSimulated: true)
+        #else
+        SubscriptionState(service: StoreKitSubscriptionService(), isSimulated: false)
+        #endif
+    }
 
     private init() {
         allowedStringsStore = GameAllowedStringsStore()

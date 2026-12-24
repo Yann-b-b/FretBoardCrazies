@@ -6,6 +6,7 @@ APP_SOURCES = Path(__file__).resolve().parent.parent / "audio_listen"
 ALLOWED_DOMAIN_IMPORTS = {"Foundation", "Combine"}
 AUDIO_ENGINE_MODULES = {"AudioKit", "SoundpipeAudioKit"}
 VIEW_MODULES = {"SwiftUI", "UIKit", "AppKit", "Charts"}
+STORE_MODULES = {"StoreKit"}
 
 
 def imports_by_file(layer):
@@ -38,3 +39,7 @@ def test_layers_below_presentation_do_not_import_view_frameworks(layer):
 
 def test_presentation_does_not_reach_the_audio_engine_directly():
     assert offenders("Presentation", lambda module: module in AUDIO_ENGINE_MODULES) == {}
+
+
+def test_presentation_does_not_reach_the_store_directly():
+    assert offenders("Presentation", lambda module: module in STORE_MODULES) == {}

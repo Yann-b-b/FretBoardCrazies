@@ -36,6 +36,7 @@ struct ContentView: View {
     private func screen(for tab: AppTab) -> some View {
         destination(for: tab)
             .environmentObject(container.notationSettings)
+            .environmentObject(container.subscriptionState)
     }
 
     @ViewBuilder

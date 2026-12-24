@@ -450,3 +450,26 @@ drill — left out until the page itself has been tried.
 provider), `SelectNextPromptUseCase`, `DrillViewModel`, `DrillView`, `Achievement.swift`,
 `AchievementProgressStore.swift`, `AchievementsView.swift`, `AppTab`, `SettingsView`,
 `FrameFixture`, frame catalogue.
+
+## 2026-12-24 — Explore achievements and subscription as four parallel route branches
+**Choice:** `dev` gets only what every route shares: a subscription core (`SubscriptionService`
+protocol, a StoreKit 2 implementation for release builds, a simulated service for debug builds,
+`SubscriptionState` in the environment) and a sprite studio (`art/studio`, stickers painted by
+code in the existing house style). Four branches then each build a complete, working take on
+achievements plus a paid tier: `route-sticker-album` (Pro unlocks instruments),
+`route-coach` (Pro unlocks insight), `route-supporter` (nothing locked, cosmetics for
+supporters) and `route-daily-quests` (daily free allowance, Pro unlimited). The owner compares
+them running side by side and picks one, a mix, or none.
+**Why:** What a subscription sells changes the achievements design and where the paywall sits,
+so the options cannot be judged from a description. A shared core keeps the purchase plumbing
+identical so the comparison is about product, not wiring.
+**Considered:** One branch with a switch between designs (entangles four designs in one code
+base that will mostly be deleted). Watercolour sprites as in the PDoomVideo reference (clashes
+with the flat glossy stickers already shipped; the method was kept, the look was not).
+Generating sprites with the old image-generation script (needs a paid external service and
+gives no parameterised poses).
+**Prompted by:** Owner's request on 2026-12-24 for three to five coded routes to compare.
+**Touches:** `Domain/Models/SubscriptionOffer.swift`, `Domain/Protocols/SubscriptionService.swift`,
+`Infrastructure/Subscription/`, `Presentation/Subscription/SubscriptionState.swift`,
+`AppDependencyContainer`, `ContentView`, `scripts/test_architecture.py`, `art/studio/`.
+Real purchases still need products created in App Store Connect; prices are placeholders.
