@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/AudioKit/AudioKit",
       "state" : {
-        "revision" : "5b3fd238ef8ee95c9842ca4ea83ca58ee151e630",
-        "version" : "5.6.5"
+        "revision" : "97a35fe04cd8e3d13b8744e1216b8673f825bef6",
+        "version" : "5.7.2"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/AudioKit/AudioKitEX",
       "state" : {
-        "revision" : "23e8e3bffd9fbc1dffa72f1d47c7f714dd777288",
-        "version" : "5.6.2"
+        "revision" : "c33dac0f581e4ef5bf179e550394f3152aafabfd",
+        "version" : "5.7.0"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/AudioKit/SoundpipeAudioKit",
       "state" : {
-        "revision" : "efc0d67d3e19578b84d47cac4df72c497fb2173e",
-        "version" : "5.7.3"
+        "revision" : "d8afd31b3710a0efd5f9ecb11f1169ca493795e9",
+        "version" : "5.7.4"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/AudioKit/Tonic",
       "state" : {
-        "revision" : "227c89ea047f928787bec571e487239547f21fe6",
-        "version" : "2.1.0"
+        "revision" : "601eeb26b06ff6edfa391b2fd2d8815ec8231a9b",
+        "version" : "2.1.2"
       }
     }
   ],
