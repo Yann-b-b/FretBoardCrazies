@@ -176,6 +176,34 @@ struct DrillViewModelTests {
         #expect(repo.loadAll(for: Instruments.guitar)[key]?.correct == 0)
     }
 
+    @Test @MainActor func skipWhilePlayingMovesToADifferentPrompt() {
+        let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
+        var rolls: [Double] = [0.0, 0.0, 0.0, 0.9]
+        let vm = DrillViewModel(
+            input: StubNoteInputSource(),
+            selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: 0.0),
+            updateStats: UpdateItemStatsUseCase(),
+            validateNote: ValidateNoteUseCase(),
+            stateMachine: DrillStateMachine(),
+            progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
+            dailyHistoryStore: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
+            achievementStore: AchievementProgressStore(defaults: defaults),
+            inputMode: .tapping,
+            clock: FakeClock(),
+            scheduler: FakeScheduler(),
+            allowedStrings: { Set([6]) },
+            allowedNoteNames: { [.e, .a] },
+            fretRange: { 0...11 },
+            countdownEnabled: false,
+            randomUnit: { rolls.removeFirst() }
+        )
+        vm.start()
+        guard case .playing(_, let skippedPrompt) = vm.state else { Issue.record("expected playing after start, got \(vm.state)"); return }
+        vm.skip()
+        guard case .playing(_, let promptAfterSkip) = vm.state else { Issue.record("expected playing after skip, got \(vm.state)"); return }
+        #expect(promptAfterSkip != skippedPrompt)
+    }
+
     @Test @MainActor func skipDuringCountdownCancelsCountdown() {
         let source = StubNoteInputSource()
         let scheduler = FakeScheduler()
