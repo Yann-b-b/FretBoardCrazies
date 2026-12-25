@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-12-24 — Let the drill go from one prompt straight to the next
+**Choice:** `DrillStateMachine` accepts `playing → playing`. Skip, and Next pressed while a prompt
+is being asked, now replace the prompt and restart its reaction timer.
+**Why:** The state machine listed every transition except this one, so `DrillViewModel.advance()`
+picked a new prompt and the machine refused it. Skip recorded a miss against the note and then
+left the same note on screen with the old timer running, while the next-note preview moved on
+without it. A player stuck on a note could not get past it without ending the session.
+**Considered:** Routing Skip through `idle` (`playing → idle → playing`), which would publish an
+idle state for one update and flash the setup screen. Making Skip also exclude the skipped note
+from the next pick: a behaviour change beyond the defect, left for the owner (with one note and
+one string selected there is nothing else to pick anyway).
+**Prompted by:** The bug-hunt task run by the harness on 2026-12-24.
+**Touches:** `audio_listen/Presentation/Drill/DrillStateMachine.swift`,
+`audio_listenTests/DrillViewModelTests.swift` (`skipWhilePlayingMovesToADifferentPrompt`).
+
 ## 2026-08-10 — Rename the app to FretBoardMastery and realign the bundle identifier before registering it
 **Choice:** The app ships as **FretBoardMastery**, and the permanent bundle identifier becomes
 `com.yannbaglinbunod.fretboardmastery`, replacing `com.yannbaglinbunod.fretboardcrazies`. The

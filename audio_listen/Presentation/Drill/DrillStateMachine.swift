@@ -9,7 +9,7 @@ final class DrillStateMachine {
         switch (state, newState) {
         case (.idle, .countdown), (.idle, .playing),
              (.countdown, .playing), (.countdown, .idle),
-             (.playing, .success), (.playing, .idle),
+             (.playing, .success), (.playing, .idle), (.playing, .playing),
              (.success, .playing), (.success, .idle):
             break
         default:
