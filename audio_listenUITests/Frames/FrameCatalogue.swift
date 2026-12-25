@@ -6,6 +6,7 @@ enum FrameCatalogue {
     private static let solfegeArguments = ["-notationStyle", "solfege"]
     private static let upperHalfFretsArguments = ["-fretRange", "upperHalf"]
     private static let previewStreak = 5
+    private static let allGuitarStringsLabel = "E · A · D · G · B · E"
     private static let celebrationPeakSeconds: TimeInterval = 0.35
     private static let celebrationBurstAllowance = 3000
     private static let afterSuccessHoldSeconds: TimeInterval = 5
@@ -14,6 +15,7 @@ enum FrameCatalogue {
     private static let wigglingFlameAllowance = 1000
     private static let inTuneA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
     private static let flatA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: -18, amplitude: 0.12)
+    private static let firstNameNotePromptE2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 40, centsOffset: 0, amplitude: 0.2)
     private static let sharpA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 22, amplitude: 0.24)
 
     static let scenarios: [FrameScenario] = [
@@ -169,6 +171,60 @@ enum FrameCatalogue {
         FrameScenario(name: "settings-instruments", launchArguments: ["-audio_listen_selected_instrument", "banjo"]) { walker in
             try walker.tapButton("Settings")
             try walker.capture("banjo-selected", expect: "All five instrument names readable in the picker with Banjo selected, nothing truncated")
+        },
+        FrameScenario(name: "drill-single-note") { walker in
+            try walker.tapButton("Note")
+            try walker.tapButton("A")
+            try walker.capture("setup", expect: "Note chooser closed, note chip reads 'A', string chip still 'Low E'")
+            try walker.tapButton("Start")
+            try walker.capture("prompt", expect: "Prompt asks for A on string 6")
+        },
+        FrameScenario(name: "drill-several-strings") { walker in
+            try walker.tapButton("Strings")
+            try walker.tapButton("Several strings")
+            try walker.tapButton(allGuitarStringsLabel)
+            try walker.capture("setup", expect: "String chip lists all six strings, not truncated and pushing nothing off screen")
+            try walker.tapButton("Start")
+            try walker.capture("prompt", expect: "Prompt with the asked string glowing, header and controls unchanged by the longer chip")
+        },
+        FrameScenario(name: "drill-skip") { walker in
+            try walker.tapButton("Start")
+            try walker.tapWrongFret()
+            try walker.tapButton("Skip")
+            try walker.capture("after-skip", expect: "A prompt with no miss marker left on the board, Today still 0")
+        },
+        FrameScenario(name: "drill-mic-correct", mode: .instrument, fixture: FrameFixtureConfiguration(pitches: [inTuneA2])) { walker in
+            try walker.tapButton("Note")
+            try walker.tapButton("A")
+            try walker.tapButton("Start")
+            try walker.captureWhileCorrect("correct", expect: "A on string 6 answered by ear: marker with the letter A at fret 5, 'Correct!' with a reaction time, Today count 1")
+        },
+        FrameScenario(
+            name: "drill-mic-name-note-correct",
+            mode: .instrument,
+            fixture: FrameFixtureConfiguration(nameNoteOnly: true, pitches: [firstNameNotePromptE2])
+        ) { walker in
+            try walker.tapButton("Start")
+            try walker.captureWhileCorrect("revealed", expect: "Large letter E in place of 'Name this note', the same letter on the open low-string marker, 'Correct!'")
+        },
+        FrameScenario(name: "tuner-stopped", fixture: FrameFixtureConfiguration(pitches: [inTuneA2])) { walker in
+            try walker.tapButton("Tuner")
+            try walker.tapButton("Start")
+            try walker.tapButton("Stop")
+            try walker.capture("idle-again", expect: "Dial back to the tuning fork and hint with no note, frequency or input level left over, Start button")
+        },
+        FrameScenario(name: "settings-playing-mode", mode: .instrument, launchArguments: ["-countdownEnabled", "YES"]) { walker in
+            try walker.tapButton("Settings")
+            walker.app.swipeUp()
+            try walker.capture("scrolled", expect: "Countdown switch on, Touch mode switch off")
+        },
+        FrameScenario(name: "progress-trend-metrics", fixture: FrameFixtureConfiguration(progress: .midway)) { walker in
+            try walker.tapButton("Progress")
+            walker.app.swipeUp()
+            try walker.tapButton("Mastered")
+            try walker.capture("mastered", expect: "Trend chart of mastered notes with 'Mastered' selected, axis labels readable")
+            try walker.tapButton("Avg s")
+            try walker.capture("reaction", expect: "Trend chart of average reaction seconds with 'Avg s' selected, axis labels readable")
         }
     ]
 

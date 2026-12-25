@@ -513,3 +513,49 @@ disliked). A 60-notes-a-day free allowance (owner: free players must keep the ba
 A pay-to-support tier (owner: Pro must buy a better experience).
 **Prompted by:** Owner's review of the four routes on 2026-12-24.
 **Touches:** new branches only; `dev` is unchanged by this entry.
+
+## 2026-12-24 — Make the frame walk independent of the machine's language, the date and audio
+**Choice:** Three things the walk silently depended on are pinned. (1) Every scenario launches the
+app with `-AppleLanguages (en-US) -AppleLocale en_US`, set in `FrameWalkUITests`. (2) The fixture
+clock and the seeded history use `FrameFixture.frozenNow`, noon on 2026-12-24, instead of the
+moment of launch. (3) `LaunchOverrides.comboSoundsEnabled` is false under a fixture, so the drill
+does not play combo sounds during a walk. Ordinary launches and release builds are unchanged.
+**Why:** The unattended harness ran the walk on a Mac whose first language is French and which has
+no audio output in its session. New simulators inherit the host language, so the app chose
+do-re-mi names and every letter-name scenario failed to find its buttons. Playing a combo sound
+blocked the simulator's main thread for longer than the four-second success hold (a unit test
+that played the seven sounds took 152 s), so every scenario with a starting combo ended before
+`Correct!` could be captured. The trend chart's axis labels are dates counted back from today,
+so `progress-midway--scrolled` would have differed from its baseline on any later day. The
+frozen date is the day the baselines were approved, which leaves them valid.
+**Considered:** Setting the language on the simulator from `scripts/frames.py` and rebooting it
+(tried; after the reboot the home indicator stayed visible on some simulators for whole runs, the
+flake the previous entry removed). Leaving the combo scenarios out of unattended runs (twelve
+frames would never be checked where most changes are made). A fixture option per scenario for
+sound (no scenario needs sound; frames are silent).
+**Prompted by:** The verification-suite task run by the harness on 2026-12-24.
+**Touches:** `audio_listenUITests/Frames/FrameWalkUITests.swift`, `audio_listen/DI/FrameFixture.swift`,
+`audio_listen/DI/LaunchOverrides.swift`, `audio_listen/audio_listenApp.swift`,
+`audio_listen/Presentation/Drill/DrillView.swift`, `ComboSoundPlayer.swift` (environment key),
+`audio_listenTests/FrameFixtureTests.swift`.
+
+## 2026-12-24 — Extend the frame catalogue with eight scenarios; leave three frames unapproved
+**Choice:** The catalogue gains `drill-single-note`, `drill-several-strings`, `drill-skip`,
+`drill-mic-correct`, `drill-mic-name-note-correct`, `tuner-stopped`, `settings-playing-mode` and
+`progress-trend-metrics` (eleven frames per appearance). Ten are approved in both appearances.
+`drill-several-strings--setup` is captured but deliberately not approved: the string chip
+truncates the six-string choice to "E · A · D · G ·…", which fails its own `expect`. The two
+`drill-pickers` frames are also left as they were although they report as changed on the harness
+Mac: the system menu draws its rows about four points further left there than in the baselines,
+with no code change, in English and in French alike.
+**Why:** These were states a player can reach that no frame showed: a chosen note, a chosen string
+group, a skip, a correct answer heard through the microphone in both prompt directions, a tuner
+stopped after listening, Settings in playing mode with the countdown on, and the two other trend
+metrics. Approving a frame that contradicts its `expect` would turn a defect into a baseline.
+**Considered:** Rewording the `expect` to describe the truncation (hides the defect). Approving the
+shifted menu frames (the cause is not a change in the app; most likely a different simulator
+runtime build from the one the baselines came from, which the owner can confirm on their Mac).
+**Prompted by:** The verification-suite task run by the harness on 2026-12-24.
+**Touches:** `audio_listenUITests/Frames/FrameCatalogue.swift`, `frames/approved/`. Not covered:
+the Chords and Suggest tabs (not in `ReleaseScope.shippingTabs`, unreachable in the app) and
+iPad, which ships but has no frames because `scripts/frames.py` captures one iPhone only.
