@@ -1,5 +1,10 @@
 import AVFoundation
 import os
+import SwiftUI
+
+extension EnvironmentValues {
+    @Entry var comboSoundsEnabled = true
+}
 
 final class ComboSoundPlayer {
     private var players: [String: AVAudioPlayer] = [:]

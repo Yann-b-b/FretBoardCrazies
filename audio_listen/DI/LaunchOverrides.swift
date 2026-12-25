@@ -8,6 +8,7 @@ struct LaunchOverrides {
     var nameNoteProbability: Double?
     var ambientMotionEnabled = true
     var homeIndicatorHidden = false
+    var comboSoundsEnabled = true
     var microphonePermission: MicrophonePermissionRequesting = SystemMicrophonePermission()
     var makePitchDetector: () -> PitchDetectorProtocol = {
         DebouncedPitchDetector(wrapping: AudioKitPitchAdapter(), stabilityDuration: 0.10)

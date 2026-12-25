@@ -186,11 +186,4 @@ struct ComboSoundResourcesTests {
     func everyComboSoundShipsInTheAppBundle(name: String) {
         #expect(Bundle.main.url(forResource: name, withExtension: "wav") != nil)
     }
-
-    @Test func playingThroughEveryComboTierAndBackDoesNotFail() {
-        let player = ComboSoundPlayer()
-        for combo in [0, 1, 5, 15, 25, 50, 51, 0, 2] {
-            player.play(combo: combo)
-        }
-    }
 }

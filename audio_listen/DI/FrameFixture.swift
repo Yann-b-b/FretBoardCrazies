@@ -19,6 +19,13 @@ struct FrameFixture: Decodable {
 
     static let environmentVariable = "FRAME_FIXTURE"
     static let successHoldSeconds: TimeInterval = 4
+    static let frozenNow: Date = {
+        let noonOnTheDayTheBaselinesWereApproved = DateComponents(year: 2026, month: 12, day: 24, hour: 12)
+        guard let date = Calendar.current.date(from: noonOnTheDayTheBaselinesWereApproved) else {
+            fatalError("The frame fixture's frozen date does not exist in the current calendar")
+        }
+        return date
+    }()
 
     static let current: FrameFixture? = {
         guard let json = ProcessInfo.processInfo.environment[environmentVariable] else { return nil }
@@ -39,13 +46,14 @@ struct FrameFixture: Decodable {
         let scriptedPitches = pitches
         let sequence = RepeatableUnitSequence()
         return LaunchOverrides(
-            clock: FixedClock(date: .now),
+            clock: FixedClock(date: Self.frozenNow),
             startingCombo: startingCombo,
             successHoldSeconds: Self.successHoldSeconds,
             randomUnit: { sequence.next() },
             nameNoteProbability: nameNoteOnly ? 1 : nil,
             ambientMotionEnabled: false,
             homeIndicatorHidden: true,
+            comboSoundsEnabled: false,
             microphonePermission: FixedMicrophonePermission(status: microphone == .granted ? .granted : .denied),
             makePitchDetector: { ScriptedPitchDetector(pitches: scriptedPitches) }
         )
@@ -97,7 +105,7 @@ struct FrameFixture: Decodable {
         }
         var stats: [DrillItemKey: ItemStats] = [:]
         for (key, box) in zip(keys, boxes) where box > 0 {
-            stats[key] = ItemStats(box: box, attempts: box + 2, correct: box + 1, lastReactionTime: 1.4, lastSeenAt: .now)
+            stats[key] = ItemStats(box: box, attempts: box + 2, correct: box + 1, lastReactionTime: 1.4, lastSeenAt: Self.frozenNow)
         }
         return stats
     }
@@ -105,7 +113,7 @@ struct FrameFixture: Decodable {
     private func seededHistory() -> [DailyRecord] {
         guard progress == .midway else { return [] }
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
+        let today = calendar.startOfDay(for: Self.frozenNow)
         return (1...14).compactMap { daysAgo in
             guard let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) else { return nil }
             let reps = 20 + (daysAgo * 13) % 45

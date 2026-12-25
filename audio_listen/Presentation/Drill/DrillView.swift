@@ -18,6 +18,7 @@ struct DrillView: View {
     @EnvironmentObject private var notation: NotationSettings
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @Environment(\.ambientMotionEnabled) private var ambientMotionEnabled
+    @Environment(\.comboSoundsEnabled) private var comboSoundsEnabled
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private static let allNotesTag = -1
@@ -104,7 +105,7 @@ struct DrillView: View {
             allowedNoteNames = allowedNoteNamesStore.load()
         }
         .onChange(of: viewModel.comboCount) { oldValue, newValue in
-            if newValue > oldValue {
+            if newValue > oldValue, comboSoundsEnabled {
                 comboSound.play(combo: newValue)
             }
         }

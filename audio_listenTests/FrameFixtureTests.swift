@@ -76,10 +76,11 @@ struct FrameFixtureTests {
         #expect(overrides.successHoldSeconds > LaunchOverrides().successHoldSeconds)
     }
 
-    @Test func overridesStillAmbientMotionAndHideTheHomeIndicator() throws {
+    @Test func overridesStillAmbientMotionHideTheHomeIndicatorAndSilenceComboSounds() throws {
         let overrides = try fixture().overrides
         #expect(!overrides.ambientMotionEnabled)
         #expect(overrides.homeIndicatorHidden)
+        #expect(!overrides.comboSoundsEnabled)
     }
 
     @Test func nameNoteOnlyForcesNameNotePrompts() throws {
@@ -96,11 +97,11 @@ struct FrameFixtureTests {
         #expect(await denied.request() == .denied)
     }
 
-    @Test func theClockIsFrozen() async throws {
-        let clock = try fixture().overrides.clock
-        let first = clock.now()
-        try await Task.sleep(for: .milliseconds(20))
-        #expect(clock.now() == first)
+    @Test func theClockIsFrozenOnTheSameDateForEveryLaunch() throws {
+        let frozenDay = Calendar.current.dateComponents([.year, .month, .day], from: FrameFixture.frozenNow)
+        #expect(frozenDay == DateComponents(year: 2026, month: 12, day: 24))
+        #expect(try fixture().overrides.clock.now() == FrameFixture.frozenNow)
+        #expect(try fixture(startingCombo: 5).overrides.clock.now() == FrameFixture.frozenNow)
     }
 
     @Test func randomUnitsStayInRangeAndRepeatAcrossLaunches() throws {
@@ -169,6 +170,7 @@ struct LaunchOverridesTests {
         #expect(overrides.nameNoteProbability == nil)
         #expect(overrides.ambientMotionEnabled)
         #expect(!overrides.homeIndicatorHidden)
+        #expect(overrides.comboSoundsEnabled)
     }
 
     @Test func anOrdinaryLaunchUsesTheRealClockAndRealRandomness() {

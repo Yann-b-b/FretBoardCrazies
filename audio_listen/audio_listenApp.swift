@@ -21,6 +21,7 @@ struct audio_listenApp: App {
         WindowGroup {
             RootView()
                 .environment(\.ambientMotionEnabled, overrides.ambientMotionEnabled)
+                .environment(\.comboSoundsEnabled, overrides.comboSoundsEnabled)
                 .persistentSystemOverlays(overrides.homeIndicatorHidden ? .hidden : .automatic)
                 #if os(macOS)
                 .frame(minWidth: 720, minHeight: 560)

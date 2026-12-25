@@ -6,6 +6,7 @@ final class FrameWalkUITests: XCTestCase {
     private static let appearanceVariable = "FRAME_WALK_APPEARANCE"
     private static let shardVariable = "FRAME_WALK_SHARD"
     private static let onlyScenariosVariable = "FRAME_WALK_ONLY"
+    private static let englishLocaleArguments = ["-AppleLanguages", "(en-US)", "-AppleLocale", "en_US"]
 
     override func setUpWithError() throws {
         continueAfterFailure = true
@@ -29,7 +30,7 @@ final class FrameWalkUITests: XCTestCase {
             XCUIDevice.shared.orientation = .landscapeLeft
             let app = XCUIApplication()
             app.launchEnvironment[FrameFixtureConfiguration.environmentVariable] = try scenario.fixture.environmentValue()
-            app.launchArguments = scenario.launchArguments
+            app.launchArguments = Self.englishLocaleArguments + scenario.launchArguments
             app.launch()
             let walker = FrameWalker(app: app, scenario: scenario, outputDirectory: outputDirectory)
             do {
