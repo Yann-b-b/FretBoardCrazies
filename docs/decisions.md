@@ -513,3 +513,22 @@ disliked). A 60-notes-a-day free allowance (owner: free players must keep the ba
 A pay-to-support tier (owner: Pro must buy a better experience).
 **Prompted by:** Owner's review of the four routes on 2026-12-24.
 **Touches:** new branches only; `dev` is unchanged by this entry.
+
+## 2026-12-24 — Upgrade every dependency that a local check can vouch for; leave the Pages workflow alone
+**Choice:** The first dependency upkeep run upgraded the Swift packages inside their existing
+"up to next major" rules, the whole `research/chord-detection` lock (including three transitive
+major versions) and `puppeteer-core` in `art/studio` to its next major. The four GitHub Actions
+in `.github/workflows/pages.yml` stay on their current major versions although each has a newer
+one.
+**Why:** Each kept upgrade was followed by a check that exercises it: the app unit tests, a
+macOS build and the frame catalogue for the Swift packages, `uv run pytest` and `uv audit` for
+the research lock, a byte-identical sprite render for puppeteer. The Pages workflow only runs on
+a push to `main`, which an unattended run may not do, and it publishes the privacy and support
+pages the App Store listing points at.
+**Considered:** Bumping the actions untested (a broken deploy would only show after the owner
+merges). Holding ruff at 0.15 because 0.17 reports four new findings by default (rejected: the
+fixes are one removed `return None` and three set comprehensions).
+**Prompted by:** Harness task `fbc-dependencies`. `uv audit` reported 84 advisories in the
+research lock; 83 are closed, and Pillow's GHSA-rr9w-vmjp-9cg9 has no fixed release yet.
+**Touches:** `Package.resolved`, `research/chord-detection/uv.lock` and four lint fixes there,
+`art/studio/package.json` and its lock.
