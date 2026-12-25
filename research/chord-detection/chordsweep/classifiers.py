@@ -50,7 +50,6 @@ class KNN:
             n_neighbors=min(self._k, len(X)), metric="cosine"
         )
         self._model.fit(np.asarray(X), [label.id for label in y])
-        return None
 
     def predict(self, X):
         predicted_ids = self._model.predict(np.asarray(X))

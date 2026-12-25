@@ -26,7 +26,7 @@ def test_chroma_stft_c_major_energy_in_c_e_g():
     sr = 22050
     audio = _triad_tone([261.63, 329.63, 392.00], sr)
     vec = get_feature("chroma_stft")(audio, sr)
-    top3 = set(int(i) for i in np.argsort(vec)[-3:])
+    top3 = {int(i) for i in np.argsort(vec)[-3:]}
     assert {0, 4, 7} == top3
 
 

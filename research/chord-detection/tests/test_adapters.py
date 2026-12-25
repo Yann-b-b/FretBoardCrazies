@@ -15,7 +15,7 @@ def test_synth_chord_has_expected_chroma():
     label = ChordLabel("C", "maj")
     audio = synth_chord(label, sr=22050, seconds=1.0)
     chroma = get_feature("chroma_stft")(audio, 22050)
-    top3 = set(int(i) for i in np.argsort(chroma)[-3:])
+    top3 = {int(i) for i in np.argsort(chroma)[-3:]}
     assert top3 == {0, 4, 7}
 
 

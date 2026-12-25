@@ -6,7 +6,7 @@ from chordsweep.labels import ChordLabel
 
 def test_template_vector_is_normalized_onehot():
     vec = template_vector(ChordLabel("C", "maj"))
-    nonzero = set(int(i) for i in np.nonzero(vec)[0])
+    nonzero = {int(i) for i in np.nonzero(vec)[0]}
     assert nonzero == {0, 4, 7}
     assert abs(float(np.linalg.norm(vec)) - 1.0) < 1e-6
 
