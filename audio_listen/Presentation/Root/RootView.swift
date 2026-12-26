@@ -9,6 +9,7 @@ struct RootView: View {
             WelcomeView(onStart: { mode in
                 withAnimation(Motion.settle) { viewModel.enterApp(using: mode) }
             })
+            .environment(\.activeStyle, AppDependencyContainer.shared.activeStyle)
             .transition(.opacity)
         case .main:
             ContentView()

@@ -8,16 +8,19 @@ final class SubscriptionState: ObservableObject {
     @Published var errorMessage: String?
 
     let isSimulated: Bool
+    let cancelSimulatedSubscription: (() -> Void)?
     private let service: SubscriptionService
 
-    init(service: SubscriptionService, isSimulated: Bool) {
+    init(service: SubscriptionService, isSimulated: Bool, cancelSimulatedSubscription: (() -> Void)? = nil) {
         self.service = service
+        self.cancelSimulatedSubscription = cancelSimulatedSubscription
         self.isSimulated = isSimulated
         service.isSubscribed.assign(to: &$isSubscribed)
     }
 
     @MainActor
     func loadOffers() async {
+        errorMessage = nil
         do {
             offers = try await service.offers()
             if offers.isEmpty {
@@ -30,6 +33,7 @@ final class SubscriptionState: ObservableObject {
 
     @MainActor
     func purchase(_ plan: SubscriptionPlan) async {
+        errorMessage = nil
         isWorking = true
         defer { isWorking = false }
         do {
@@ -43,6 +47,7 @@ final class SubscriptionState: ObservableObject {
 
     @MainActor
     func restorePurchases() async {
+        errorMessage = nil
         isWorking = true
         defer { isWorking = false }
         do {

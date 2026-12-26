@@ -1,0 +1,177 @@
+import Foundation
+import Testing
+@testable import audio_listen
+#if canImport(UIKit)
+import UIKit
+#endif
+
+struct CosmeticTests {
+    private let nothing = CollectionAccess(earnedTrophyIDs: [], bestBelt: .white, giftsOpened: 0, isPro: false)
+
+    private func gifts(_ cosmetics: [Cosmetic]) -> [Int] {
+        cosmetics.compactMap { cosmetic in
+            if case .gift(let number) = cosmetic.unlock { return number }
+            return nil
+        }
+    }
+
+    @Test func idsAreDistinctAndEverySlotHasAFreeDefault() {
+        #expect(Set(Cosmetics.all.map(\.id)).count == Cosmetics.all.count)
+        for slot in CosmeticSlot.allCases {
+            let fallback = Cosmetics.defaultOption(for: slot)
+            #expect(fallback.slot == slot)
+            #expect(fallback.unlock == .always)
+            #expect(Cosmetics.options(for: slot).contains(fallback))
+        }
+    }
+
+    @Test func aNewFreePlayerHasExactlyTheDefaults() {
+        let unlocked = Cosmetics.all.filter(nothing.isUnlocked)
+        #expect(Set(unlocked.map(\.id)) == Set(CosmeticSlot.allCases.map { Cosmetics.defaultOption(for: $0).id }))
+        #expect(nothing.earnedIDs().isEmpty)
+    }
+
+    @Test func everyTrophyUnlocksExactlyOneDrillLook() {
+        for trophy in Achievements.all {
+            let rewards = Cosmetics.all.filter { $0.unlock == .trophy(trophy.id) }
+            #expect(rewards.count == 1, "\(trophy.id)")
+            #expect(rewards.allSatisfy { CosmeticSlot.drillLooks.contains($0.slot) })
+        }
+    }
+
+    @Test func everyBeltAboveWhiteUnlocksExactlyOneOutfitForTheCompanion() {
+        for belt in Belt.allCases where belt != .white {
+            let outfits = Cosmetics.all.filter { $0.unlock == .belt(belt) }
+            #expect(outfits.count == 1, "\(belt)")
+            #expect(outfits.allSatisfy { CosmeticSlot.companionWardrobe.contains($0.slot) })
+        }
+        #expect(Cosmetics.unlocked(by: Belt.white) == nil)
+    }
+
+    @Test func giftsAreNumberedWithoutGapsAndAreAllForTheCompanion() {
+        #expect(gifts(Cosmetics.all).sorted() == Array(1...Gifts.count))
+        for number in 1...Gifts.count {
+            #expect(Cosmetics.gift(number: number).map { CosmeticSlot.companionWardrobe.contains($0.slot) } == true)
+        }
+    }
+
+    @Test func proHoldsOneBoardOneFlameAndASmallSetForTheCompanion() {
+        let pro = Cosmetics.all.filter { $0.unlock == .pro }
+        #expect(pro.count { $0.slot == .fretboard } == 1)
+        #expect(pro.count { $0.slot == .flame } == 1)
+        #expect(pro.count { $0.slot == .marker } == 0)
+        #expect(pro.count { CosmeticSlot.companionWardrobe.contains($0.slot) } == 3)
+    }
+
+    @Test func thereAreMoreDrillLooksThanTheFirstRoundOffered() {
+        #expect(Cosmetics.options(for: .fretboard).count > 5)
+        #expect(Cosmetics.options(for: .marker).count > 4)
+        #expect(Cosmetics.options(for: .flame).count > 4)
+    }
+
+    @Test func accessFollowsTrophiesBeltsGiftsAndPro() {
+        let access = CollectionAccess(earnedTrophyIDs: [Achievements.tenCombo.id], bestBelt: .green, giftsOpened: 2, isPro: false)
+        #expect(access.isUnlocked(Cosmetics.blueFlame))
+        #expect(!access.isUnlocked(Cosmetics.roseFlame))
+        #expect(access.isUnlocked(Cosmetics.beanie))
+        #expect(access.isUnlocked(Cosmetics.headphones))
+        #expect(!access.isUnlocked(Cosmetics.scarf))
+        #expect(access.isUnlocked(Cosmetics.tealFeathers))
+        #expect(access.isUnlocked(Cosmetics.daisy))
+        #expect(!access.isUnlocked(Cosmetics.roseFeathers))
+        #expect(!access.isUnlocked(Cosmetics.crown))
+        #expect(CollectionAccess(earnedTrophyIDs: [], bestBelt: .white, giftsOpened: 0, isPro: true).isUnlocked(Cosmetics.crown))
+    }
+
+    @Test func accessIsReadFromThePlayerRecord() {
+        var record = PlayerRecord.none
+        record.bestCombo = 12
+        record.bestBeltRank = Belt.yellow.rawValue
+        record.questsCompleted = 3
+        let access = CollectionAccess(record: record, isPro: false)
+        #expect(access.earnedIDs() == [Cosmetics.blueFlame.id, Cosmetics.beanie.id, Cosmetics.tealFeathers.id])
+    }
+
+    @Test func aChoiceThatIsNoLongerUnlockedFallsBackToTheDefaultButIsRemembered() {
+        var selection = StyleSelection()
+        selection.choose(Cosmetics.midnight)
+        selection.choose(Cosmetics.crown)
+        #expect(selection.active(.fretboard, access: nothing) == Cosmetics.rosewood)
+        #expect(selection.active(.hat, access: nothing) == Cosmetics.noHat)
+        let pro = CollectionAccess(earnedTrophyIDs: [], bestBelt: .white, giftsOpened: 0, isPro: true)
+        #expect(selection.active(.fretboard, access: pro) == Cosmetics.midnight)
+        #expect(selection.active(.hat, access: pro) == Cosmetics.crown)
+    }
+
+    @Test func selectionSurvivesAStoreRoundTrip() {
+        let suiteName = "CosmeticTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        var selection = StyleSelection()
+        selection.choose(Cosmetics.maple)
+        selection.choose(Cosmetics.scarf)
+        StyleSelectionStore(defaults: defaults).save(selection)
+        #expect(StyleSelectionStore(defaults: defaults).load() == selection)
+    }
+
+    @Test func seenUnlocksAccumulate() {
+        let suiteName = "CosmeticTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        let store = SeenUnlocksStore(defaults: defaults)
+        store.markSeen(["a"])
+        store.markSeen(["b"])
+        #expect(store.seenIDs() == ["a", "b"])
+    }
+
+    @Test func trophiesAreOneSetOfFifteenWithDistinctEmblems() {
+        #expect(Achievements.all.count == 15)
+        #expect(Set(Achievements.all.map(\.id)).count == 15)
+        #expect(Set(Achievements.all.map(\.emblem)).count == 15)
+    }
+
+    @Test func trophyIsEarnedAtItsGoalAndProgressIsCappedThere() {
+        var record = PlayerRecord.none
+        record.bestCombo = 49
+        #expect(!Achievements.fiftyCombo.isEarned(in: record))
+        #expect(Achievements.fiftyCombo.reached(in: record) == 49)
+        record.bestCombo = 63
+        #expect(Achievements.fiftyCombo.isEarned(in: record))
+        #expect(Achievements.fiftyCombo.reached(in: record) == 50)
+        #expect(Achievements.earnedIDs(in: record).contains(Achievements.tenCombo.id))
+    }
+
+    @Test func companionWearsWhatIsChosenAndNothingForTheEmptyOptions() {
+        let look = CompanionLook(wearing: [Cosmetics.tealFeathers, Cosmetics.beanie, Cosmetics.noGlasses, Cosmetics.scarf])
+        #expect(look.bodyAsset == "companion-body-teal")
+        #expect(look.accessoryAssets == ["companion-neck-scarf", "companion-hat-beanie"])
+        #expect(look.edgeAssets == ["companion-body-edge", "companion-neck-scarf-edge", "companion-hat-beanie-edge"])
+        #expect(CompanionLook.plain.bodyAsset == "companion-body-orange")
+        #expect(CompanionLook.plain.accessoryAssets.isEmpty)
+    }
+
+    #if canImport(UIKit)
+    @Test func everySpriteTheCollectionNamesIsInTheAssetCatalogue() {
+        var names = CompanionExpression.allCases.map(\.assetName) + [CompanionLook.silhouetteAsset, "gift-box"]
+        names += TrophyEmblem.allCases.map(\.assetName)
+        names += Instruments.all.map { "instrument-\($0.id)" }
+        for cosmetic in Cosmetics.all {
+            switch cosmetic.slot {
+            case .feathers:
+                names += [CompanionLook.assetName(for: cosmetic)].compactMap(\.self)
+            case .hat, .glasses, .neck:
+                names += [CompanionLook.assetName(for: cosmetic)].compactMap(\.self).flatMap { [$0, "\($0)-edge"] }
+            case .flame:
+                names += [FlameSize.small, .large].compactMap { FlameLook.look(for: cosmetic)?.assetName(for: $0) }
+            case .fretboard:
+                #expect(FretboardLook.look(for: cosmetic) != nil, "\(cosmetic.id)")
+            case .marker:
+                #expect(MarkerLook.look(for: cosmetic) != nil, "\(cosmetic.id)")
+            }
+        }
+        for name in names {
+            #expect(UIImage(named: name) != nil, "\(name)")
+        }
+    }
+    #endif
+}

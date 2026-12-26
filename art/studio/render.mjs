@@ -21,7 +21,15 @@ async function toPng(canvas) {
   for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
   return btoa(binary);
 }
-async function still(name, t, variant) { return toPng(paintSprite(name, t, variant)); }
+async function still(name, t, variant, layer = 'sticker') {
+  const full = paintSprite(name, t, variant, layer);
+  const size = SPRITES[name].options.installSize ?? SIZE;
+  if (size === SIZE) return toPng(full);
+  const scaled = new OffscreenCanvas(size, size);
+  scaled.getContext('2d').drawImage(full, 0, 0, size, size);
+  return toPng(scaled);
+}
+function installLayers(name) { return SPRITES[name].options.layers ?? ['sticker']; }
 async function sheet(cells, cols, tile) {
   const rows = Math.ceil(cells.length / cols), label = 26;
   const canvas = new OffscreenCanvas(cols * tile, rows * (tile + label));
@@ -64,13 +72,16 @@ if (args.sheet) {
   console.log(`sheet of ${cells.length} tiles → ${out}`);
 } else if (args.install) {
   for (const name of names) {
-    const folder = resolve(ASSETS, `${name}.imageset`);
-    save(resolve(folder, `${name}.png`), await page.evaluate((n, t) => still(n, t, {}), name, times[0]));
-    writeFileSync(resolve(folder, 'Contents.json'), JSON.stringify({
-      images: [{ filename: `${name}.png`, idiom: 'universal', scale: '1x' }, { idiom: 'universal', scale: '2x' }, { idiom: 'universal', scale: '3x' }],
-      info: { author: 'xcode', version: 1 },
-    }, null, 2) + '\n');
-    console.log(`installed ${name} → ${folder}`);
+    for (const layer of await page.evaluate(n => installLayers(n), name)) {
+      const asset = layer === 'edge' ? `${name}-edge` : name;
+      const folder = resolve(ASSETS, `${asset}.imageset`);
+      save(resolve(folder, `${asset}.png`), await page.evaluate((n, t, l) => still(n, t, {}, l), name, times[0], layer));
+      writeFileSync(resolve(folder, 'Contents.json'), JSON.stringify({
+        images: [{ filename: `${asset}.png`, idiom: 'universal', scale: '1x' }, { idiom: 'universal', scale: '2x' }, { idiom: 'universal', scale: '3x' }],
+        info: { author: 'xcode', version: 1 },
+      }, null, 2) + '\n');
+      console.log(`installed ${asset} → ${folder}`);
+    }
   }
 } else {
   const outDir = resolve(STUDIO, args.out || 'out/stills');

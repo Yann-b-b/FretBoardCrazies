@@ -14,11 +14,11 @@ struct ComboEscalationTests {
         #expect(ComboTier.tier(for: 50) == .four)
     }
 
-    @Test func flameAssetByTier() {
-        #expect(ComboEscalation.visual(for: 2).flameAsset == "flame-small")
-        #expect(ComboEscalation.visual(for: 14).flameAsset == "flame-small")
-        #expect(ComboEscalation.visual(for: 15).flameAsset == "flame-large")
-        #expect(ComboEscalation.visual(for: 50).flameAsset == "flame-large")
+    @Test func flameSizeByTier() {
+        #expect(ComboEscalation.visual(for: 2).flameSize == .small)
+        #expect(ComboEscalation.visual(for: 14).flameSize == .small)
+        #expect(ComboEscalation.visual(for: 15).flameSize == .large)
+        #expect(ComboEscalation.visual(for: 50).flameSize == .large)
     }
 
     @Test func rainbowOnlyAtTierFour() {

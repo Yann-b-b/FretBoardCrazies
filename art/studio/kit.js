@@ -26,6 +26,22 @@ const PAL = {
   wood: '#9A5B33',
   woodDeep: '#7A4424',
   ink: '#3B2414',
+  blueFlame: '#4DAEF0',
+  blueFlameDeep: '#2C86CC',
+  blueFlameCore: '#A6E3FF',
+  roseFlame: '#F56C92',
+  roseFlameDeep: '#D4476F',
+  roseFlameCore: '#FFC0CC',
+  goldFlameCore: '#FFF3BF',
+  jadeFlameCore: '#C9F5DF',
+  violetFlameCore: '#E3D6FF',
+  grille: '#F3DFC0',
+  grilleDeep: '#DEC29A',
+  vinyl: '#F7B32B',
+  tealDeep: '#1FB3A0',
+  roseDeep: '#F0708A',
+  blush: 'rgba(107, 58, 30, 0.3)',
+  lens: 'rgba(255, 250, 235, 0.35)',
 };
 
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -176,7 +192,7 @@ function makeKit(ctx) {
       ctx.fill(k.ellipse(cx, my + 0.12 * s, 0.14 * s, 0.07 * s));
     } else if (mouth === 'o') {
       ctx.fill(k.ellipse(cx, my, 0.12 * s, 0.15 * s));
-    } else {
+    } else if (mouth !== 'none') {
       ctx.moveTo(cx - 0.18 * s, my);
       ctx.lineTo(cx + 0.18 * s, my);
       ctx.stroke();
@@ -200,13 +216,13 @@ function makeKit(ctx) {
   return k;
 }
 
-function paintSprite(name, t = 0, variant = {}) {
+function paintSprite(name, t = 0, variant = {}, layer = 'sticker') {
   const entry = SPRITES[name];
   if (!entry) throw new Error(`No sprite named ${name}`);
   const art = new OffscreenCanvas(SIZE, SIZE);
   const artContext = art.getContext('2d');
   entry.paint(makeKit(artContext), t, variant);
-  if (entry.options.dieCut === false) return art;
+  if (layer === 'art' || entry.options.dieCut === false) return art;
 
   const border = entry.options.border ?? 26;
   const silhouette = new OffscreenCanvas(SIZE, SIZE);
@@ -219,7 +235,7 @@ function paintSprite(name, t = 0, variant = {}) {
   const sticker = new OffscreenCanvas(SIZE, SIZE);
   const stickerContext = sticker.getContext('2d');
   stickerContext.save();
-  stickerContext.shadowColor = 'rgba(59, 36, 20, 0.28)';
+  stickerContext.shadowColor = layer === 'edge' ? 'transparent' : 'rgba(59, 36, 20, 0.28)';
   stickerContext.shadowBlur = 18;
   stickerContext.shadowOffsetY = 14;
   for (let i = 0; i < 28; i++) {
@@ -228,6 +244,6 @@ function paintSprite(name, t = 0, variant = {}) {
     stickerContext.shadowColor = 'transparent';
   }
   stickerContext.restore();
-  stickerContext.drawImage(art, 0, 0);
+  if (layer !== 'edge') stickerContext.drawImage(art, 0, 0);
   return sticker;
 }

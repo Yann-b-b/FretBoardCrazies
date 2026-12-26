@@ -5,6 +5,7 @@ struct WelcomeView: View {
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var chosenMode: InputMode?
+    @Environment(\.activeStyle) private var activeStyle
 
     private static let entryColumnMaxWidth: CGFloat = 340
     private static let wordmarkTilt = Angle.degrees(-2)
@@ -39,10 +40,8 @@ struct WelcomeView: View {
                         .multilineTextAlignment(.center)
                 }
                 HStack(spacing: Spacing.large) {
-                    Image(decorative: "flame-small")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(height: compact ? 36 : 48)
+                    CompanionView(look: activeStyle.companion, expression: .cheer)
+                        .frame(height: compact ? 96 : 140)
                     VStack(spacing: Spacing.medium) {
                         ForEach(InputMode.allCases, id: \.self, content: entryButton)
                     }

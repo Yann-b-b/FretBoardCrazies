@@ -4,7 +4,10 @@ struct ChoiceChips<Value: Hashable>: View {
     struct Option {
         let value: Value
         let title: String
+        var showsDot = false
     }
+
+    private static var dotSize: CGFloat { 8 }
 
     let options: [Option]
     @Binding var selection: Value
@@ -28,6 +31,14 @@ struct ChoiceChips<Value: Hashable>: View {
                                 Capsule()
                                     .fill(Palette.accent)
                                     .matchedGeometryEffect(id: "selection", in: selectionIndicator)
+                            }
+                        }
+                        .overlay(alignment: .topTrailing) {
+                            if option.showsDot {
+                                Circle()
+                                    .fill(isSelected ? Palette.onAccent : Palette.accent)
+                                    .frame(width: Self.dotSize, height: Self.dotSize)
+                                    .padding(Spacing.small)
                             }
                         }
                         .contentShape(.capsule)

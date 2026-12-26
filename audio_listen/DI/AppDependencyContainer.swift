@@ -5,6 +5,7 @@
 //  Assembles dependencies for the app (Factory / DI).
 //
 
+import Combine
 import Foundation
 
 /// Container that creates and holds app dependencies.
@@ -15,7 +16,9 @@ final class AppDependencyContainer {
     let allowedNoteNamesStore: GameAllowedNoteNamesStore
     let drillProgressRepository: DrillProgressRepositoryProtocol
     let dailyHistoryStore = DailyHistoryStore()
-    let achievementStore = AchievementProgressStore()
+    let playerRecordStore = PlayerRecordStore()
+    let styleSettings = StyleSettings(store: StyleSelectionStore())
+    let unlockNotices: UnlockNotices
     let notationSettings = NotationSettings(store: NotationStyleStore())
     let subscriptionState = AppDependencyContainer.makeSubscriptionState()
     let progressionSelectionStore = ProgressionSelectionStore()
@@ -29,7 +32,8 @@ final class AppDependencyContainer {
 
     private static func makeSubscriptionState() -> SubscriptionState {
         #if DEBUG
-        SubscriptionState(service: SimulatedSubscriptionService(), isSimulated: true)
+        let service = SimulatedSubscriptionService()
+        return SubscriptionState(service: service, isSimulated: true, cancelSimulatedSubscription: service.cancelSimulatedSubscription)
         #else
         SubscriptionState(service: StoreKitSubscriptionService(), isSimulated: false)
         #endif
@@ -40,6 +44,35 @@ final class AppDependencyContainer {
         allowedNoteNamesStore = GameAllowedNoteNamesStore()
         allowedNoteNamesProvider = UserDefaultsAllowedNoteNamesProvider(store: allowedNoteNamesStore)
         drillProgressRepository = UserDefaultsDrillProgressRepository()
+        playerRecordStore.rebuildFromEarlierData(
+            instruments: Instruments.all,
+            dailyHistoryStore: dailyHistoryStore,
+            progressRepository: drillProgressRepository
+        )
+        unlockNotices = UnlockNotices(
+            playerRecordStore: playerRecordStore,
+            seenStore: SeenUnlocksStore(),
+            isPro: subscriptionState.$isSubscribed.eraseToAnyPublisher(),
+            storedDataChanged: NotificationCenter.default
+                .publisher(for: UserDefaults.didChangeNotification)
+                .map { _ in }
+                .eraseToAnyPublisher()
+        )
+    }
+
+    var collectionAccess: CollectionAccess {
+        CollectionAccess(record: playerRecordStore.load(), isPro: subscriptionState.isSubscribed)
+    }
+
+    var activeStyle: ActiveStyle {
+        ActiveStyle(selection: styleSettings.selection, access: collectionAccess)
+    }
+
+    var clock: Clock { overrides.clock }
+
+    func dailyQuestBoard() -> DailyQuestBoard {
+        let now = overrides.clock.now()
+        return playerRecordStore.questBoard(quests: overrides.questsForDay(now), now: now)
     }
 
     @MainActor
@@ -48,11 +81,12 @@ final class AppDependencyContainer {
     }
 
     @MainActor
-    func makeDrillViewModel() -> DrillViewModel {
+    func makeDrillViewModel(focusItems: Set<DrillItemKey>? = nil) -> DrillViewModel {
         let instrument = currentInstrument
         let strings = UserDefaultsAllowedStringsProvider(store: allowedStringsStore, instrument: instrument)
         let names = allowedNoteNamesProvider
         let fretRangeStore = FretRangeStore()
+        let isFocused = focusItems != nil
         let touchMode = UserDefaults.standard.bool(forKey: GameSettingsKeys.touchMode)
 
         let input: NoteInputSource
@@ -82,17 +116,18 @@ final class AppDependencyContainer {
             stateMachine: DrillStateMachine(),
             progressRepository: drillProgressRepository,
             dailyHistoryStore: dailyHistoryStore,
-            achievementStore: achievementStore,
-            inputMode: touchMode ? .tapping : .instrument,
+            playerRecordStore: playerRecordStore,
+            questsForDay: overrides.questsForDay,
             clock: overrides.clock,
             scheduler: overrides.scheduler,
-            allowedStrings: { strings.allowedStrings },
-            allowedNoteNames: { names.allowedNoteNames },
-            fretRange: { fretRangeStore.load().frets },
+            allowedStrings: { isFocused ? Set(1...instrument.stringCount) : strings.allowedStrings },
+            allowedNoteNames: { isFocused ? Set(NoteName.allCases) : names.allowedNoteNames },
+            fretRange: { isFocused ? FretRange.firstTwelve.frets : fretRangeStore.load().frets },
             countdownEnabled: UserDefaults.standard.bool(forKey: GameSettingsKeys.countdownEnabled),
             randomUnit: overrides.randomUnit,
             startingCombo: overrides.startingCombo,
-            instrument: instrument
+            instrument: instrument,
+            focusItems: focusItems
         )
     }
 

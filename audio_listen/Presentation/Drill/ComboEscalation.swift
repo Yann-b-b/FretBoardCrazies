@@ -16,8 +16,12 @@ enum ComboTier: Int {
     }
 }
 
+enum FlameSize {
+    case small, large
+}
+
 struct ComboVisual {
-    let flameAsset: String
+    let flameSize: FlameSize
     let wiggleAmplitude: CGFloat
     let rainbow: Bool
 }
@@ -27,9 +31,8 @@ enum ComboEscalation {
 
     static func visual(for combo: Int) -> ComboVisual {
         let tier = ComboTier.tier(for: combo)
-        let flame = (tier == .none || tier == .one) ? "flame-small" : "flame-large"
         return ComboVisual(
-            flameAsset: flame,
+            flameSize: (tier == .none || tier == .one) ? .small : .large,
             wiggleAmplitude: wiggle(for: combo, tier: tier),
             rainbow: tier == .four
         )

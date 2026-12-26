@@ -5,16 +5,29 @@ struct MasteryView: View {
     private let dailyHistoryStore: DailyHistoryStore
     private let masteredBox: Int
     private let instrument: Instrument
+    private let clock: Clock
+    private let makeFocusDrill: (FocusDrillSession, @escaping () -> Void) -> DrillView
 
+    @EnvironmentObject private var subscription: SubscriptionState
+    @EnvironmentObject private var notation: NotationSettings
+    @State private var weakSpots: [DrillItemKey] = []
+    @State private var rustyNotes: [DrillItemKey] = []
+    @State private var stringShares: [MasteryShare] = []
+    @State private var noteShares: [MasteryShare] = []
+    @State private var coachTip = CoachTip.startDrilling
+    @State private var isShowingPaywall = false
+    @State private var focusSession: FocusDrillSession?
     @State private var heatmap: [DrillItemKey: MasteryLevel] = [:]
     @State private var totals: (unseen: Int, learning: Int, mastered: Int) = (0, 0, 0)
     @State private var beltRank: BeltRank
     @State private var history: [DailyRecord] = []
 
-    init(progressRepository: DrillProgressRepositoryProtocol, dailyHistoryStore: DailyHistoryStore, instrument: Instrument, masteredBox: Int = DrillTuning.maxBox) {
+    init(progressRepository: DrillProgressRepositoryProtocol, dailyHistoryStore: DailyHistoryStore, instrument: Instrument, clock: Clock, masteredBox: Int = DrillTuning.maxBox, makeFocusDrill: @escaping (FocusDrillSession, @escaping () -> Void) -> DrillView) {
+        self.makeFocusDrill = makeFocusDrill
         self.progressRepository = progressRepository
         self.dailyHistoryStore = dailyHistoryStore
         self.instrument = instrument
+        self.clock = clock
         self.masteredBox = masteredBox
         _beltRank = State(initialValue: BeltRank.from(stats: [:], maxBox: masteredBox, universeSize: DrillTuning.universeSize(for: instrument)))
     }
@@ -37,8 +50,14 @@ struct MasteryView: View {
                 }
                 FretboardView(heatmap: heatmap, minHeight: Self.fretboardHeight, instrument: instrument)
                     .frame(height: Self.fretboardHeight)
+                    .accessibilityIdentifier("mastery-heatmap")
                 legendTag
-                TrendView(history: history)
+                coach
+                TrendView(
+                    history: TrendWindow.visible(history, isSubscribed: subscription.isSubscribed, now: clock.now(), calendar: .current),
+                    lockedDayCount: subscription.isSubscribed ? nil : TrendWindow.hiddenDayCount(history, isSubscribed: false, now: clock.now(), calendar: .current),
+                    onUnlock: showPaywall
+                )
             }
             .padding(.horizontal, Spacing.medium)
             .padding(.vertical, Spacing.small)
@@ -47,6 +66,85 @@ struct MasteryView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { PaperBackdrop(assetName: "bg-progress") }
         .onAppear(perform: reload)
+        .paywall(isPresented: $isShowingPaywall)
+        #if os(iOS)
+        .fullScreenCover(item: $focusSession, onDismiss: reload) { session in
+            makeFocusDrill(session) { focusSession = nil }
+        }
+        #else
+        .sheet(item: $focusSession, onDismiss: reload) { session in
+            makeFocusDrill(session) { focusSession = nil }
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    private var coach: some View {
+        CoachIntroduction(tip: coachTip, isSubscribed: subscription.isSubscribed, onUnlock: showPaywall)
+        HStack(alignment: .top, spacing: Spacing.large) {
+            FocusDrillCard(
+                title: "Weak spots drill",
+                pitch: "\(CompanionLook.name) finds the notes that slow you down and drills only those. Never notes you have not met yet.",
+                finding: weakSpotsFinding,
+                startTitle: "Drill weak spots",
+                canStart: !weakSpots.isEmpty,
+                isSubscribed: subscription.isSubscribed,
+                onStart: { startFocusDrill(title: "Weak spots", items: weakSpots) },
+                onUnlock: showPaywall
+            )
+            FocusDrillCard(
+                title: "Rusty notes drill",
+                pitch: "\(CompanionLook.name) brings back notes you have not played for \(RustyNotes.staleAfterDays) days, before they fade.",
+                finding: rustyNotesFinding,
+                startTitle: "Refresh rusty notes",
+                canStart: !rustyNotes.isEmpty,
+                isSubscribed: subscription.isSubscribed,
+                onStart: { startFocusDrill(title: "Rusty notes", items: rustyNotes) },
+                onUnlock: showPaywall
+            )
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: Spacing.large) {
+            MasteryBreakdownCard(
+                strings: stringShares,
+                notes: noteShares,
+                instrument: instrument,
+                isSubscribed: subscription.isSubscribed,
+                onUnlock: showPaywall
+            )
+            WeeklyReportCard(
+                report: WeeklyReport(history: history, now: clock.now(), calendar: .current),
+                isSubscribed: subscription.isSubscribed,
+                onUnlock: showPaywall
+            )
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var weakSpotsFinding: String {
+        guard !weakSpots.isEmpty else {
+            return "No weak spots right now. Keep drilling and \(CompanionLook.name) will flag the notes that slow you down."
+        }
+        return "Your \(weakSpots.count) slowest notes, all ones you have already met: \(names(of: weakSpots))"
+    }
+
+    private var rustyNotesFinding: String {
+        guard !rustyNotes.isEmpty else {
+            return "Nothing rusty. Every note you know was played in the last \(RustyNotes.staleAfterDays) days."
+        }
+        return "\(rustyNotes.count) notes not played for \(RustyNotes.staleAfterDays) days or more: \(names(of: rustyNotes))"
+    }
+
+    private func names(of items: [DrillItemKey]) -> String {
+        items.map { "\($0.noteName.displayName(style: notation.style)) on \($0.string)" }.joined(separator: " · ")
+    }
+
+    private func showPaywall() {
+        isShowingPaywall = true
+    }
+
+    private func startFocusDrill(title: String, items: [DrillItemKey]) {
+        focusSession = FocusDrillSession(title: title, items: items, heatmap: heatmap.filter { items.contains($0.key) })
     }
 
     private var rankSummary: some View {
@@ -131,11 +229,7 @@ struct MasteryView: View {
 
     private func reload() {
         let stats = progressRepository.loadAll(for: instrument)
-        let universe = SelectNextPromptUseCase(instrument: instrument).candidates(
-            allowedStrings: Set(1...instrument.stringCount),
-            allowedNoteNames: Set(NoteName.allCases),
-            maxFretInclusive: 11
-        )
+        let universe = instrument.drillUniverse
         var map: [DrillItemKey: MasteryLevel] = [:]
         var u = 0, l = 0, m = 0
         for key in universe {
@@ -152,5 +246,17 @@ struct MasteryView: View {
         totals = (u, l, m)
         beltRank = BeltRank.from(stats: stats, maxBox: masteredBox, universeSize: DrillTuning.universeSize(for: instrument))
         history = dailyHistoryStore.history(for: instrument)
+        weakSpots = WeakSpots.items(stats: stats, universe: universe, maxBox: masteredBox)
+        rustyNotes = RustyNotes.items(stats: stats, universe: universe, now: clock.now(), calendar: .current)
+        stringShares = MasteryBreakdown.byString(stats: stats, universe: universe, stringCount: instrument.stringCount, maxBox: masteredBox)
+        noteShares = MasteryBreakdown.byNote(stats: stats, universe: universe, maxBox: masteredBox)
+        coachTip = CoachTip.tip(stats: stats, strings: stringShares)
     }
+}
+
+struct FocusDrillSession: Identifiable {
+    let id = UUID()
+    let title: String
+    let items: [DrillItemKey]
+    let heatmap: [DrillItemKey: MasteryLevel]
 }

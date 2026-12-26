@@ -57,6 +57,7 @@ final class StoreKitSubscriptionService: SubscriptionService {
         await refreshEntitlement()
     }
 
+    @MainActor
     private func refreshEntitlement() async {
         let productIdentifiers = Set(SubscriptionPlan.allCases.map(\.productIdentifier))
         var hasActiveSubscription = false

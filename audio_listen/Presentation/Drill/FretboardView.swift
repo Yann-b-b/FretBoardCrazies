@@ -10,17 +10,17 @@ struct FretboardView: View {
     var minHeight: CGFloat = 220
     var instrument: Instrument = Instruments.guitar
 
+    @Environment(\.activeStyle) private var activeStyle
+
     private enum Style {
         static let nutWidth: CGFloat = 5
         static let fretWidth: CGFloat = 2
-        static let fretOpacity = 0.75
         static let thinnestString: CGFloat = 1
         static let stringGrowth: CGFloat = 0.35
-        static let stringOpacity = 0.8
         static let glowWidth: CGFloat = 4
         static let glowRadius: CGFloat = 6
         static let inlaySize: CGFloat = 11
-        static let inlayOpacity = 0.5
+        static let starInlaySize: CGFloat = 14
         static let heatmapDotSize: CGFloat = 15
         static let markerSize: CGFloat = 26
         static let markerRing: CGFloat = 2.5
@@ -28,6 +28,7 @@ struct FretboardView: View {
         static let octaveFret = 12
     }
 
+    private var look: FretboardLook { activeStyle.fretboard }
     private var stringCount: Int { instrument.stringCount }
     private let fretCount = 12
 
@@ -43,7 +44,7 @@ struct FretboardView: View {
                 }
                 heatmapDots(geo)
                 if let position = highlightedPosition {
-                    marker(geo, position: position, fill: Palette.accent, label: revealLabel)
+                    marker(geo, position: position, fill: activeStyle.marker.fill, label: revealLabel)
                         .transition(.scale.combined(with: .opacity))
                 }
                 if let position = wrongPosition {
@@ -60,12 +61,12 @@ struct FretboardView: View {
         .accessibilityIdentifier("fretboard")
         .frame(minHeight: minHeight)
         .background(
-            LinearGradient(colors: [Palette.rosewoodLight, Palette.rosewoodDark], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [look.boardTop, look.boardBottom], startPoint: .top, endPoint: .bottom)
         )
         .clipShape(.rect(cornerRadius: Radius.fretboard))
         .overlay {
             RoundedRectangle(cornerRadius: Radius.fretboard)
-                .strokeBorder(Palette.bone.opacity(Style.inlayOpacity), lineWidth: Sizing.panelBorder)
+                .strokeBorder(look.edge, lineWidth: Sizing.panelBorder)
         }
         .cutShadow()
     }
@@ -79,7 +80,7 @@ struct FretboardView: View {
                 p.addLine(to: CGPoint(x: x, y: geo.stringY(lastStringCrossing(fret: fret))))
             }
             .stroke(
-                isNut ? Palette.bone : Palette.brass.opacity(Style.fretOpacity),
+                isNut ? look.nut : look.fret,
                 style: StrokeStyle(lineWidth: isNut ? Style.nutWidth : Style.fretWidth, lineCap: .round)
             )
         }
@@ -89,7 +90,7 @@ struct FretboardView: View {
         ForEach(1...stringCount, id: \.self) { string in
             stringPath(geo, string: string)
                 .stroke(
-                    Palette.steel.opacity(Style.stringOpacity),
+                    look.string,
                     lineWidth: Style.thinnestString + CGFloat(higherPitchedStringCount(than: string)) * Style.stringGrowth
                 )
         }
@@ -127,23 +128,33 @@ struct FretboardView: View {
         }
     }
 
+    @ViewBuilder
     private var inlay: some View {
-        Circle()
-            .fill(Palette.pearl.opacity(Style.inlayOpacity))
-            .frame(width: Style.inlaySize, height: Style.inlaySize)
+        switch look.inlayShape {
+        case .dot:
+            Circle()
+                .fill(look.inlay)
+                .frame(width: Style.inlaySize, height: Style.inlaySize)
+        case .star:
+            Image(systemName: "star.fill")
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(look.inlay)
+                .frame(width: Style.starInlaySize, height: Style.starInlaySize)
+        }
     }
 
     private func stringGlow(_ geo: FretboardGeometry, string: Int) -> some View {
         stringPath(geo, string: string)
-            .stroke(Palette.gold, style: StrokeStyle(lineWidth: Style.glowWidth, lineCap: .round))
-            .shadow(color: Palette.gold, radius: Style.glowRadius)
+            .stroke(look.stringGlow, style: StrokeStyle(lineWidth: Style.glowWidth, lineCap: .round))
+            .shadow(color: look.stringGlow, radius: Style.glowRadius)
     }
 
     @ViewBuilder
     private func heatmapDots(_ geo: FretboardGeometry) -> some View {
         ForEach(Array(heatmap.keys), id: \.self) { key in
             if let fret = fret(for: key), let level = heatmap[key] {
-                MasteryDot(level: level, size: Style.heatmapDotSize)
+                MasteryDot(level: level, size: Style.heatmapDotSize, unseenColour: look.unseenDot)
                     .position(geo.point(string: key.string, fret: fret))
             }
         }
@@ -176,15 +187,15 @@ struct FretboardView: View {
 struct MasteryDot: View {
     let level: MasteryLevel
     let size: CGFloat
+    var unseenColour = FretboardLook.rosewood.unseenDot
 
-    private static let unseenOpacity = 0.45
     private static let unseenRingWidth: CGFloat = 1.5
 
     var body: some View {
         switch level {
         case .unseen:
             Circle()
-                .strokeBorder(Palette.pearl.opacity(Self.unseenOpacity), lineWidth: Self.unseenRingWidth)
+                .strokeBorder(unseenColour, lineWidth: Self.unseenRingWidth)
                 .frame(width: size, height: size)
         case .learning:
             Circle().fill(Palette.amber).frame(width: size, height: size)

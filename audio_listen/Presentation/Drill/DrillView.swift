@@ -5,6 +5,7 @@ struct DrillView: View {
     private let allowedStringsStore: GameAllowedStringsStore
     private let allowedNoteNamesStore: GameAllowedNoteNamesStore
     private let instrument: Instrument
+    private let focus: DrillFocus?
 
     @State private var allowedStrings: Set<Int> = []
     @State private var allowedNoteNames: Set<NoteName> = []
@@ -15,6 +16,7 @@ struct DrillView: View {
     @State private var wigglePhase = false
     @State private var rainbowPhase = 0.0
     @State private var isChoosingNote = false
+    @Environment(\.activeStyle) private var activeStyle
     @EnvironmentObject private var notation: NotationSettings
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @Environment(\.ambientMotionEnabled) private var ambientMotionEnabled
@@ -36,6 +38,7 @@ struct DrillView: View {
     private var burstHeight: CGFloat { compact ? 80 : 160 }
     private var flameHeight: CGFloat { compact ? 34 : 60 }
     private var correctHeight: CGFloat { compact ? 40 : 64 }
+    private var companionHeight: CGFloat { compact ? 46 : 72 }
     private var promptHeight: CGFloat { compact ? 44 : 72 }
     private var promptNoteSize: CGFloat { compact ? 40 : 64 }
     private var countdownSize: CGFloat { compact ? 36 : 56 }
@@ -74,7 +77,8 @@ struct DrillView: View {
         )
     }
 
-    init(viewModel: DrillViewModel, allowedStringsStore: GameAllowedStringsStore, allowedNoteNamesStore: GameAllowedNoteNamesStore, instrument: Instrument = Instruments.guitar) {
+    init(viewModel: DrillViewModel, allowedStringsStore: GameAllowedStringsStore, allowedNoteNamesStore: GameAllowedNoteNamesStore, instrument: Instrument = Instruments.guitar, focus: DrillFocus? = nil) {
+        self.focus = focus
         _viewModel = StateObject(wrappedValue: viewModel)
         self.allowedStringsStore = allowedStringsStore
         self.allowedNoteNamesStore = allowedNoteNamesStore
@@ -161,7 +165,7 @@ struct DrillView: View {
 
     private var header: some View {
         HStack(spacing: Spacing.medium) {
-            Text("Fretboard Drill")
+            Text(focus?.title ?? "Fretboard Drill")
                 .screenTitleStyle()
             Spacer(minLength: 0)
             comboBadge
@@ -214,7 +218,7 @@ struct DrillView: View {
         let visual = ComboEscalation.visual(for: viewModel.comboCount)
         let scale = min(1.0 + Double(viewModel.comboCount) * 0.05, Self.comboMaxScale)
         return HStack(spacing: Spacing.xSmall) {
-            Image(decorative: visual.flameAsset)
+            Image(decorative: activeStyle.flame.assetName(for: visual.flameSize))
                 .resizable()
                 .scaledToFit()
                 .frame(height: flameHeight)
@@ -252,8 +256,12 @@ struct DrillView: View {
     private var content: some View {
         switch viewModel.state {
         case .idle:
-            setupRow
-            fretboard(FretboardView(heatmap: [:], minHeight: fretboardMinHeight, instrument: instrument))
+            if let focus {
+                focusRow(focus)
+            } else {
+                setupRow
+            }
+            fretboard(FretboardView(heatmap: focus?.heatmap ?? [:], minHeight: fretboardMinHeight, instrument: instrument))
                 .overlay {
                     if viewModel.isMicrophoneAccessDenied {
                         MicrophoneAccessNotice()
@@ -265,7 +273,7 @@ struct DrillView: View {
             }
             .buttonStyle(.sticker)
             .keyboardShortcut(.space, modifiers: [])
-            .disabled(allowedStrings.isEmpty)
+            .disabled(focus == nil && allowedStrings.isEmpty)
         case .countdown(let remaining, let prompt):
             promptView(prompt, reveal: false)
             controlRow {
@@ -290,14 +298,23 @@ struct DrillView: View {
 
     private var setupRow: some View {
         HStack(spacing: Spacing.medium) {
-            Text("Pick strings and a note, then start")
+            DailyQuestButton(board: viewModel.questBoard)
+            Spacer(minLength: 0)
+            stringPicker
+            notePicker
+        }
+    }
+
+    private func focusRow(_ focus: DrillFocus) -> some View {
+        HStack(spacing: Spacing.medium) {
+            Text(focus.detail)
                 .font(Typeface.body)
                 .foregroundStyle(Palette.inkSoft)
                 .lineLimit(1)
                 .minimumScaleFactor(Typeface.tightFitScale)
             Spacer(minLength: 0)
-            stringPicker
-            notePicker
+            Button("Done", action: focus.onDone)
+                .buttonStyle(.sticker(.quiet))
         }
     }
 
@@ -470,15 +487,34 @@ struct DrillView: View {
             Text("Correct!")
                 .font(Typeface.stat)
                 .foregroundStyle(Palette.jade)
-            Text(String(format: "%.2f s", reactionTime))
-                .font(Typeface.stat)
-                .foregroundStyle(Palette.inkSoft)
-                .monospacedDigit()
+            if let quest = viewModel.justCompletedQuest {
+                Label("Quest done: \(quest.title)", systemImage: "star.fill")
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.onAccent)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, Spacing.medium)
+                    .padding(.vertical, Spacing.xSmall)
+                    .background(Palette.jade, in: .capsule)
+                    .transition(.scale.combined(with: .opacity))
+            } else {
+                Text(String(format: "%.2f s", reactionTime))
+                    .font(Typeface.stat)
+                    .foregroundStyle(Palette.inkSoft)
+                    .monospacedDigit()
+            }
         }
+    }
+
+    private var companionExpression: CompanionExpression {
+        if case .success = viewModel.state { return .cheer }
+        return viewModel.lastWrongPosition == nil ? .idle : .oops
     }
 
     private func controlRow(@ViewBuilder status: () -> some View) -> some View {
         HStack(spacing: Spacing.medium) {
+            CompanionView(look: activeStyle.companion, expression: companionExpression)
+                .frame(height: companionHeight)
             status()
             Spacer(minLength: 0)
             Button("Skip", action: viewModel.skip)
@@ -517,4 +553,11 @@ private struct SetupChip: View {
         .contentShape(.capsule)
         .accessibilityElement(children: .combine)
     }
+}
+
+struct DrillFocus {
+    let title: String
+    let detail: String
+    let heatmap: [DrillItemKey: MasteryLevel]
+    let onDone: () -> Void
 }

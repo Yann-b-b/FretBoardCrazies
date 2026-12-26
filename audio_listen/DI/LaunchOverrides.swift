@@ -8,6 +8,7 @@ struct LaunchOverrides {
     var nameNoteProbability: Double?
     var ambientMotionEnabled = true
     var soundEffectsEnabled = true
+    var questsForDay: (Date) -> [Quest] = { QuestCatalogue.dailyQuests(on: $0, calendar: .current) }
     var homeIndicatorHidden = false
     var scrollRestGrid: Double?
     var microphonePermission: MicrophonePermissionRequesting = SystemMicrophonePermission()

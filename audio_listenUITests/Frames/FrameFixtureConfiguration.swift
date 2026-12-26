@@ -3,7 +3,11 @@ import Foundation
 
 struct FrameFixtureConfiguration: Encodable {
     enum Progress: String, Encodable {
-        case empty, nearYellowBelt, midway
+        case empty, nearYellowBelt, midway, complete
+    }
+
+    enum Collection: String, Encodable {
+        case none, partEarned, allEarned
     }
 
     enum Microphone: String, Encodable {
@@ -19,6 +23,9 @@ struct FrameFixtureConfiguration: Encodable {
     static let environmentVariable = "FRAME_FIXTURE"
 
     var progress = Progress.empty
+    var collection = Collection.none
+    var subscribed = false
+    var unseenUnlocks = false
     var startingCombo = 0
     var nameNoteOnly = false
     var microphone = Microphone.granted

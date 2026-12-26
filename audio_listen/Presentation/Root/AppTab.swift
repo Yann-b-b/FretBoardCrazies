@@ -15,7 +15,7 @@ enum AppTab: CaseIterable, Identifiable {
         case .chords: "Chords"
         case .suggest: "Suggest"
         case .progress: "Progress"
-        case .achievements: "Achievements"
+        case .achievements: "Collection"
         case .tuner: "Tuner"
         case .settings: "Settings"
         }

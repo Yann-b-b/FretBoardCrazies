@@ -63,6 +63,26 @@ struct SubscriptionTests {
         #expect(state.errorMessage != nil)
     }
 
+    @Test @MainActor func earlierErrorIsClearedWhenTheNextAttemptSucceeds() async {
+        let service = StubSubscriptionService()
+        service.purchaseResult = .failure(SubscriptionError.productUnavailable)
+        let state = SubscriptionState(service: service, isSimulated: false)
+        await state.purchase(.monthly)
+        #expect(state.errorMessage != nil)
+        service.purchaseResult = .success(.purchased)
+        await state.purchase(.monthly)
+        #expect(state.errorMessage == nil)
+    }
+
+    @Test func debugCancelHookEndsTheSimulatedSubscription() async throws {
+        let service = SimulatedSubscriptionService(defaults: emptyDefaults())
+        let state = SubscriptionState(service: service, isSimulated: true, cancelSimulatedSubscription: service.cancelSimulatedSubscription)
+        _ = try await service.purchase(.monthly)
+        #expect(state.isSubscribed)
+        state.cancelSimulatedSubscription?()
+        #expect(!state.isSubscribed)
+    }
+
     @Test @MainActor func missingOffersAreReported() async {
         let state = SubscriptionState(service: StubSubscriptionService(), isSimulated: false)
         await state.loadOffers()

@@ -37,6 +37,7 @@ struct SelectNextPromptUseCase {
         maxFretInclusive: Int,
         minFretInclusive: Int = 0,
         excluding excludedKey: DrillItemKey? = nil,
+        onlyItems: Set<DrillItemKey>? = nil,
         stats: [DrillItemKey: ItemStats],
         now _: Date,
         randomUnit: () -> Double
@@ -46,7 +47,7 @@ struct SelectNextPromptUseCase {
             allowedNoteNames: allowedNoteNames,
             maxFretInclusive: maxFretInclusive,
             minFretInclusive: minFretInclusive
-        )
+        ).filter { onlyItems?.contains($0) ?? true }
         let otherKeys = allKeys.filter { $0 != excludedKey }
         let keys = otherKeys.isEmpty ? allKeys : otherKeys
         guard !keys.isEmpty else { return nil }

@@ -5,6 +5,9 @@ struct SettingsView: View {
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
     @EnvironmentObject private var notation: NotationSettings
+    @EnvironmentObject private var subscription: SubscriptionState
+    @Environment(\.activeStyle) private var activeStyle
+    @State private var isShowingPaywall = false
     @State private var fretRange = FretRangeStore().load()
 
     var body: some View {
@@ -43,6 +46,12 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity)
                     .paperPanel()
                 }
+                section("Pro") {
+                    proRow
+                        .padding(Spacing.medium)
+                        .frame(maxWidth: .infinity)
+                        .paperPanel()
+                }
             }
             .padding(.horizontal, Spacing.medium)
             .padding(.vertical, Spacing.small)
@@ -52,6 +61,7 @@ struct SettingsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { PaperBackdrop(assetName: "bg-settings") }
         .navigationTitle("Settings")
+        .paywall(isPresented: $isShowingPaywall)
         .onChange(of: fretRange) { _, chosenRange in
             FretRangeStore().save(chosenRange)
         }
@@ -80,6 +90,38 @@ struct SettingsView: View {
         .tint(Palette.accent)
         .padding(.horizontal, Spacing.small)
         .sensoryFeedback(.selection, trigger: isOn.wrappedValue)
+    }
+
+    private static let companionSize: CGFloat = 52
+
+    private var proRow: some View {
+        HStack(spacing: Spacing.medium) {
+            CompanionView(look: activeStyle.companion, expression: subscription.isSubscribed ? .cheer : .wink)
+                .frame(width: Self.companionSize, height: Self.companionSize)
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                Text(subscription.isSubscribed ? "Pro is active" : "FretBoardMastery Pro")
+                    .font(Typeface.sectionTitle)
+                    .foregroundStyle(Palette.ink)
+                Text(proDetail)
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.inkSoft)
+            }
+            Spacer(minLength: 0)
+            if !subscription.isSubscribed {
+                Button("See what Pro adds") { isShowingPaywall = true }
+                    .buttonStyle(.sticker)
+            } else if let cancelSimulatedSubscription = subscription.cancelSimulatedSubscription {
+                Button("Debug: cancel simulated Pro", action: cancelSimulatedSubscription)
+                    .buttonStyle(.sticker(.destructive))
+                    .fixedSize()
+            }
+        }
+        .padding(.horizontal, Spacing.small)
+    }
+
+    private var proDetail: String {
+        guard subscription.isSubscribed else { return "\(CompanionLook.name)'s coaching drills, insights and Pro looks" }
+        return subscription.isSimulated ? "Simulated purchase (debug build)" : "\(CompanionLook.name) is coaching you on the Progress page"
     }
 
     private var rowDivider: some View {

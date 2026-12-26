@@ -4,7 +4,11 @@ import Foundation
 
 struct FrameFixture: Decodable {
     enum Progress: String, Decodable {
-        case empty, nearYellowBelt, midway
+        case empty, nearYellowBelt, midway, complete
+    }
+
+    enum Collection: String, Decodable {
+        case none, partEarned, allEarned
     }
 
     enum Microphone: String, Decodable {
@@ -26,6 +30,13 @@ struct FrameFixture: Decodable {
         }
         return date
     }()
+    private static let quests = [QuestCatalogue.volumePool[0], QuestCatalogue.speedPool[0], QuestCatalogue.breadthPool[0]]
+    private static let seededHistoryDays = 30
+    private static let fastestSeededReaction = 0.9
+    private static let seededReactionSteps = 6
+    private static let seededReactionStep = 0.3
+    private static let everyNthSeededNoteIsRusty = 5
+    private static let rustyDaysAgo = 10
 
     static let current: FrameFixture? = {
         guard let json = ProcessInfo.processInfo.environment[environmentVariable] else { return nil }
@@ -37,6 +48,9 @@ struct FrameFixture: Decodable {
     }()
 
     let progress: Progress
+    let collection: Collection
+    let subscribed: Bool
+    let unseenUnlocks: Bool
     let startingCombo: Int
     let nameNoteOnly: Bool
     let microphone: Microphone
@@ -53,6 +67,7 @@ struct FrameFixture: Decodable {
             nameNoteProbability: nameNoteOnly ? 1 : nil,
             ambientMotionEnabled: false,
             soundEffectsEnabled: false,
+            questsForDay: { _ in Self.quests },
             homeIndicatorHidden: true,
             scrollRestGrid: Self.scrollRestGrid,
             microphonePermission: FixedMicrophonePermission(status: microphone == .granted ? .granted : .denied),
@@ -73,21 +88,53 @@ struct FrameFixture: Decodable {
         } catch {
             fatalError("Could not encode seeded history: \(error)")
         }
-        seedAchievements(for: instrument)
+        seedCollection()
     }
 
-    private func seedAchievements(for instrument: Instrument) {
-        guard progress == .midway else { return }
-        let store = AchievementProgressStore()
-        let everythingEarned = AchievementProgress(
-            bestStreak: Achievements.fiftyStreak.goal,
-            bestDayCount: Achievements.hundredInADay.goal,
-            currentDayStart: nil,
-            currentDayCount: 0
-        )
-        let partWay = AchievementProgress(bestStreak: 12, bestDayCount: 37, currentDayStart: nil, currentDayCount: 0)
-        store.save(everythingEarned, for: instrument, mode: .tapping)
-        store.save(partWay, for: instrument, mode: .instrument)
+    private func seedCollection() {
+        let defaults = UserDefaults.standard
+        defaults.set(subscribed, forKey: SimulatedSubscriptionService.userDefaultsKey)
+        let record = seededRecord()
+        PlayerRecordStore().save(record)
+        if !unseenUnlocks {
+            SeenUnlocksStore().markSeen(CollectionAccess(record: record, isPro: subscribed).earnedIDs())
+        }
+    }
+
+    private func seededRecord() -> PlayerRecord {
+        switch collection {
+        case .none:
+            return .none
+        case .partEarned:
+            let activity = QuestActivity(correctCount: 12, bestCombo: 9, fastAnswers: 10, strings: [5, 6], noteNames: [.c, .d, .e, .g])
+            return PlayerRecord(
+                totalCorrect: 620,
+                bestCombo: 27,
+                bestDayCount: 64,
+                practiceDayCount: 8,
+                bestBeltRank: Belt.green.rawValue,
+                masteredStringCount: 0,
+                questsCompleted: 7,
+                perfectDayCount: 0,
+                today: QuestDay(
+                    dayStart: Calendar.current.startOfDay(for: Self.referenceDate),
+                    activity: activity,
+                    completedQuestIDs: Self.quests.filter { $0.isComplete(in: activity) }.map(\.id)
+                )
+            )
+        case .allEarned:
+            return PlayerRecord(
+                totalCorrect: 2400,
+                bestCombo: 61,
+                bestDayCount: 130,
+                practiceDayCount: 34,
+                bestBeltRank: Belt.black.rawValue,
+                masteredStringCount: 6,
+                questsCompleted: 30,
+                perfectDayCount: 4,
+                today: nil
+            )
+        }
     }
 
     private func seededStats(for instrument: Instrument) -> [DrillItemKey: ItemStats] {
@@ -103,6 +150,8 @@ struct FrameFixture: Decodable {
             boxes = Array(repeating: 1, count: Int(yellowPoints.rounded(.up)) - 1)
         case .midway:
             boxes = keys.indices.map { ($0 * 7 + $0 / 5) % (DrillTuning.maxBox + 1) }
+        case .complete:
+            boxes = Array(repeating: DrillTuning.maxBox, count: keys.count)
         }
         let reachableKeys = Set(SelectNextPromptUseCase(instrument: instrument).candidates(
             allowedStrings: Set(1...instrument.stringCount),
@@ -110,17 +159,20 @@ struct FrameFixture: Decodable {
             maxFretInclusive: GameTargetFretBounds.limitedMaxFretInclusive
         ))
         var stats: [DrillItemKey: ItemStats] = [:]
-        for (key, box) in zip(keys, boxes) where box > 0 && reachableKeys.contains(key) {
-            stats[key] = ItemStats(box: box, attempts: box + 2, correct: box + 1, lastReactionTime: 1.4, lastSeenAt: Self.referenceDate)
+        let rustySince = Calendar.current.date(byAdding: .day, value: -Self.rustyDaysAgo, to: Self.referenceDate) ?? Self.referenceDate
+        for (index, (key, box)) in zip(keys, boxes).enumerated() where box > 0 && reachableKeys.contains(key) {
+            let reaction = Self.fastestSeededReaction + Double(index % Self.seededReactionSteps) * Self.seededReactionStep
+            let lastSeenAt = progress == .midway && index % Self.everyNthSeededNoteIsRusty == 0 ? rustySince : Self.referenceDate
+            stats[key] = ItemStats(box: box, attempts: box + 2, correct: box + 1, lastReactionTime: reaction, lastSeenAt: lastSeenAt)
         }
         return stats
     }
 
     private func seededHistory() -> [DailyRecord] {
-        guard progress == .midway else { return [] }
+        guard progress == .midway || progress == .complete else { return [] }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Self.referenceDate)
-        return (1...14).compactMap { daysAgo in
+        return (1...Self.seededHistoryDays).compactMap { daysAgo in
             guard let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) else { return nil }
             let reps = 20 + (daysAgo * 13) % 45
             return DailyRecord(

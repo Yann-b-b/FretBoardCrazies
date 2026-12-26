@@ -61,3 +61,18 @@ and compare it with the reference stickers. Check that the silhouette reads at t
 that nothing is clipped at the edges, that it works on dark, and that it looks like it belongs
 next to the flame. Iterate until it does. Motion in the app (pop-in, wobble, shine) is done in
 SwiftUI on the installed still, using `Motion` from `Presentation/Theme/Theme.swift`.
+
+## Layered sprites
+
+A character the app dresses at run time (see `sprites/companion.js`) is drawn as separate
+pieces on one shared canvas, so every piece lines up when the app stacks them.
+
+- A sprite's `options.layers` says what `--install` writes: `['art']` is the painting with no
+  die-cut ring, `['edge']` is only the cream ring (installed as `<name>-edge`), and
+  `['art', 'edge']` writes both.
+- The app stacks every piece's edge beneath every piece's art, then casts one shadow. A ring
+  therefore never cuts across the piece under it.
+- `options.installSize` sets the pixel size of the installed image; all layers of one
+  character use the same size.
+- Add a `-preview-` sprite that composes the pieces for the contact sheet, and leave it out of
+  `--install`.
