@@ -18,7 +18,14 @@ struct FrameFixture: Decodable {
     }
 
     static let environmentVariable = "FRAME_FIXTURE"
-    static let successHoldSeconds: TimeInterval = 4
+    static let scrollRestGrid: Double = 20
+    static let referenceDate: Date = {
+        let noonOnTheReferenceDay = DateComponents(year: 2026, month: 6, day: 15, hour: 12)
+        guard let date = Calendar.current.date(from: noonOnTheReferenceDay) else {
+            fatalError("The frame fixture's reference day does not exist in the current calendar")
+        }
+        return date
+    }()
 
     static let current: FrameFixture? = {
         guard let json = ProcessInfo.processInfo.environment[environmentVariable] else { return nil }
@@ -39,13 +46,15 @@ struct FrameFixture: Decodable {
         let scriptedPitches = pitches
         let sequence = RepeatableUnitSequence()
         return LaunchOverrides(
-            clock: FixedClock(date: .now),
+            clock: FixedClock(date: Self.referenceDate),
+            scheduler: HeldScheduler(),
             startingCombo: startingCombo,
-            successHoldSeconds: Self.successHoldSeconds,
             randomUnit: { sequence.next() },
             nameNoteProbability: nameNoteOnly ? 1 : nil,
             ambientMotionEnabled: false,
+            soundEffectsEnabled: false,
             homeIndicatorHidden: true,
+            scrollRestGrid: Self.scrollRestGrid,
             microphonePermission: FixedMicrophonePermission(status: microphone == .granted ? .granted : .denied),
             makePitchDetector: { ScriptedPitchDetector(pitches: scriptedPitches) }
         )
@@ -95,9 +104,14 @@ struct FrameFixture: Decodable {
         case .midway:
             boxes = keys.indices.map { ($0 * 7 + $0 / 5) % (DrillTuning.maxBox + 1) }
         }
+        let reachableKeys = Set(SelectNextPromptUseCase(instrument: instrument).candidates(
+            allowedStrings: Set(1...instrument.stringCount),
+            allowedNoteNames: Set(NoteName.allCases),
+            maxFretInclusive: GameTargetFretBounds.limitedMaxFretInclusive
+        ))
         var stats: [DrillItemKey: ItemStats] = [:]
-        for (key, box) in zip(keys, boxes) where box > 0 {
-            stats[key] = ItemStats(box: box, attempts: box + 2, correct: box + 1, lastReactionTime: 1.4, lastSeenAt: .now)
+        for (key, box) in zip(keys, boxes) where box > 0 && reachableKeys.contains(key) {
+            stats[key] = ItemStats(box: box, attempts: box + 2, correct: box + 1, lastReactionTime: 1.4, lastSeenAt: Self.referenceDate)
         }
         return stats
     }
@@ -105,7 +119,7 @@ struct FrameFixture: Decodable {
     private func seededHistory() -> [DailyRecord] {
         guard progress == .midway else { return [] }
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
+        let today = calendar.startOfDay(for: Self.referenceDate)
         return (1...14).compactMap { daysAgo in
             guard let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) else { return nil }
             let reps = 20 + (daysAgo * 13) % 45
@@ -136,6 +150,16 @@ private final class RepeatableUnitSequence {
 private struct FixedClock: Clock {
     let date: Date
     func now() -> Date { date }
+}
+
+private struct HeldScheduler: DrillScheduler {
+    func scheduleRepeating(every interval: TimeInterval, _ tick: @escaping () -> Void) -> AnyCancellable {
+        AnyCancellable {}
+    }
+
+    func scheduleAfter(_ delay: TimeInterval, _ run: @escaping () -> Void) -> AnyCancellable {
+        AnyCancellable {}
+    }
 }
 
 private struct FixedMicrophonePermission: MicrophonePermissionRequesting {

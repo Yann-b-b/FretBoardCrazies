@@ -27,6 +27,18 @@ a landscape iPhone simulator and compares each frame with its approved copy in `
   the change.
 - A frame that differs with no code change is a harness flake (the simulator flipping
   orientation, a capture landing late). Fix the harness; do not approve it.
+- A catalogue step says what its tap must bring about, `tapButton("Start", effect: .shows("End"))`.
+  The walker waits for that, taps once more if nothing happened, and stops the scenario if it
+  still has not. Pages move with `scrollToEnd()` or `scrollDown(points:)`, never a bare swipe.
+  A frame is taken once the picture has stopped changing; a fixed `after:` wait is only for
+  system chrome that fades on its own schedule, such as a menu's scroll bar.
+- Under a fixture it is always noon on 15 June 2026 (`FrameFixture.referenceDate`), nothing moves
+  on its own and no sound plays. A view that needs the time reads the `clock` environment value,
+  never `Date.now`; a new animation or sound checks `ambientMotionEnabled` or
+  `soundEffectsEnabled`.
+- The script looks for the system's home indicator in every captured frame. If it finds one it
+  restarts that simulator and captures its share again; a second sighting fails the run. The
+  indicator is never masked out of the comparison and there are no per-frame allowances.
 - A defect seen in a frame is reported even when it is outside the current task.
 
 ## Tests

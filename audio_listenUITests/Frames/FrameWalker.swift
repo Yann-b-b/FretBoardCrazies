@@ -6,7 +6,6 @@ struct FrameRecord: Encodable {
     let scenario: String
     let frame: String
     let expect: String
-    let motionAllowance: Int
 }
 
 struct DrillPromptReading {
@@ -14,12 +13,33 @@ struct DrillPromptReading {
     let string: Int
 }
 
+enum ExpectedEffect {
+    case shows(String)
+    case hides(String)
+    case selectsTheButton
+    case changesThePicture
+}
+
+enum FrameWalkTiming {
+    static let settledSeconds: TimeInterval = 1.0
+    static let systemChromeFadedSeconds: TimeInterval = 2.5
+    static let rotationSeconds: TimeInterval = 1.5
+    static let elementTimeoutSeconds: TimeInterval = 15
+    static let effectTimeoutSeconds: TimeInterval = 5
+    static let stillnessPollSeconds: TimeInterval = 0.25
+    static let stillnessTimeoutSeconds: TimeInterval = 10
+    static let actionAttempts = 2
+    static let longestPageInSwipes = 8
+    static let longestDragPoints: CGFloat = 240
+    static let dragSlopPoints: CGFloat = 10
+    static let dragPressSeconds: TimeInterval = 0.1
+    static let dragHoldSeconds: TimeInterval = 0.3
+}
+
 @MainActor
 final class FrameWalker {
-    private static let settledSeconds: TimeInterval = 1.0
-    private static let rotationSeconds: TimeInterval = 1.5
-    private static let elementTimeoutSeconds: TimeInterval = 15
     private static let fretboardColumns = 13.0
+    private static let dragStart = CGVector(dx: 0.55, dy: 0.86)
     private static let semitonesByName: [String: Int] = [
         "C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5,
         "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11,
@@ -38,50 +58,73 @@ final class FrameWalker {
         self.outputDirectory = outputDirectory
     }
 
-    func capture(
-        _ frame: String,
-        after delay: TimeInterval = FrameWalker.settledSeconds,
-        motionAllowance: Int = 0,
-        expect: String
-    ) throws {
+    func capture(_ frame: String, after settleSeconds: TimeInterval = FrameWalkTiming.settledSeconds, expect: String) throws {
         if XCUIDevice.shared.orientation != .landscapeLeft {
             XCUIDevice.shared.orientation = .landscapeLeft
-            Thread.sleep(forTimeInterval: Self.rotationSeconds)
+            Thread.sleep(forTimeInterval: FrameWalkTiming.rotationSeconds)
         }
-        Thread.sleep(forTimeInterval: delay)
         let file = "\(scenario.name)--\(frame).png"
-        try XCUIScreen.main.screenshot().pngRepresentation.write(to: outputDirectory.appendingPathComponent(file))
-        records.append(FrameRecord(file: file, scenario: scenario.name, frame: frame, expect: expect, motionAllowance: motionAllowance))
+        try stillPicture(after: settleSeconds).write(to: outputDirectory.appendingPathComponent(file))
+        records.append(FrameRecord(file: file, scenario: scenario.name, frame: frame, expect: expect))
     }
 
-    func captureWhileCorrect(_ frame: String, after settleSeconds: TimeInterval = 0, motionAllowance: Int = 0, expect: String) throws {
-        let success = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH 'Correct!'"))
-            .firstMatch
-        guard success.waitForExistence(timeout: Self.elementTimeoutSeconds) else {
+    func captureWhileCorrect(_ frame: String, expect: String) throws {
+        guard successStatus.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("'Correct!' after the answer in scenario \(scenario.name)")
         }
-        try capture(frame, after: settleSeconds, motionAllowance: motionAllowance, expect: expect)
-        guard success.exists else {
+        try capture(frame, after: 0, expect: expect)
+        guard successStatus.exists else {
             throw FrameWalkError.stateEndedBeforeCapture("\(scenario.name)--\(frame)")
         }
     }
 
-    func tapButton(_ label: String) throws {
-        let button = app.buttons
-            .matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ","))
-            .firstMatch
-        guard button.waitForExistence(timeout: Self.elementTimeoutSeconds) else {
+    func tapButton(_ label: String, effect: ExpectedEffect) throws {
+        let tapped = button(label)
+        guard tapped.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("button '\(label)' in scenario \(scenario.name)")
         }
-        button.tap()
+        try perform("Tapping '\(label)'", { tapped.tap() }, until: try arrival(of: effect, afterTapping: tapped))
+    }
+
+    func scrollToEnd() throws {
+        var pictureBeforeSwipe = try stillPicture(after: 0)
+        for _ in 0..<FrameWalkTiming.longestPageInSwipes {
+            app.swipeUp()
+            let pictureAfterSwipe = try stillPicture(after: FrameWalkTiming.systemChromeFadedSeconds)
+            if pictureAfterSwipe == pictureBeforeSwipe { return }
+            pictureBeforeSwipe = pictureAfterSwipe
+        }
+        throw FrameWalkError.actionHadNoEffect("Scrolling to the end of the page in scenario \(scenario.name)")
+    }
+
+    func scrollDown(points: CGFloat) throws {
+        var remaining = points
+        while remaining > 0 {
+            let step = min(remaining, FrameWalkTiming.longestDragPoints)
+            let pictureBeforeDrag = try stillPicture(after: 0)
+            try perform("Dragging the page up by \(Int(step)) points", { drag(upBy: step) }) {
+                self.picture() != pictureBeforeDrag
+            }
+            remaining -= step
+        }
+    }
+
+    private func drag(upBy points: CGFloat) {
+        let start = app.coordinate(withNormalizedOffset: Self.dragStart)
+        let end = start.withOffset(CGVector(dx: 0, dy: -(points + FrameWalkTiming.dragSlopPoints)))
+        start.press(
+            forDuration: FrameWalkTiming.dragPressSeconds,
+            thenDragTo: end,
+            withVelocity: .slow,
+            thenHoldForDuration: FrameWalkTiming.dragHoldSeconds
+        )
     }
 
     func readPrompt() throws -> DrillPromptReading {
         let prompt = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS 'on string'"))
             .firstMatch
-        guard prompt.waitForExistence(timeout: Self.elementTimeoutSeconds) else {
+        guard prompt.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("find-the-note prompt in scenario \(scenario.name)")
         }
         let words = prompt.label.replacingOccurrences(of: ",", with: "").split(separator: " ")
@@ -96,24 +139,98 @@ final class FrameWalker {
 
     func tapCorrectFret() throws {
         let prompt = try readPrompt()
-        try tapFret(scenario.instrument.fret(forSemitone: prompt.semitone, onString: prompt.string), onString: prompt.string)
+        let fret = scenario.instrument.fret(forSemitone: prompt.semitone, onString: prompt.string)
+        let success = successStatus
+        try perform("Tapping the correct fret", { try tapFret(fret, onString: prompt.string) }) {
+            success.waitForExistence(timeout: FrameWalkTiming.effectTimeoutSeconds)
+        }
     }
 
     func tapWrongFret() throws {
         let prompt = try readPrompt()
         let correct = scenario.instrument.fret(forSemitone: prompt.semitone, onString: prompt.string)
-        try tapFret((correct + 2) % 12, onString: prompt.string)
+        try perform(
+            "Tapping a wrong fret",
+            { try tapFret((correct + 2) % 12, onString: prompt.string) },
+            until: try pictureChange()
+        )
     }
 
     func skipUntilPromptIsNot(semitone: Int) throws {
         while try readPrompt().semitone == semitone {
-            try tapButton("Skip")
+            try tapButton("Skip", effect: .changesThePicture)
         }
+    }
+
+    private var successStatus: XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Correct!'"))
+            .firstMatch
+    }
+
+    private func button(_ label: String) -> XCUIElement {
+        app.buttons
+            .matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ","))
+            .firstMatch
+    }
+
+    private func perform(_ description: String, _ action: () throws -> Void, until effectArrived: () -> Bool) throws {
+        for _ in 0..<FrameWalkTiming.actionAttempts {
+            try action()
+            if effectArrived() { return }
+        }
+        throw FrameWalkError.actionHadNoEffect("\(description) in scenario \(scenario.name)")
+    }
+
+    private func arrival(of effect: ExpectedEffect, afterTapping tapped: XCUIElement) throws -> () -> Bool {
+        switch effect {
+        case .shows(let label):
+            let shown = button(label)
+            return { shown.waitForExistence(timeout: FrameWalkTiming.effectTimeoutSeconds) }
+        case .hides(let label):
+            let hidden = button(label)
+            return { hidden.waitForNonExistence(timeout: FrameWalkTiming.effectTimeoutSeconds) }
+        case .selectsTheButton:
+            return { self.wait(for: FrameWalkTiming.effectTimeoutSeconds) { tapped.isSelected } }
+        case .changesThePicture:
+            return try pictureChange()
+        }
+    }
+
+    private func pictureChange() throws -> () -> Bool {
+        let pictureBefore = try stillPicture(after: 0)
+        return { self.wait(for: FrameWalkTiming.effectTimeoutSeconds) { self.picture() != pictureBefore } }
+    }
+
+    private func wait(for timeout: TimeInterval, until condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            Thread.sleep(forTimeInterval: FrameWalkTiming.stillnessPollSeconds)
+        }
+        return condition()
+    }
+
+    private func picture() -> Data {
+        XCUIScreen.main.screenshot().pngRepresentation
+    }
+
+    private func stillPicture(after settleSeconds: TimeInterval) throws -> Data {
+        Thread.sleep(forTimeInterval: settleSeconds)
+        let deadline = Date().addingTimeInterval(FrameWalkTiming.stillnessTimeoutSeconds)
+        var earlier = picture()
+        while Date() < deadline {
+            Thread.sleep(forTimeInterval: FrameWalkTiming.stillnessPollSeconds)
+            let later = picture()
+            if later == earlier { return later }
+            earlier = later
+        }
+        throw FrameWalkError.pictureKeptMoving(scenario.name)
     }
 
     private func tapFret(_ fret: Int, onString string: Int) throws {
         let fretboard = app.descendants(matching: .any)["fretboard"]
-        guard fretboard.waitForExistence(timeout: Self.elementTimeoutSeconds) else {
+        guard fretboard.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("fretboard in scenario \(scenario.name)")
         }
         let offset = CGVector(
@@ -128,6 +245,8 @@ enum FrameWalkError: Error, CustomStringConvertible {
     case missingElement(String)
     case unreadablePrompt(String)
     case stateEndedBeforeCapture(String)
+    case actionHadNoEffect(String)
+    case pictureKeptMoving(String)
     case unreadableShard(String)
     case unknownScenarios([String])
 
@@ -136,6 +255,8 @@ enum FrameWalkError: Error, CustomStringConvertible {
         case .missingElement(let what): "Could not find \(what)"
         case .unreadablePrompt(let label): "Could not read a note and string from prompt '\(label)'"
         case .stateEndedBeforeCapture(let frame): "The success state had already ended when \(frame) was captured"
+        case .actionHadNoEffect(let action): "\(action) had no effect, even when repeated"
+        case .pictureKeptMoving(let scenario): "The screen never came to rest in scenario \(scenario)"
         case .unreadableShard(let description): "Shard '\(description)' is not 'index/count' with index below count"
         case .unknownScenarios(let names): "The catalogue has no scenarios named \(names.joined(separator: ", "))"
         }

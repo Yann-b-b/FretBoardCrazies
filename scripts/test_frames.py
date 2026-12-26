@@ -49,9 +49,18 @@ def test_classify_separates_changed_from_unchanged_at_the_limit():
     assert frames.classify(frames.CHANGED_CHANNEL_LIMIT + 1) == "changed"
 
 
-def test_classify_tolerates_motion_up_to_the_frame_allowance():
-    assert frames.classify(frames.CHANGED_CHANNEL_LIMIT + 500, motion_allowance=500) == "unchanged"
-    assert frames.classify(frames.CHANGED_CHANNEL_LIMIT + 501, motion_allowance=500) == "changed"
+def test_xcode_environment_points_every_child_at_xcode_even_without_developer_dir():
+    environment = frames.xcode_environment({"PATH": "/usr/bin", "HOME": "/Users/someone"})
+
+    assert environment["DEVELOPER_DIR"] == frames.DEVELOPER_DIR
+    assert environment["PATH"].split(":") == [frames.XCODE_TOOLS_DIR, "/usr/bin"]
+    assert environment["HOME"] == "/Users/someone"
+
+
+def test_xcode_environment_adds_the_variables_of_one_command():
+    environment = frames.xcode_environment({"PATH": "/usr/bin"}, {"TEST_RUNNER_FRAME_WALK_SHARD": "0/2"})
+
+    assert environment["TEST_RUNNER_FRAME_WALK_SHARD"] == "0/2"
 
 
 def test_selected_for_approval_skips_unchanged_frames():
@@ -114,3 +123,68 @@ def test_capture_jobs_name_simulators_after_the_given_prefix():
     jobs = frames.capture_jobs(simulators_per_appearance=1, simulator_name_prefix="Route A")
 
     assert [job["simulator"] for job in jobs] == ["Route A 1", "Route A 2"]
+
+
+FRAME_HEIGHT = 460
+PAPER = (196, 231, 255)
+INDICATOR = (82, 97, 107)
+
+
+def bitmap_of(rows):
+    width = len(rows[0])
+    header = bytearray(54)
+    header[0:2] = b"BM"
+    header[10:14] = (54).to_bytes(4, "little")
+    header[18:22] = width.to_bytes(4, "little", signed=True)
+    header[22:26] = len(rows).to_bytes(4, "little", signed=True)
+    header[28:30] = (24).to_bytes(2, "little")
+    padding = bytes(-width * 3 % 4)
+    stored_bottom_up = b"".join(b"".join(bytes(pixel) for pixel in row) + padding for row in reversed(rows))
+    return bytes(header) + stored_bottom_up
+
+
+def frame_with_bar(columns, rows=range(445, 451), colour=INDICATOR):
+    picture = [[PAPER] * frames.FRAME_WIDTH for _ in range(FRAME_HEIGHT)]
+    for row in rows:
+        for column in columns:
+            picture[row][column] = colour
+    return bitmap_of(picture)
+
+
+def test_brightness_reader_reads_a_pixel_by_column_and_row_from_the_top():
+    brightness = frames.brightness_reader(frame_with_bar(range(371, 630)))
+
+    assert brightness(500, 447) == sum(INDICATOR) / 3
+    assert brightness(500, 440) == sum(PAPER) / 3
+
+
+def test_shows_home_indicator_finds_the_dark_bar_on_light_paper():
+    assert frames.shows_home_indicator(frame_with_bar(range(371, 630)))
+
+
+def test_shows_home_indicator_finds_a_light_bar_on_dark_paper():
+    dark_paper = [[(20, 24, 30)] * frames.FRAME_WIDTH for _ in range(FRAME_HEIGHT)]
+    for row in range(445, 451):
+        for column in range(371, 630):
+            dark_paper[row][column] = (200, 200, 200)
+
+    assert frames.shows_home_indicator(bitmap_of(dark_paper))
+
+
+def test_shows_home_indicator_is_false_for_plain_paper():
+    assert not frames.shows_home_indicator(frame_with_bar(range(0)))
+
+
+def test_shows_home_indicator_ignores_a_rule_that_runs_past_the_indicator():
+    assert not frames.shows_home_indicator(frame_with_bar(range(100, 900)))
+
+
+def test_shows_home_indicator_ignores_a_panel_that_covers_the_rows_around_it():
+    assert not frames.shows_home_indicator(frame_with_bar(range(371, 630), rows=range(430, 460)))
+
+
+def test_jobs_that_captured_picks_the_shards_holding_the_named_frames():
+    shard_files = [("light", ["a.png", "b.png"]), ("light", ["c.png"]), ("dark", ["a.png"]), ("dark", ["c.png"])]
+
+    assert frames.jobs_that_captured({"light": ["c.png"], "dark": []}, shard_files) == [1]
+    assert frames.jobs_that_captured({"light": [], "dark": []}, shard_files) == []

@@ -12,6 +12,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEVELOPER_DIR = "/Applications/Xcode.app/Contents/Developer"
+XCODE_TOOLS_DIR = f"{DEVELOPER_DIR}/usr/bin"
 APPROVED_DIR = REPO_ROOT / "frames" / "approved"
 WORK_DIR = REPO_ROOT / "build" / "frames"
 RAW_DIR = WORK_DIR / "raw"
@@ -37,6 +38,17 @@ PNG_METADATA_CHUNKS = (b"eXIf", b"iTXt")
 CHANNEL_DIFFERENCE_FLOOR = 40
 CHANGED_CHANNEL_LIMIT = 60
 BMP_PIXEL_OFFSET_FIELD = slice(10, 14)
+BMP_WIDTH_FIELD = slice(18, 22)
+BMP_HEIGHT_FIELD = slice(22, 26)
+BMP_BITS_PER_PIXEL_FIELD = slice(28, 30)
+BMP_ROW_ALIGNMENT_BYTES = 4
+HOME_INDICATOR_ROWS = range(446, 450)
+HOME_INDICATOR_COLUMNS = range(385, 616, 5)
+ROW_ABOVE_HOME_INDICATOR = 440
+ROW_BELOW_HOME_INDICATOR = 455
+COLUMNS_BESIDE_HOME_INDICATOR = (350, 355, 645, 650)
+HOME_INDICATOR_CONTRAST = 25
+HOME_INDICATOR_COLUMN_SHARE = 0.9
 
 
 def without_metadata_chunks(png_bytes):
@@ -57,10 +69,49 @@ def changed_channels(first_pixels, second_pixels):
     return sum(1 for first, second in zip(first_pixels, second_pixels) if abs(first - second) > CHANNEL_DIFFERENCE_FLOOR)
 
 
-def classify(changed_channel_count, motion_allowance=0):
+def brightness_reader(bitmap):
+    width = int.from_bytes(bitmap[BMP_WIDTH_FIELD], "little", signed=True)
+    signed_height = int.from_bytes(bitmap[BMP_HEIGHT_FIELD], "little", signed=True)
+    bytes_per_pixel = int.from_bytes(bitmap[BMP_BITS_PER_PIXEL_FIELD], "little") // 8
+    row_length = -(-width * bytes_per_pixel // BMP_ROW_ALIGNMENT_BYTES) * BMP_ROW_ALIGNMENT_BYTES
+    first_pixel = int.from_bytes(bitmap[BMP_PIXEL_OFFSET_FIELD], "little")
+    rows_run_bottom_up = signed_height > 0
+
+    def brightness(column, row_from_top):
+        stored_row = abs(signed_height) - 1 - row_from_top if rows_run_bottom_up else row_from_top
+        start = first_pixel + stored_row * row_length + column * bytes_per_pixel
+        return sum(bitmap[start : start + 3]) / 3
+
+    return brightness
+
+
+def shows_home_indicator(bitmap):
+    brightness = brightness_reader(bitmap)
+
+    def stands_out_from_rows_around(column):
+        bar = sum(brightness(column, row) for row in HOME_INDICATOR_ROWS) / len(HOME_INDICATOR_ROWS)
+        above = bar - brightness(column, ROW_ABOVE_HOME_INDICATOR)
+        below = bar - brightness(column, ROW_BELOW_HOME_INDICATOR)
+        return min(abs(above), abs(below)) > HOME_INDICATOR_CONTRAST and (above > 0) == (below > 0)
+
+    columns_with_a_bar = sum(1 for column in HOME_INDICATOR_COLUMNS if stands_out_from_rows_around(column))
+    bar_spans_the_indicator = columns_with_a_bar >= HOME_INDICATOR_COLUMN_SHARE * len(HOME_INDICATOR_COLUMNS)
+    bar_ends_where_the_indicator_ends = not any(stands_out_from_rows_around(column) for column in COLUMNS_BESIDE_HOME_INDICATOR)
+    return bar_spans_the_indicator and bar_ends_where_the_indicator_ends
+
+
+def jobs_that_captured(frame_names_by_appearance, shard_files_by_job):
+    return [
+        job_index
+        for job_index, (appearance, files) in enumerate(shard_files_by_job)
+        if set(files) & set(frame_names_by_appearance.get(appearance, ()))
+    ]
+
+
+def classify(changed_channel_count):
     if changed_channel_count is None:
         return "new"
-    return "changed" if changed_channel_count > CHANGED_CHANNEL_LIMIT + motion_allowance else "unchanged"
+    return "changed" if changed_channel_count > CHANGED_CHANNEL_LIMIT else "unchanged"
 
 
 def selected_for_approval(entry, requested_names):
@@ -75,19 +126,34 @@ def _sips(*arguments):
         raise SystemExit(f"sips {' '.join(arguments)} failed: {result.stderr}")
 
 
-def _pixels(image_path, scratch_dir):
+def _bitmap(image_path, scratch_dir):
     bitmap_path = Path(scratch_dir) / f"{image_path.parent.name}-{image_path.stem}.bmp"
     _sips("-s", "format", "bmp", str(image_path), "--out", str(bitmap_path))
-    bitmap = bitmap_path.read_bytes()
+    return bitmap_path.read_bytes()
+
+
+def _pixels(image_path, scratch_dir):
+    bitmap = _bitmap(image_path, scratch_dir)
     return bitmap[int.from_bytes(bitmap[BMP_PIXEL_OFFSET_FIELD], "little") :]
 
 
-def _run(command, environment):
-    return subprocess.run(command, cwd=REPO_ROOT, env=environment, capture_output=True, text=True)
+def xcode_environment(inherited, extra=None):
+    return {
+        **inherited,
+        "DEVELOPER_DIR": DEVELOPER_DIR,
+        "PATH": os.pathsep.join([XCODE_TOOLS_DIR, inherited.get("PATH", "")]),
+        **(extra or {}),
+    }
+
+
+def _run(command, extra_environment=None):
+    return subprocess.run(
+        command, cwd=REPO_ROOT, env=xcode_environment(os.environ, extra_environment), capture_output=True, text=True
+    )
 
 
 def _simctl(*arguments):
-    result = _run(["xcrun", "simctl", *arguments], {**os.environ, "DEVELOPER_DIR": DEVELOPER_DIR})
+    result = _run(["xcrun", "simctl", *arguments])
     if result.returncode != 0:
         raise SystemExit(f"simctl {' '.join(arguments)} failed: {result.stderr}")
     return result.stdout
@@ -116,11 +182,13 @@ def simulator_identifier(name, devices_by_runtime):
     return matches[0] if matches else None
 
 
-def _prepared_simulator(job):
+def _prepared_simulator(job, restart):
     devices = json.loads(_simctl("list", "devices", "--json"))["devices"]
     identifier = simulator_identifier(job["simulator"], devices)
     if identifier is None:
         identifier = _simctl("create", job["simulator"], SIMULATOR_DEVICE_TYPE).strip()
+    elif restart:
+        _run(["xcrun", "simctl", "shutdown", identifier])
     _simctl("bootstatus", identifier, "-b")
     _simctl("ui", identifier, "appearance", job["appearance"])
     return identifier
@@ -138,7 +206,7 @@ def _build_for_testing():
     ]
     for stale in PRODUCTS_DIR.glob("*.xctestrun"):
         stale.unlink()
-    result = _run(command, {**os.environ, "DEVELOPER_DIR": DEVELOPER_DIR})
+    result = _run(command)
     test_runs = list(PRODUCTS_DIR.glob("*.xctestrun"))
     if result.returncode != 0 or len(test_runs) != 1:
         errors = [line for line in result.stdout.splitlines() if "error:" in line]
@@ -146,9 +214,10 @@ def _build_for_testing():
     return test_runs[0]
 
 
-def _walk(job, test_run, only_scenarios):
-    identifier = _prepared_simulator(job)
+def _walk(job, test_run, only_scenarios, restart_simulator):
+    identifier = _prepared_simulator(job, restart_simulator)
     result_bundle = RESULTS_DIR / f'{job["appearance"]}-{job["shard"]}.xcresult'
+    shutil.rmtree(result_bundle, ignore_errors=True)
     command = [
         "xcodebuild", "test-without-building",
         "-xctestrun", str(test_run),
@@ -158,8 +227,6 @@ def _walk(job, test_run, only_scenarios):
         "-parallel-testing-enabled", "NO",
     ]
     environment = {
-        **os.environ,
-        "DEVELOPER_DIR": DEVELOPER_DIR,
         "TEST_RUNNER_FRAME_WALK_DIR": str(RAW_DIR),
         "TEST_RUNNER_FRAME_WALK_APPEARANCE": job["appearance"],
         "TEST_RUNNER_FRAME_WALK_SHARD": f'{job["shard"]}/{job["shard_count"]}',
@@ -173,16 +240,49 @@ def _walk(job, test_run, only_scenarios):
     return f'{job["simulator"]} ({job["appearance"]}) failed, xcodebuild exit {result.returncode}:\n' + "\n".join(problems or tail)
 
 
+def _walk_all(jobs, test_run, only_scenarios, restart_simulators):
+    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        walks = pool.map(lambda job: _walk(job, test_run, only_scenarios, restart_simulators), jobs)
+        failures = [failure for failure in walks if failure]
+    if failures:
+        raise SystemExit("Frame walk failed:\n" + "\n\n".join(failures))
+
+
+def _frames_showing_home_indicator():
+    with tempfile.TemporaryDirectory() as scratch_dir, ThreadPoolExecutor(max_workers=IMAGE_WORKERS) as pool:
+        frames = sorted(LATEST_DIR.glob("*/*.jpg"))
+        verdicts = pool.map(lambda frame: shows_home_indicator(_bitmap(frame, scratch_dir)), frames)
+        offenders = [frame for frame, shows_it in zip(frames, verdicts) if shows_it]
+    return {
+        appearance: [frame.with_suffix(".png").name for frame in offenders if frame.parent.name == appearance]
+        for appearance in APPEARANCES
+    }
+
+
+def _shard_files(job):
+    part = RAW_DIR / job["appearance"] / f'catalogue-{job["shard"]}.json'
+    return job["appearance"], [record["file"] for record in json.loads(part.read_text())]
+
+
 def capture(simulators_per_appearance, simulator_name_prefix, only_scenarios):
     for stale_dir in (RAW_DIR, RESULTS_DIR):
         shutil.rmtree(stale_dir, ignore_errors=True)
     RAW_DIR.mkdir(parents=True)
     test_run = _build_for_testing()
     jobs = capture_jobs(simulators_per_appearance, simulator_name_prefix)
-    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
-        failures = [failure for failure in pool.map(lambda job: _walk(job, test_run, only_scenarios), jobs) if failure]
-    if failures:
-        raise SystemExit("Frame walk failed:\n" + "\n\n".join(failures))
+    _walk_all(jobs, test_run, only_scenarios, restart_simulators=False)
+    normalise(RAW_DIR)
+    spoiled = jobs_that_captured(_frames_showing_home_indicator(), [_shard_files(job) for job in jobs])
+    if not spoiled:
+        return
+    _walk_all([jobs[index] for index in spoiled], test_run, only_scenarios, restart_simulators=True)
+    normalise(RAW_DIR)
+    still_spoiled = _frames_showing_home_indicator()
+    if any(still_spoiled.values()):
+        raise SystemExit(
+            "The simulator drew the home indicator over these frames, again after a restart, "
+            f"although the app asks for it to be hidden: {still_spoiled}"
+        )
 
 
 def merged_catalogue(parts):
@@ -225,7 +325,7 @@ def _compared(appearance, record, scratch_dir):
         "scenario": record["scenario"],
         "frame": record["frame"],
         "expect": record["expect"],
-        "status": classify(difference, record.get("motionAllowance", 0)),
+        "status": classify(difference),
         "changedChannels": difference,
         "latest": str(latest),
         "approved": str(approved) if approved.exists() else None,
@@ -325,9 +425,10 @@ def main(arguments):
 
     only_scenarios = [name for name in options.only.split(",") if name]
     started = time.monotonic()
-    if not options.raw_dir:
+    if options.raw_dir:
+        normalise(options.raw_dir)
+    else:
         capture(options.simulators_per_appearance, options.simulator_prefix, only_scenarios)
-    normalise(options.raw_dir or RAW_DIR)
     entries = compare(whole_catalogue_was_captured=not only_scenarios)
     REPORT_JSON.write_text(json.dumps(entries, indent=2))
     write_review_page(entries)

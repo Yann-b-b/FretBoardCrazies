@@ -43,6 +43,7 @@ struct MasteryView: View {
             .padding(.horizontal, Spacing.medium)
             .padding(.vertical, Spacing.small)
         }
+        .scrollRestingOnLaunchGrid()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { PaperBackdrop(assetName: "bg-progress") }
         .onAppear(perform: reload)

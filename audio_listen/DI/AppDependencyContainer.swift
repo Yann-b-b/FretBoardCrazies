@@ -85,14 +85,13 @@ final class AppDependencyContainer {
             achievementStore: achievementStore,
             inputMode: touchMode ? .tapping : .instrument,
             clock: overrides.clock,
-            scheduler: TimerDrillScheduler(),
+            scheduler: overrides.scheduler,
             allowedStrings: { strings.allowedStrings },
             allowedNoteNames: { names.allowedNoteNames },
             fretRange: { fretRangeStore.load().frets },
             countdownEnabled: UserDefaults.standard.bool(forKey: GameSettingsKeys.countdownEnabled),
             randomUnit: overrides.randomUnit,
             startingCombo: overrides.startingCombo,
-            successHoldSeconds: overrides.successHoldSeconds,
             instrument: instrument
         )
     }

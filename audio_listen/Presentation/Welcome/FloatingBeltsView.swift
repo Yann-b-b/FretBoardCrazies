@@ -57,10 +57,6 @@ struct FloatingBeltsView: View {
     }
 }
 
-extension EnvironmentValues {
-    @Entry var ambientMotionEnabled = true
-}
-
 #Preview {
     ZStack {
         Color.black.ignoresSafeArea()

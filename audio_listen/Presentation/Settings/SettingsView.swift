@@ -48,6 +48,7 @@ struct SettingsView: View {
             .padding(.vertical, Spacing.small)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollRestingOnLaunchGrid()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { PaperBackdrop(assetName: "bg-settings") }
         .navigationTitle("Settings")

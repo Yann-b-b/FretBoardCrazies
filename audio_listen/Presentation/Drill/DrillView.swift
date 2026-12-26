@@ -18,6 +18,7 @@ struct DrillView: View {
     @EnvironmentObject private var notation: NotationSettings
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @Environment(\.ambientMotionEnabled) private var ambientMotionEnabled
+    @Environment(\.soundEffectsEnabled) private var soundEffectsEnabled
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private static let allNotesTag = -1
@@ -85,9 +86,7 @@ struct DrillView: View {
     var body: some View {
         VStack(spacing: compact ? Spacing.small : Spacing.large) {
             header
-            if viewModel.isMicrophoneAccessDenied {
-                MicrophoneAccessNotice()
-            } else if let error = viewModel.errorMessage {
+            if let error = viewModel.errorMessage, !viewModel.isMicrophoneAccessDenied {
                 Text(error)
                     .font(Typeface.body)
                     .foregroundStyle(Palette.accent)
@@ -104,9 +103,13 @@ struct DrillView: View {
             allowedNoteNames = allowedNoteNamesStore.load()
         }
         .onChange(of: viewModel.comboCount) { oldValue, newValue in
-            if newValue > oldValue {
+            if newValue > oldValue, soundEffectsEnabled {
                 comboSound.play(combo: newValue)
             }
+        }
+        .onChange(of: viewModel.state) { _, newState in
+            if case .success = newState { return }
+            endHeldBeltCelebration()
         }
         .onChange(of: viewModel.beltRank.belt) { oldBelt, newBelt in
             guard newBelt.outranks(oldBelt) else { return }
@@ -128,6 +131,11 @@ struct DrillView: View {
     }
 
     private func celebrateBeltPromotion() {
+        guard ambientMotionEnabled else {
+            beltBurst = true
+            beltPulse = true
+            return
+        }
         withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) {
             beltBurst = true
             beltPulse = true
@@ -143,6 +151,12 @@ struct DrillView: View {
                 beltPulse = false
             }
         }
+    }
+
+    private func endHeldBeltCelebration() {
+        guard !ambientMotionEnabled else { return }
+        beltBurst = false
+        beltPulse = false
     }
 
     private var header: some View {
@@ -222,6 +236,7 @@ struct DrillView: View {
         .frame(height: flameHeight)
         .animation(.spring(response: 0.25, dampingFraction: 0.5), value: viewModel.comboCount)
         .onAppear {
+            guard ambientMotionEnabled else { return }
             wigglePhase = true
             withAnimation(.linear(duration: 2).repeatForever(autoreverses: false)) {
                 rainbowPhase = 360
@@ -239,6 +254,12 @@ struct DrillView: View {
         case .idle:
             setupRow
             fretboard(FretboardView(heatmap: [:], minHeight: fretboardMinHeight, instrument: instrument))
+                .overlay {
+                    if viewModel.isMicrophoneAccessDenied {
+                        MicrophoneAccessNotice()
+                            .padding(Spacing.large)
+                    }
+                }
             Button(action: viewModel.start) {
                 Label("Start", systemImage: "play.fill")
             }

@@ -34,7 +34,7 @@ final class FrameWalkUITests: XCTestCase {
             let walker = FrameWalker(app: app, scenario: scenario, outputDirectory: outputDirectory)
             do {
                 if !scenario.staysOnWelcome {
-                    try walker.tapButton(scenario.mode.rawValue)
+                    try walker.tapButton(scenario.mode.rawValue, effect: .hides(scenario.mode.rawValue))
                 }
                 try scenario.steps(walker)
             } catch {

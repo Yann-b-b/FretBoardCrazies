@@ -24,6 +24,7 @@ struct AchievementsView: View {
             .padding(.vertical, Spacing.small)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollRestingOnLaunchGrid()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { PaperBackdrop(assetName: "bg-progress") }
     }
