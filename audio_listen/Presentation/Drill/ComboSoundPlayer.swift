@@ -2,39 +2,48 @@ import AVFoundation
 import os
 
 final class ComboSoundPlayer {
-    private var players: [String: AVAudioPlayer] = [:]
-    private var lastTier: ComboTier = .none
-    private let logger = Logger(subsystem: "com.yannbaglinbunod.fretboardmastery", category: "ComboSoundPlayer")
-
-    private let hitFiles: [ComboTier: String] = [
+    private static let hitFiles: [ComboTier: String] = [
         .one: "combo-hit-1",
         .two: "combo-hit-2",
         .three: "combo-hit-3",
         .four: "combo-hit-4"
     ]
 
-    private let tierUpFiles: [ComboTier: String] = [
+    private static let tierUpFiles: [ComboTier: String] = [
         .two: "combo-tierup-2",
         .three: "combo-tierup-3",
         .four: "combo-tierup-4"
     ]
 
-    func play(combo: Int) {
-        let tier = ComboTier.tier(for: combo)
-        guard tier != .none else {
-            lastTier = tier
-            return
-        }
-        if tier.rawValue > lastTier.rawValue, let stinger = tierUpFiles[tier] {
-            play(named: stinger)
-        }
-        if let hit = hitFiles[tier] {
-            play(named: hit)
-        }
-        lastTier = tier
+    private let playSound: (String) -> Void
+    private let playbackQueue = DispatchQueue(label: "com.yannbaglinbunod.fretboardmastery.combo-sounds", qos: .userInitiated)
+    private var lastTier: ComboTier = .none
+
+    init(playSound: @escaping (String) -> Void = BundledSoundBank().play) {
+        self.playSound = playSound
     }
 
-    private func play(named name: String) {
+    func play(combo: Int) {
+        let sounds = soundNames(reaching: combo)
+        guard !sounds.isEmpty else { return }
+        playbackQueue.async { [playSound] in
+            sounds.forEach(playSound)
+        }
+    }
+
+    private func soundNames(reaching combo: Int) -> [String] {
+        let tier = ComboTier.tier(for: combo)
+        let tierUp = tier.rawValue > lastTier.rawValue ? Self.tierUpFiles[tier] : nil
+        lastTier = tier
+        return [tierUp, Self.hitFiles[tier]].compactMap { $0 }
+    }
+}
+
+final class BundledSoundBank {
+    private var players: [String: AVAudioPlayer] = [:]
+    private let logger = Logger(subsystem: "com.yannbaglinbunod.fretboardmastery", category: "ComboSoundPlayer")
+
+    func play(named name: String) {
         guard let player = player(named: name) else { return }
         player.currentTime = 0
         player.play()
