@@ -3,8 +3,9 @@ import XCTest
 
 final class WalkthroughUITests: XCTestCase {
     private static let nameVariable = "WALKTHROUGH_NAME"
-    private static let leadInSeconds: TimeInterval = 1.0
-    private static let answerSettledTimeoutSeconds: TimeInterval = 8
+    private static let leadInSeconds: TimeInterval = 2.5
+    private static let nextPromptTimeoutSeconds: TimeInterval = 10
+    private static let nextPromptPollSeconds: TimeInterval = 0.2
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -26,13 +27,13 @@ final class WalkthroughUITests: XCTestCase {
         let scenario = FrameScenario(name: walkthrough.name, mode: walkthrough.mode, instrument: walkthrough.instrument) { _ in }
         let walker = FrameWalker(app: app, scenario: scenario, outputDirectory: FileManager.default.temporaryDirectory)
         for step in walkthrough.steps {
-            try perform(step, in: app, with: walker)
+            try perform(step, of: walkthrough, in: app, with: walker)
         }
         app.terminate()
     }
 
     @MainActor
-    private func perform(_ step: WalkthroughStep, in app: XCUIApplication, with walker: FrameWalker) throws {
+    private func perform(_ step: WalkthroughStep, of walkthrough: Walkthrough, in app: XCUIApplication, with walker: FrameWalker) throws {
         switch step {
         case .pause(let seconds):
             Thread.sleep(forTimeInterval: seconds)
@@ -45,16 +46,25 @@ final class WalkthroughUITests: XCTestCase {
             }
             button.tap()
         case .answerCorrectly(let times):
-            let correct = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Correct!'")).firstMatch
             for _ in 0..<times {
-                try walker.tapCorrectFret()
-                guard correct.waitForNonExistence(timeout: Self.answerSettledTimeoutSeconds) else {
-                    throw FrameWalkError.actionHadNoEffect("Waiting for the next prompt after a correct answer")
-                }
+                try answerCorrectly(on: walkthrough.instrument, with: walker)
             }
         case .swipeUp:
             app.swipeUp()
         }
+    }
+
+    @MainActor
+    private func answerCorrectly(on instrument: FrameInstrument, with walker: FrameWalker) throws {
+        let asked = try walker.readPrompt()
+        try walker.tapFret(instrument.fret(forSemitone: asked.semitone, onString: asked.string), onString: asked.string)
+        let deadline = Date().addingTimeInterval(Self.nextPromptTimeoutSeconds)
+        while Date() < deadline {
+            let shown = try walker.readPrompt()
+            if shown.semitone != asked.semitone || shown.string != asked.string { return }
+            Thread.sleep(forTimeInterval: Self.nextPromptPollSeconds)
+        }
+        throw FrameWalkError.actionHadNoEffect("Waiting for the next prompt after a correct answer")
     }
 }
 #endif

@@ -1,4 +1,5 @@
 import argparse
+import concurrent.futures
 import os
 import re
 import shutil
@@ -25,6 +26,9 @@ RECORDER_STOP_TIMEOUT_SECONDS = 60
 SHORTEST_SECONDS = 20
 LONGEST_SECONDS = 60
 STILLS_PER_VIDEO = 6
+APP_BUNDLE_IDENTIFIER = "com.yannbaglinbunod.fretboardmastery"
+APP_LAUNCH_TIMEOUT_SECONDS = 180
+APP_LAUNCH_POLL_SECONDS = 0.2
 
 
 def declared_names(catalogue_source):
@@ -51,6 +55,21 @@ def duration_problem(name, duration_seconds):
     if SHORTEST_SECONDS <= duration_seconds <= LONGEST_SECONDS:
         return None
     return f"{name} lasts {duration_seconds:.0f} s; a walkthrough runs {SHORTEST_SECONDS} to {LONGEST_SECONDS} s"
+
+
+def app_is_running(launchctl_listing, bundle_identifier=APP_BUNDLE_IDENTIFIER):
+    return f"UIKitApplication:{bundle_identifier}[" in launchctl_listing
+
+
+def _wait_for_app_launch(simulator_identifier, performance):
+    deadline = time.monotonic() + APP_LAUNCH_TIMEOUT_SECONDS
+    while time.monotonic() < deadline and not performance.done():
+        listing = frames._run(["xcrun", "simctl", "spawn", simulator_identifier, "launchctl", "list"]).stdout
+        if app_is_running(listing):
+            return
+        time.sleep(APP_LAUNCH_POLL_SECONDS)
+    failure = performance.result() if performance.done() else None
+    raise SystemExit(failure or "The app did not launch for the walkthrough")
 
 
 def _started_recorder(simulator_identifier, video_path):
@@ -110,8 +129,12 @@ def _video_tool(*arguments):
 def record(name, test_run, simulator_identifier):
     sideways = OUTPUT_DIR / f"{name}-sideways.mp4"
     upright = OUTPUT_DIR / f"{name}.mp4"
-    recorder = _started_recorder(simulator_identifier, sideways)
-    failure = _perform(name, test_run, simulator_identifier)
+    frames._run(["xcrun", "simctl", "terminate", simulator_identifier, APP_BUNDLE_IDENTIFIER])
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+        performance = executor.submit(_perform, name, test_run, simulator_identifier)
+        _wait_for_app_launch(simulator_identifier, performance)
+        recorder = _started_recorder(simulator_identifier, sideways)
+        failure = performance.result()
     _finalised(recorder, sideways)
     if failure:
         raise SystemExit(failure)

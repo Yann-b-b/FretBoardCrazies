@@ -51,3 +51,11 @@ def test_duration_verdict_accepts_the_agreed_range_only():
     assert walkthroughs.duration_problem("a", 60) is None
     assert "19" in walkthroughs.duration_problem("a", 19)
     assert "61" in walkthroughs.duration_problem("a", 61)
+
+
+def test_app_is_running_only_when_the_app_itself_is_listed():
+    running = "71198\t0\tUIKitApplication:com.example.app[0482][rb-legacy]\n"
+    only_the_test_runner = "71200\t0\tUIKitApplication:com.example.app.uitests.xctrunner[0483][rb-legacy]\n"
+
+    assert walkthroughs.app_is_running(running, "com.example.app")
+    assert not walkthroughs.app_is_running(only_the_test_runner, "com.example.app")

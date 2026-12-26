@@ -724,3 +724,34 @@ Pro item that takes nothing away).
 **Prompted by:** Finding, while checking frames, that `dev` never limited the trend.
 **Touches:** `Presentation/Drill/{TrendView,MasteryView}.swift`,
 `Presentation/Subscription/ProPaywallView.swift`, `Domain/UseCases/TrendWindow.swift` (removed).
+
+## 2026-12-26 — Walkthrough recording starts when the app launches, and answers are confirmed by the next prompt
+**Choice:** `scripts/walkthroughs.py` starts the UI test first, waits until the simulator lists
+the app as running, and only then starts the recorder, so a video opens on the app and not on
+ten seconds of home screen. A walkthrough answer is confirmed by the prompt changing, not by
+seeing "Correct!". `FrameWalker.tapFret` lost its `private` so the walkthrough test can tap a
+fret without copying the fretboard geometry; nothing else in dev's walker changed. The video
+tool turns the recording a quarter turn anticlockwise and reports the length of the exported
+track, because the recorder's own file can claim a longer length than it holds pictures for.
+**Why:** With motion on, "Correct!" is on screen for one second and the test's queries take
+longer than that, so the walker's own `tapCorrectFret` missed it, tapped the old fret again and
+recorded a wrong answer. The next prompt is never the one just asked, so its change is a
+reliable sign.
+**Considered:** Holding the success state under walkthroughs (the video would no longer show
+the real pace). Trimming the home screen off afterwards (needs the launch time anyway).
+**Prompted by:** The first recording: upside down, ten seconds of home screen, and a wrong
+answer after the first correct one.
+**Touches:** `scripts/walkthroughs.py`, `scripts/video_tool.swift`,
+`audio_listenUITests/Frames/WalkthroughUITests.swift`, `FrameWalker.swift` (one access level).
+
+## 2026-12-26 — The drill header never squeezes the belt pill; a Path session is titled "Session"
+**Choice:** The belt and Today pill keeps its natural width and gives way last. The focused
+Path drill is titled "Session" with its count beside it. Riff's wardrobe shows four tiles a
+row. The goal announcement reads "Goal of 30 reached. Keep going!".
+**Why:** Review of the full frame run showed "TODAY" breaking into "TO-DAY" and "TO DA Y", the
+day's count shown as "…", outfit names cut ("Headpho…", "Rose bea…"), the announcement cut, and
+in the path-session video the combo badge cut to "3 co…" beside the longer title.
+**Considered:** Shrinking the text (the brief forbids shrunken labels). Dropping Today from the
+pill during a session (Today must look the same everywhere).
+**Prompted by:** Frame review and the first walkthrough stills.
+**Touches:** `DrillView`, `PathView`, `WardrobeView`, `FocusedDrill`, `FrameCatalogue`.

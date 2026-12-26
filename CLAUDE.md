@@ -56,6 +56,8 @@ a landscape iPhone simulator and compares each frame with its approved copy in `
 - While working on one, record only it: `python3 scripts/walkthroughs.py --only path-session`.
   `--simulator-name` picks the simulator (default `Walkthrough 1`, created when missing).
 - A walkthrough runs 20 to 60 seconds; the script says so when one does not and exits 1.
+- Recording starts when the app launches, so a video opens on the app. An answer is confirmed
+  by the prompt changing, because "Correct!" is gone before a moving app can be queried.
 - After recording, open the stills and check that each shows what the walkthrough is meant to
   show. A change to a flow a walkthrough covers updates its steps in the same piece of work.
 

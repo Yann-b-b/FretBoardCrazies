@@ -22,8 +22,8 @@ enum WalkthroughCatalogue {
     private static let glance: TimeInterval = 1.5
     private static let read: TimeInterval = 3
     private static let sessionGoal = 30
-    private static let answersBeforeTheGoal = 6
-    private static let answersPastTheGoal = 3
+    private static let answersBeforeTheGoal = 4
+    private static let answersPastTheGoal = 2
 
     private static func recorded(
         progress: FrameFixtureConfiguration.Progress = .empty,
@@ -64,18 +64,16 @@ enum WalkthroughCatalogue {
                 .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
                 .pause(read),
                 .tap("Start session", effect: .shows("Continue")),
-                .pause(read),
+                .pause(glance),
                 .tap("Continue", effect: .shows("End")),
                 .answerCorrectly(times: answersBeforeTheGoal),
-                .pause(glance),
                 .answerCorrectly(times: answersPastTheGoal),
                 .tap("End", effect: .shows("Continue")),
-                .pause(glance),
                 .tap("Back to the Path", effect: .shows("Restart")),
                 .pause(read),
                 .tap("Continue", effect: .shows("Back to the Path")),
                 .tap("Free practice", effect: .hides("Back to the Path")),
-                .pause(read)
+                .pause(glance)
             ]
         ),
         Walkthrough(name: "quest-gift-wardrobe", fixture: recorded(collection: .giftReady), steps: [
@@ -96,9 +94,9 @@ enum WalkthroughCatalogue {
             .tap("Wear Teal feathers", effect: .hides("Wear Teal feathers")),
             .pause(read),
             .swipeUp,
-            .pause(read),
+            .pause(glance),
             .swipeUp,
-            .pause(read)
+            .pause(glance)
         ]),
         Walkthrough(name: "trophy-look", fixture: recorded(collection: .trophyReady), steps: [
             .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
@@ -110,28 +108,28 @@ enum WalkthroughCatalogue {
             .tap("Collection", effect: .selectsTheButton),
             .pause(read),
             .swipeUp,
-            .pause(read),
+            .pause(glance),
             .tap("Looks", effect: .selectsTheButton),
             .pause(read),
             .tapWithoutWaiting("Jade markers"),
             .pause(read),
             .tap("Drill", effect: .selectsTheButton),
             .tap("Start", effect: .shows("End")),
-            .answerCorrectly(times: 3),
+            .answerCorrectly(times: 2),
             .tap("End", effect: .shows("Start")),
             .pause(glance)
         ]),
         Walkthrough(name: "coach-paywall", fixture: recorded(progress: .midway, collection: .partEarned), steps: [
             .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
             .tap("Progress", effect: .selectsTheButton),
-            .pause(read),
+            .pause(glance),
             .swipeUp,
             .pause(read),
             .swipeUp,
-            .pause(read),
+            .pause(glance),
             .tap("Weak spots drill", effect: .shows("Restore purchases")),
             .pause(read),
-            .pause(read),
+            .pause(glance),
             .tap("Monthly", effect: .hides("Restore purchases")),
             .pause(read),
             .tap("Drill weak spots", effect: .shows("Back to Progress")),

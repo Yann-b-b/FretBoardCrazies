@@ -17,7 +17,8 @@ enum VideoToolError: Error, CustomStringConvertible {
     }
 }
 
-let landscapeQuarterTurn = CGFloat.pi / 2
+let landscapeQuarterTurn = -CGFloat.pi / 2
+let stillTolerance = CMTime(seconds: 0.5, preferredTimescale: 600)
 
 func upright(from source: URL, to target: URL) async throws -> Double {
     let asset = AVURLAsset(url: source)
@@ -34,7 +35,7 @@ func upright(from source: URL, to target: URL) async throws -> Double {
     let instruction = AVMutableVideoCompositionInstruction()
     instruction.timeRange = CMTimeRange(start: .zero, duration: duration)
     let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: turned)
-    layer.setTransform(CGAffineTransform(translationX: size.height, y: 0).rotated(by: landscapeQuarterTurn), at: .zero)
+    layer.setTransform(CGAffineTransform(translationX: 0, y: size.width).rotated(by: landscapeQuarterTurn), at: .zero)
     instruction.layerInstructions = [layer]
     let videoComposition = AVMutableVideoComposition()
     videoComposition.renderSize = CGSize(width: size.height, height: size.width)
@@ -45,14 +46,17 @@ func upright(from source: URL, to target: URL) async throws -> Double {
     }
     export.videoComposition = videoComposition
     try await export.export(to: target, as: .mp4)
-    return duration.seconds
+    guard let exportedTrack = try await AVURLAsset(url: target).loadTracks(withMediaType: .video).first else {
+        throw VideoToolError.noVideoTrack(target.path)
+    }
+    return try await exportedTrack.load(.timeRange).duration.seconds
 }
 
 func stills(from source: URL, into directory: URL, at seconds: [Double]) async throws {
     let generator = AVAssetImageGenerator(asset: AVURLAsset(url: source))
     generator.appliesPreferredTrackTransform = true
-    generator.requestedTimeToleranceBefore = .zero
-    generator.requestedTimeToleranceAfter = .zero
+    generator.requestedTimeToleranceBefore = stillTolerance
+    generator.requestedTimeToleranceAfter = stillTolerance
     for second in seconds {
         let image = try await generator.image(at: CMTime(seconds: second, preferredTimescale: 600)).image
         let bitmap = NSBitmapImageRep(cgImage: image)

@@ -256,7 +256,7 @@ enum FrameCatalogue {
         FrameScenario(name: "path-first-session", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.capture("map", expect: "0 of the stages done, Riff at stage 1 which carries the 'current' signpost, later stages locked, nothing clipped, no Pro lock anywhere")
             try walker.tapButton("Start session", effect: .shows("Start"))
-            try walker.capture("setup", expect: "Drill selected in the rail, title 'Path session' with a '0 / 30' session tag in the header, a sentence saying which stage and how many notes are new, 'Free practice' and 'Back to the Path' in full, dots only on the session's notes, Start button")
+            try walker.capture("setup", expect: "Drill selected in the rail, title 'Session' with a '0 / 30' session tag in the header, a sentence saying which stage and how many notes are new, 'Free practice' and 'Back to the Path' in full, dots only on the session's notes, Start button")
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("prompt", expect: "A prompt for one of the session's notes on the lowest string")
             try walker.tapCorrectFret()

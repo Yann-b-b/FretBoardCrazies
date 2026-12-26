@@ -247,7 +247,7 @@ struct PathView: View {
         let stageName = planned.stage.map { "stage \($0.number)" } ?? "review"
         onStartSession(FocusedDrill(
             origin: .path,
-            title: "Path session",
+            title: "Session",
             detail: planned.newItems.isEmpty
                 ? "\(CompanionLook.name)'s \(stageName) session: \(planned.items.count) notes you have met. Only these are asked."
                 : "\(CompanionLook.name)'s \(stageName) session: \(planned.items.count) notes, \(planned.newItems.count) of them new. Only these are asked.",

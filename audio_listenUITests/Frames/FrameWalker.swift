@@ -228,7 +228,7 @@ final class FrameWalker {
         throw FrameWalkError.pictureKeptMoving(scenario.name)
     }
 
-    private func tapFret(_ fret: Int, onString string: Int) throws {
+    func tapFret(_ fret: Int, onString string: Int) throws {
         let fretboard = app.descendants(matching: .any)["fretboard"]
         guard fretboard.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("fretboard in scenario \(scenario.name)")
