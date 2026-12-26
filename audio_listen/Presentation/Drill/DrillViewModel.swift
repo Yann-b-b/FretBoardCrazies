@@ -103,7 +103,7 @@ final class DrillViewModel: ObservableObject {
         lastWrongPosition = nil
         errorMessage = nil
         isMicrophoneAccessDenied = false
-        guard let prompt = nextPrompt() else {
+        guard let prompt = nextPrompt(excluding: promptOnScreen?.itemKey) else {
             errorMessage = "Select at least one string and note to practice."
             return
         }
@@ -136,6 +136,7 @@ final class DrillViewModel: ObservableObject {
         stateMachine.transition(to: .idle)
         detectedNote = nil
         upcomingPrompt = nil
+        comboCount = 0
     }
 
     func skip() {
@@ -198,11 +199,18 @@ final class DrillViewModel: ObservableObject {
         countdownToken = nil
         autoAdvanceToken = nil
         lastWrongPosition = nil
-        guard let prompt = upcomingPrompt ?? nextPrompt() else {
+        guard let prompt = upcomingPrompt ?? nextPrompt(excluding: promptOnScreen?.itemKey) else {
             stop()
             return
         }
         beginPlaying(prompt: prompt)
+    }
+
+    private var promptOnScreen: DrillPrompt? {
+        switch state {
+        case .idle: nil
+        case .countdown(_, let prompt), .playing(_, let prompt), .success(_, let prompt): prompt
+        }
     }
 
     private func startListening() {

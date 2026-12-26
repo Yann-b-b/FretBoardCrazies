@@ -16,6 +16,23 @@ struct DrillStateMachineTests {
         #expect(observed.count == 1)
     }
 
+    @Test func movesFromOnePromptStraightToTheNext() {
+        let sm = DrillStateMachine()
+        let nextPrompt = DrillPrompt(direction: .findPosition, targetNote: Note(.d, octave: 3), string: 4)
+        sm.transition(to: .playing(startTime: Date(timeIntervalSince1970: 0), prompt: prompt))
+        let ok = sm.transition(to: .playing(startTime: Date(timeIntervalSince1970: 1), prompt: nextPrompt))
+        #expect(ok)
+        #expect(sm.state == .playing(startTime: Date(timeIntervalSince1970: 1), prompt: nextPrompt))
+    }
+
+    @Test func countsDownThroughEachNumber() {
+        let sm = DrillStateMachine()
+        sm.transition(to: .countdown(remaining: 3, prompt: prompt))
+        let ok = sm.transition(to: .countdown(remaining: 2, prompt: prompt))
+        #expect(ok)
+        #expect(sm.state == .countdown(remaining: 2, prompt: prompt))
+    }
+
     @Test func rejectsInvalidTransition() {
         let sm = DrillStateMachine()
         let ok = sm.transition(to: .success(reactionTime: 1, prompt: prompt))
@@ -161,7 +178,9 @@ struct DrillViewModelTests {
         vm.start()
         if case .countdown(let r, _) = vm.state { #expect(r == 3) } else { Issue.record("expected countdown") }
         scheduler.fireRepeatingTick()
+        if case .countdown(let r, _) = vm.state { #expect(r == 2) } else { Issue.record("expected countdown at 2, got \(vm.state)") }
         scheduler.fireRepeatingTick()
+        if case .countdown(let r, _) = vm.state { #expect(r == 1) } else { Issue.record("expected countdown at 1, got \(vm.state)") }
         scheduler.fireRepeatingTick()
         if case .playing = vm.state {} else { Issue.record("expected playing after 3 ticks, got \(vm.state)") }
     }
@@ -290,6 +309,19 @@ struct DrillViewModelTests {
         #expect(vm.comboCount == 0)
     }
 
+    @Test @MainActor func comboResetsWhenTheDrillEnds() async {
+        let source = StubNoteInputSource()
+        let clock = FakeClock()
+        let (vm, _) = makeViewModel(source: source, clock: clock, scheduler: FakeScheduler(), countdownEnabled: false)
+        vm.start()
+        clock.advance(by: 1.0)
+        source.subject.send(Note(.e, octave: 2))
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(vm.comboCount == 1)
+        vm.stop()
+        #expect(vm.comboCount == 0)
+    }
+
     @Test @MainActor func beltRankStartsWhite() {
         let source = StubNoteInputSource()
         let (vm, _) = makeViewModel(source: source, clock: FakeClock(), scheduler: FakeScheduler(), countdownEnabled: false)
@@ -354,7 +386,8 @@ struct DrillViewModelUpcomingPromptTests {
         clock: FakeClock,
         scheduler: FakeScheduler,
         startingCombo: Int,
-        achievementStore: AchievementProgressStore
+        achievementStore: AchievementProgressStore,
+        randomUnit: @escaping () -> Double = { 0.0 }
     ) -> DrillViewModel {
         let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
         return DrillViewModel(
@@ -373,7 +406,7 @@ struct DrillViewModelUpcomingPromptTests {
             allowedNoteNames: { [.e, .a] },
             fretRange: { 0...11 },
             countdownEnabled: false,
-            randomUnit: { 0.0 },
+            randomUnit: randomUnit,
             startingCombo: startingCombo
         )
     }
@@ -431,6 +464,61 @@ struct DrillViewModelUpcomingPromptTests {
         try? await Task.sleep(for: .milliseconds(50))
         scheduler.firePendingAfter()
         #expect(currentPrompt(of: viewModel) == previewed)
+    }
+
+    @Test @MainActor func promptAfterACorrectAnswerIsNeverTheSameItemAgain() async throws {
+        let source = StubNoteInputSource()
+        let scheduler = FakeScheduler()
+        let rollThatFavoursTheLightestItem = 0.99
+        let viewModel = makeViewModel(
+            source: source,
+            clock: FakeClock(),
+            scheduler: scheduler,
+            startingCombo: 0,
+            achievementStore: isolatedAchievementStore(),
+            randomUnit: { rollThatFavoursTheLightestItem }
+        )
+        viewModel.start()
+        let answered = try #require(currentPrompt(of: viewModel))
+        source.subject.send(answered.targetNote)
+        try? await Task.sleep(for: .milliseconds(50))
+        scheduler.firePendingAfter()
+        let following = try #require(currentPrompt(of: viewModel))
+        #expect(following.itemKey != answered.itemKey)
+    }
+
+    @Test @MainActor func promptAfterPressingNextIsNeverTheSameItemAgain() throws {
+        let rollThatFavoursTheLightestItem = 0.99
+        let viewModel = makeViewModel(
+            source: StubNoteInputSource(),
+            clock: FakeClock(),
+            scheduler: FakeScheduler(),
+            startingCombo: 0,
+            achievementStore: isolatedAchievementStore(),
+            randomUnit: { rollThatFavoursTheLightestItem }
+        )
+        viewModel.start()
+        let abandoned = try #require(currentPrompt(of: viewModel))
+        viewModel.start()
+        let following = try #require(currentPrompt(of: viewModel))
+        #expect(following.itemKey != abandoned.itemKey)
+    }
+
+    @Test @MainActor func promptAfterASkipIsNeverTheSameItemAgain() throws {
+        let rollThatFavoursTheLightestItem = 0.99
+        let viewModel = makeViewModel(
+            source: StubNoteInputSource(),
+            clock: FakeClock(),
+            scheduler: FakeScheduler(),
+            startingCombo: 0,
+            achievementStore: isolatedAchievementStore(),
+            randomUnit: { rollThatFavoursTheLightestItem }
+        )
+        viewModel.start()
+        let skipped = try #require(currentPrompt(of: viewModel))
+        viewModel.skip()
+        let following = try #require(currentPrompt(of: viewModel))
+        #expect(following.itemKey != skipped.itemKey)
     }
 
     @Test @MainActor func stoppingClearsTheUpcomingPrompt() {

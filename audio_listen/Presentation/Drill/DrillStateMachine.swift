@@ -8,8 +8,8 @@ final class DrillStateMachine {
     func transition(to newState: DrillState) -> Bool {
         switch (state, newState) {
         case (.idle, .countdown), (.idle, .playing),
-             (.countdown, .playing), (.countdown, .idle),
-             (.playing, .success), (.playing, .idle),
+             (.countdown, .countdown), (.countdown, .playing), (.countdown, .idle),
+             (.playing, .playing), (.playing, .success), (.playing, .idle),
              (.success, .playing), (.success, .idle):
             break
         default:
