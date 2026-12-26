@@ -214,24 +214,57 @@ private final class MockPitchDetector: PitchDetectorProtocol {
 }
 
 struct DebouncedPitchDetectorTests {
-    @Test @MainActor
-    func emitsAfterStableSameNote() async throws {
-        let mock = MockPitchDetector()
-        let debounced = DebouncedPitchDetector(wrapping: mock, stabilityDuration: 0.05, scheduler: .main)
-        var received: [Note] = []
-        var cancellables = Set<AnyCancellable>()
-        debounced.currentPitch
-            .sink { received.append($0.note) }
-            .store(in: &cancellables)
+    private static let stabilityDuration: TimeInterval = 0.05
+    private let heldNote = Note(.a, octave: 4)
 
+    private func receivedNotes(sending pitches: (MockPitchDetector, FakeClock) -> Void) throws -> [Note] {
+        let mock = MockPitchDetector()
+        let clock = FakeClock()
+        let debounced = DebouncedPitchDetector(
+            wrapping: mock,
+            stabilityDuration: Self.stabilityDuration,
+            scheduler: ImmediateScheduler.shared,
+            clock: clock
+        )
+        var received: [Note] = []
+        let subscription = debounced.currentPitch.sink { received.append($0.note) }
         try debounced.start()
-        let n = Note(.a, octave: 4)
-        mock.subject.send(DetectedPitch(note: n, frequency: 440, amplitude: 0.1))
-        try await Task.sleep(for: .milliseconds(60))
-        mock.subject.send(DetectedPitch(note: n, frequency: 440, amplitude: 0.1))
-        try await Task.sleep(for: .milliseconds(50))
+        pitches(mock, clock)
         debounced.stop()
-        #expect(received.count == 1)
-        #expect(received[0] == n)
+        subscription.cancel()
+        return received
+    }
+
+    private func hear(_ note: Note, on mock: MockPitchDetector) {
+        mock.subject.send(DetectedPitch(note: note, frequency: note.frequency, amplitude: 0.1))
+    }
+
+    @Test func emitsAfterStableSameNote() throws {
+        let received = try receivedNotes { mock, clock in
+            hear(heldNote, on: mock)
+            clock.advance(by: Self.stabilityDuration * 2)
+            hear(heldNote, on: mock)
+        }
+        #expect(received == [heldNote])
+    }
+
+    @Test func staysQuietWhileTheNoteHasNotBeenHeldLongEnough() throws {
+        let received = try receivedNotes { mock, clock in
+            hear(heldNote, on: mock)
+            clock.advance(by: Self.stabilityDuration / 2)
+            hear(heldNote, on: mock)
+        }
+        #expect(received.isEmpty)
+    }
+
+    @Test func aDifferentNoteRestartsTheWait() throws {
+        let received = try receivedNotes { mock, clock in
+            hear(heldNote, on: mock)
+            clock.advance(by: Self.stabilityDuration * 2)
+            hear(Note(.b, octave: 4), on: mock)
+            clock.advance(by: Self.stabilityDuration / 2)
+            hear(Note(.b, octave: 4), on: mock)
+        }
+        #expect(received.isEmpty)
     }
 }

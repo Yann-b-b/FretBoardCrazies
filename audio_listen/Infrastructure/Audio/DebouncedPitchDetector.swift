@@ -12,22 +12,28 @@ import Foundation
 final class DebouncedPitchDetector: PitchDetectorProtocol {
     private let wrapped: PitchDetectorProtocol
     private let stabilityDuration: TimeInterval
-    private let scheduler: DispatchQueue
+    private let deliveredOnScheduler: (AnyPublisher<DetectedPitch, Never>) -> AnyPublisher<DetectedPitch, Never>
+    private let clock: Clock
     
     private let pitchSubject = PassthroughSubject<DetectedPitch, Never>()
     var currentPitch: AnyPublisher<DetectedPitch, Never> {
         pitchSubject.eraseToAnyPublisher()
     }
     
-    init(wrapping wrapped: PitchDetectorProtocol, stabilityDuration: TimeInterval = 0.15, scheduler: DispatchQueue = .main) {
+    init<Delivery: Scheduler>(
+        wrapping wrapped: PitchDetectorProtocol,
+        stabilityDuration: TimeInterval = 0.15,
+        scheduler: Delivery = DispatchQueue.main,
+        clock: Clock = SystemClock()
+    ) {
         self.wrapped = wrapped
         self.stabilityDuration = stabilityDuration
-        self.scheduler = scheduler
+        self.deliveredOnScheduler = { $0.receive(on: scheduler).eraseToAnyPublisher() }
+        self.clock = clock
     }
     
     func start() throws {
-        wrapped.currentPitch
-            .receive(on: scheduler)
+        deliveredOnScheduler(wrapped.currentPitch)
             .sink { [weak self] pitch in
                 self?.handlePitch(pitch)
             }
@@ -50,7 +56,7 @@ final class DebouncedPitchDetector: PitchDetectorProtocol {
     private var pendingWorkItem: DispatchWorkItem?
     
     private func handlePitch(_ pitch: DetectedPitch) {
-        let now = Date.now
+        let now = clock.now()
         
         if lastNote == pitch.note {
             if let start = lastNoteTime {
