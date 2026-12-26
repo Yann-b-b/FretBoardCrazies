@@ -11,8 +11,24 @@ struct PlayerRecordTests {
     private let twoStrings = Quest(id: "two-strings", title: "Two strings", detail: "", goal: 2, measure: .differentStrings)
     private let comboOfTwo = Quest(id: "combo-two", title: "Combo", detail: "", goal: 2, measure: .bestCombo)
 
+    private func standing(
+        _ instrumentID: String = "guitar",
+        belt: Belt = .white,
+        masteredNotes: Int = 0,
+        masteredStrings: Int = 0,
+        hasFinishedPath: Bool = false
+    ) -> InstrumentStanding {
+        InstrumentStanding(
+            instrumentID: instrumentID,
+            belt: belt,
+            masteredNoteCount: masteredNotes,
+            masteredStringCount: masteredStrings,
+            hasFinishedPath: hasFinishedPath
+        )
+    }
+
     private func answer(_ name: NoteName = .c, string: Int = 6, combo: Int = 1, isFast: Bool = true, belt: Belt = .white, masteredStrings: Int = 0) -> CorrectAnswer {
-        CorrectAnswer(key: DrillItemKey(noteName: name, string: string), combo: combo, isFast: isFast, belt: belt, masteredStringCount: masteredStrings)
+        CorrectAnswer(key: DrillItemKey(noteName: name, string: string), combo: combo, isFast: isFast, standing: standing(belt: belt, masteredStrings: masteredStrings))
     }
 
     private func emptyDefaults() -> UserDefaults {
@@ -101,6 +117,48 @@ struct PlayerRecordTests {
         #expect(record.activity(on: nextDay, calendar: calendar) == QuestActivity())
     }
 
+    @Test func standingsAreHighWaterMarksAndBlackBeltsAndFinishedPathsAreCountedPerInstrument() {
+        let record = PlayerRecord.none
+            .recordingStanding(standing("guitar", belt: .black, masteredNotes: 70, masteredStrings: 6, hasFinishedPath: true))
+            .recordingStanding(standing("bass", belt: .black, masteredNotes: 44, masteredStrings: 4))
+            .recordingStanding(standing("guitar", belt: .brown, masteredNotes: 60, masteredStrings: 5))
+            .recordingStanding(standing("ukulele", belt: .green, masteredNotes: 9, masteredStrings: 0))
+        #expect(record.bestBelt == .black)
+        #expect(record.masteredNoteCount == 70)
+        #expect(record.masteredStringCount == 6)
+        #expect(record.blackBeltInstrumentIDs == ["guitar", "bass"])
+        #expect(record.finishedPathInstrumentIDs == ["guitar"])
+    }
+
+    @Test func anAnswerReportsTheTrophiesGiftsAndFarGoalsItBroughtAbout() {
+        var record = PlayerRecord.none
+        record.totalCorrect = 9
+        record.questsCompleted = 2
+        let recorded = record.recording(
+            CorrectAnswer(key: DrillItemKey(noteName: .c, string: 6), combo: 1, isFast: true, standing: standing(hasFinishedPath: true)),
+            quests: [Quest(id: "one", title: "One", detail: "", goal: 1, measure: .correctAnswers)],
+            now: morning,
+            calendar: calendar
+        )
+        #expect(recorded.earnedTrophyIDs == [Achievements.firstNotes.id])
+        #expect(recorded.openedGifts == [.outfit(Cosmetics.tealFeathers)])
+        #expect(recorded.reachedFarGoalIDs == [FarGoals.pathFinished.id])
+        let quiet = recorded.record.recording(answer(), quests: [], now: morning, calendar: calendar)
+        #expect(quiet.earnedTrophyIDs.isEmpty)
+        #expect(quiet.openedGifts.isEmpty)
+        #expect(quiet.reachedFarGoalIDs.isEmpty)
+    }
+
+    @Test func aRecordSavedByAnEarlierBuildStillReads() throws {
+        let earlier = Data(#"{"totalCorrect":120,"bestCombo":14,"bestDayCount":60,"practiceDayCount":4,"bestBeltRank":2,"masteredStringCount":1,"questsCompleted":5,"perfectDayCount":0}"#.utf8)
+        let record = try JSONDecoder().decode(PlayerRecord.self, from: earlier)
+        #expect(record.totalCorrect == 120)
+        #expect(record.bestBelt == .orange)
+        #expect(record.masteredNoteCount == 0)
+        #expect(record.blackBeltInstrumentIDs.isEmpty)
+        #expect(record.today == nil)
+    }
+
     @Test func recordIsRebuiltFromHistoriesOfEveryInstrument() {
         let day = calendar.startOfDay(for: morning)
         let dayBefore = calendar.date(byAdding: .day, value: -1, to: day)!
@@ -109,14 +167,14 @@ struct PlayerRecordTests {
             DailyRecord(dayStart: day, reps: 40, reactionSum: 0, reactionCount: 0, masteredSnapshot: 0)
         ]
         let bass = [DailyRecord(dayStart: day, reps: 25, reactionSum: 0, reactionCount: 0, masteredSnapshot: 0)]
-        let record = PlayerRecord.rebuilt(fromHistories: [guitar, bass], bestCombo: 12, bestBelt: .orange, masteredStringCount: 1, calendar: calendar)
+        let record = PlayerRecord.rebuilt(fromHistories: [guitar, bass], bestCombo: 12, now: morning, calendar: calendar)
         #expect(record.totalCorrect == 95)
         #expect(record.bestDayCount == 65)
         #expect(record.practiceDayCount == 2)
         #expect(record.bestCombo == 12)
-        #expect(record.bestBelt == .orange)
-        #expect(record.masteredStringCount == 1)
         #expect(record.questsCompleted == 0)
+        #expect(record.todayCount(on: morning, calendar: calendar) == 65)
+        #expect(record.todayCount(on: nextDay, calendar: calendar) == 0)
     }
 
     @Test func storeKeepsOneRecordForThePlayer() {
@@ -146,22 +204,47 @@ struct PlayerRecordTests {
             forKey: PlayerRecordStore.legacyAchievementKeyPrefix + "bass.tapping"
         )
         let store = PlayerRecordStore(defaults: defaults, calendar: calendar)
-        store.rebuildFromEarlierData(instruments: Instruments.all, dailyHistoryStore: history, progressRepository: repository)
+        store.bringUpToDate(instruments: Instruments.all, dailyHistoryStore: history, progressRepository: repository, now: morning)
         #expect(store.load().totalCorrect == 3)
         #expect(store.load().bestCombo == 17)
         #expect(store.load().practiceDayCount == 1)
+        #expect(store.todayCount(now: morning) == 3)
         history.recordCorrect(for: Instruments.bass, now: morning, reactionTime: 1, masteredCount: 0)
-        store.rebuildFromEarlierData(instruments: Instruments.all, dailyHistoryStore: history, progressRepository: repository)
+        store.bringUpToDate(instruments: Instruments.all, dailyHistoryStore: history, progressRepository: repository, now: morning)
         #expect(store.load().totalCorrect == 3)
     }
 
-    @Test func aNewPlayerGetsNoRebuiltRecord() {
+    @Test func storedMasteryOfAnEarlierBuildEarnsItsBeltsTrophiesAndPathWithoutAnyPractice() {
         let defaults = emptyDefaults()
+        let repository = UserDefaultsDrillProgressRepository(defaults: defaults)
+        let mastered = Dictionary(uniqueKeysWithValues: Instruments.bass.drillUniverse.map {
+            ($0, ItemStats(box: DrillTuning.maxBox, attempts: 9, correct: 9, lastReactionTime: 1, lastSeenAt: morning))
+        })
+        repository.save(mastered, for: Instruments.bass)
         let store = PlayerRecordStore(defaults: defaults, calendar: calendar)
-        store.rebuildFromEarlierData(
+        store.bringUpToDate(
             instruments: Instruments.all,
             dailyHistoryStore: DailyHistoryStore(defaults: defaults, calendar: calendar),
-            progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults)
+            progressRepository: repository,
+            now: morning
+        )
+        let record = store.load()
+        #expect(record.bestBelt == .black)
+        #expect(record.blackBeltInstrumentIDs == ["bass"])
+        #expect(record.finishedPathInstrumentIDs == ["bass"])
+        #expect(record.masteredStringCount == Instruments.bass.stringCount)
+        #expect(Achievements.fourStringsMastered.isEarned(in: record))
+        #expect(CollectionAccess(record: record, isPro: false).isUnlocked(Cosmetics.explorerHat))
+    }
+
+    @Test func aNewPlayerGetsNoStoredRecord() {
+        let defaults = emptyDefaults()
+        let store = PlayerRecordStore(defaults: defaults, calendar: calendar)
+        store.bringUpToDate(
+            instruments: Instruments.all,
+            dailyHistoryStore: DailyHistoryStore(defaults: defaults, calendar: calendar),
+            progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
+            now: morning
         )
         #expect(!store.hasStoredRecord)
     }
@@ -209,14 +292,23 @@ struct QuestTests {
         #expect(quest.isComplete(in: activity))
     }
 
-    @Test func everyThreeQuestsOpenAGiftUntilTheGiftsRunOut() {
+    @Test func everyThreeQuestsOpenAGiftAndTheGiftsNeverRunOut() {
         #expect(Gifts.opened(questsCompleted: 0) == 0)
         #expect(Gifts.opened(questsCompleted: 2) == 0)
         #expect(Gifts.opened(questsCompleted: 3) == 1)
         #expect(Gifts.opened(questsCompleted: 7) == 2)
         #expect(Gifts.questsTowardsNext(questsCompleted: 7) == 1)
-        #expect(Gifts.opened(questsCompleted: 1000) == Gifts.count)
-        #expect(Gifts.questsTowardsNext(questsCompleted: 1000) == nil)
+        #expect(Gifts.opened(questsCompleted: 3000) == 1000)
+        #expect(Gifts.questsTowardsNext(questsCompleted: 3000) == 0)
+    }
+
+    @Test func giftsHoldOutfitsFirstAndAGoldenFeatherEachAfterThat() {
+        #expect(Gifts.contents(ofGift: 1) == .outfit(Cosmetics.tealFeathers))
+        #expect(Gifts.contents(ofGift: Gifts.outfitCount) == Cosmetics.gift(number: Gifts.outfitCount).map(GiftContents.outfit))
+        #expect(Gifts.contents(ofGift: Gifts.outfitCount + 1) == .goldenFeather(number: 1))
+        #expect(Gifts.contents(ofGift: Gifts.outfitCount + 40) == .goldenFeather(number: 40))
+        #expect(Gifts.goldenFeathers(giftsOpened: Gifts.outfitCount) == 0)
+        #expect(Gifts.goldenFeathers(giftsOpened: Gifts.outfitCount + 40) == 40)
     }
 
     @Test func boardShowsTodaysProgressAndTheNextGift() {
@@ -224,12 +316,73 @@ struct QuestTests {
         let quest = Quest(id: "two", title: "Two", detail: "", goal: 2, measure: .correctAnswers)
         var record = PlayerRecord.none
         record.questsCompleted = 4
-        let answer = CorrectAnswer(key: DrillItemKey(noteName: .c, string: 1), combo: 1, isFast: true, belt: .white, masteredStringCount: 0)
+        let answer = CorrectAnswer(
+            key: DrillItemKey(noteName: .c, string: 1),
+            combo: 1,
+            isFast: true,
+            standing: InstrumentStanding(instrumentID: "guitar", belt: .white, masteredNoteCount: 0, masteredStringCount: 0, hasFinishedPath: false)
+        )
         record = record.recording(answer, quests: [quest], now: now, calendar: calendar).record
         let board = DailyQuestBoard(record: record, quests: [quest], now: now, calendar: calendar)
         #expect(board.statuses == [QuestStatus(quest: quest, progress: 1)])
         #expect(board.completedCount == 0)
         #expect(board.questsTowardsNextGift == 1)
-        #expect(board.nextGift == Cosmetics.gift(number: 2))
+        #expect(board.nextGift == .outfit(Cosmetics.daisy))
+    }
+}
+
+struct FarGoalTests {
+    @Test func everyFarGoalDressesRiffWithExactlyOneOutfitAndNoneNeedsPro() {
+        #expect(Set(FarGoals.all.map(\.id)).count == FarGoals.all.count)
+        for goal in FarGoals.all {
+            let outfits = Cosmetics.all.filter { $0.unlock == .farGoal(goal.id) }
+            #expect(outfits.count == 1, "\(goal.id)")
+            #expect(outfits.allSatisfy { CosmeticSlot.companionWardrobe.contains($0.slot) })
+        }
+    }
+
+    @Test func farGoalsLieBeyondEveryTrophyOfTheSameKind() {
+        let furthestNotesTrophy = Achievements.trophies(in: .volume).map(\.goal).max() ?? 0
+        let furthestDaysTrophy = Achievements.trophies(in: .days).map(\.goal).max() ?? 0
+        #expect(FarGoals.all.filter { $0.track == .notes }.allSatisfy { $0.goal > furthestNotesTrophy })
+        #expect(FarGoals.all.filter { $0.track == .days }.allSatisfy { $0.goal > furthestDaysTrophy })
+    }
+
+    @Test func aPlayerWithAYearOfDailyPracticeStillHasFarGoalsLeft() {
+        var record = PlayerRecord.none
+        record.practiceDayCount = 365
+        record.totalCorrect = 365 * 60
+        record.questsCompleted = 365 * 3
+        record.blackBeltInstrumentIDs = ["guitar"]
+        record.finishedPathInstrumentIDs = ["guitar"]
+        let left = FarGoals.all.filter { !$0.isReached(in: record) }
+        #expect(left.contains(FarGoals.fiftyThousandNotes))
+        #expect(left.contains(FarGoals.twoBlackBelts))
+        #expect(FarGoals.nearest(in: record) != nil)
+    }
+
+    @Test func eachTrackOffersItsNextUnreachedGoalInOrder() {
+        var record = PlayerRecord.none
+        #expect(FarGoals.next(on: .notes, in: record) == FarGoals.tenThousandNotes)
+        record.totalCorrect = 26_000
+        #expect(FarGoals.next(on: .notes, in: record) == FarGoals.fiftyThousandNotes)
+        record.totalCorrect = 100_000
+        #expect(FarGoals.next(on: .notes, in: record) == nil)
+        #expect(FarGoals.hundredThousandNotes.reached(in: record) == 100_000)
+    }
+
+    @Test func theNearestFarGoalIsTheOneWithTheLargestShareDone() {
+        var record = PlayerRecord.none
+        record.totalCorrect = 2_000
+        record.practiceDayCount = 150
+        #expect(FarGoals.nearest(in: record) == FarGoals.twoHundredDays)
+    }
+
+    @Test func goldenFeathersCountGiftsOpenedAfterTheOutfitsRanOut() {
+        var record = PlayerRecord.none
+        record.questsCompleted = (Gifts.outfitCount + 50) * Gifts.questsPerGift
+        #expect(record.goldenFeatherCount == 50)
+        #expect(FarGoals.fiftyGoldenFeathers.isReached(in: record))
+        #expect(CollectionAccess(record: record, isPro: false).isUnlocked(Cosmetics.medal))
     }
 }

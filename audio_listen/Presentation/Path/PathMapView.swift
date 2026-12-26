@@ -1,0 +1,169 @@
+import SwiftUI
+
+struct PathMapLayout {
+    static let stopWidth: CGFloat = 108
+    static let height: CGFloat = 150
+    static let chapterLabelHeight: CGFloat = 20
+    static let waveHeight: CGFloat = 12
+    static let markerSize: CGFloat = 50
+
+    let stageCount: Int
+
+    var width: CGFloat { CGFloat(stageCount) * Self.stopWidth }
+
+    func rise(ofStop index: Int) -> CGFloat {
+        index.isMultiple(of: 2) ? -Self.waveHeight : Self.waveHeight
+    }
+
+    func markerCentre(_ index: Int) -> CGPoint {
+        CGPoint(
+            x: (CGFloat(index) + 0.5) * Self.stopWidth,
+            y: Self.chapterLabelHeight + Self.waveHeight + Self.markerSize / 2 + rise(ofStop: index) + Spacing.small
+        )
+    }
+
+    func trail(throughStop lastIndex: Int) -> Path {
+        var path = Path()
+        guard stageCount > 0, lastIndex >= 0 else { return path }
+        let first = markerCentre(0)
+        path.move(to: CGPoint(x: 0, y: first.y))
+        path.addLine(to: first)
+        let lastDrawn = min(lastIndex, stageCount - 1)
+        guard lastDrawn >= 1 else { return path }
+        for index in 1...lastDrawn {
+            let previous = markerCentre(index - 1)
+            let centre = markerCentre(index)
+            let middleX = (previous.x + centre.x) / 2
+            path.addCurve(to: centre, control1: CGPoint(x: middleX, y: previous.y), control2: CGPoint(x: middleX, y: centre.y))
+        }
+        return path
+    }
+}
+
+struct PathMapView: View {
+    let progress: PathProgress
+    let instrument: Instrument
+    @Binding var selectedStageIndex: Int
+
+    @EnvironmentObject private var notation: NotationSettings
+
+    private static let trailWidth: CGFloat = 10
+    private static let trailDash: [CGFloat] = [2, 16]
+    private static let guideSize: CGFloat = 52
+    private static let selectionRing: CGFloat = 3
+
+    private var layout: PathMapLayout { PathMapLayout(stageCount: progress.stages.count) }
+    private var furthestIndex: Int? { progress.furthestStage?.index }
+
+    @Environment(\.activeStyle) private var activeStyle
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                ZStack(alignment: .topLeading) {
+                    layout.trail(throughStop: progress.stages.count - 1)
+                        .stroke(Palette.inkSoft, style: StrokeStyle(lineWidth: Self.trailWidth / 2, lineCap: .round, dash: Self.trailDash))
+                    layout.trail(throughStop: furthestIndex ?? progress.stages.count - 1)
+                        .stroke(Palette.accent, style: StrokeStyle(lineWidth: Self.trailWidth, lineCap: .round, lineJoin: .round))
+                    chapterLabels
+                    HStack(alignment: .top, spacing: 0) {
+                        ForEach(progress.stages) { stage in
+                            stop(for: stage)
+                                .frame(width: PathMapLayout.stopWidth)
+                                .offset(y: layout.rise(ofStop: stage.index))
+                                .id(stage.index)
+                        }
+                    }
+                    .padding(.top, PathMapLayout.chapterLabelHeight + PathMapLayout.waveHeight + Spacing.small)
+                    guide
+                }
+                .frame(width: layout.width, height: PathMapLayout.height, alignment: .topLeading)
+                .padding(.horizontal, Spacing.large)
+            }
+            .onAppear {
+                proxy.scrollTo(selectedStageIndex, anchor: .center)
+            }
+        }
+        .frame(height: PathMapLayout.height)
+        .paperPanel()
+        .clipShape(.rect(cornerRadius: Radius.panel))
+    }
+
+    private var chapterLabels: some View {
+        ForEach(PathChapter.allCases, id: \.self) { chapter in
+            if let first = progress.stages.first(where: { $0.chapter == chapter }) {
+                Text(chapter.shortTitle)
+                    .eyebrowStyle()
+                    .fixedSize()
+                    .padding(.leading, CGFloat(first.index) * PathMapLayout.stopWidth + Spacing.large)
+                    .padding(.top, Spacing.small)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var guide: some View {
+        let standsAt = furthestIndex ?? progress.stages.count - 1
+        let centre = layout.markerCentre(standsAt)
+        CompanionView(look: activeStyle.companion, expression: furthestIndex == nil ? .cheer : .idle)
+            .frame(width: Self.guideSize, height: Self.guideSize)
+            .position(x: centre.x - PathMapLayout.markerSize * 0.8, y: centre.y + Spacing.xSmall)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private func stop(for stage: PathStage) -> some View {
+        let status = progress.status(of: stage)
+        let isSelected = stage.index == selectedStageIndex
+        let learned = progress.learnedCounts[stage.index]
+        return Button {
+            selectedStageIndex = stage.index
+        } label: {
+            VStack(spacing: 0) {
+                Image(decorative: markerAsset(for: stage, status: status))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: PathMapLayout.markerSize, height: PathMapLayout.markerSize)
+                    .background {
+                        if isSelected {
+                            Circle()
+                                .strokeBorder(Palette.accent, lineWidth: Self.selectionRing)
+                                .padding(-Spacing.xSmall)
+                        }
+                    }
+                Text(instrument.stringLabel(stage.string, style: notation.style))
+                    .font(Typeface.caption)
+                    .foregroundStyle(status == .locked ? Palette.inkSoft : Palette.ink)
+                    .padding(.top, Spacing.xSmall)
+                Text("\(learned) / \(stage.items.count)")
+                    .font(Typeface.eyebrow)
+                    .monospacedDigit()
+                    .foregroundStyle(status == .complete ? Palette.jade : Palette.inkSoft)
+            }
+            .lineLimit(1)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Stage \(stage.number), \(instrument.stringLabel(stage.string, style: notation.style)) string, \(stage.chapter.title)")
+        .accessibilityValue(accessibilityStatus(status, learned: learned, of: stage.items.count))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func markerAsset(for stage: PathStage, status: PathStageStatus) -> String {
+        switch status {
+        case .complete: "path-stage-done"
+        case .current: "path-stage-current"
+        case .open: "path-stage-open"
+        case .locked: "path-stage-locked"
+        }
+    }
+
+    private func accessibilityStatus(_ status: PathStageStatus, learned: Int, of total: Int) -> String {
+        switch status {
+        case .complete: "Learned, \(learned) of \(total)"
+        case .current: "Today's session teaches this stage, \(learned) of \(total) learned"
+        case .open: "Open, \(learned) of \(total) learned"
+        case .locked: "Not open yet"
+        }
+    }
+}

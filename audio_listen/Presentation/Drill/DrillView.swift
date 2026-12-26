@@ -167,6 +167,9 @@ struct DrillView: View {
         HStack(spacing: Spacing.medium) {
             Text(focus?.title ?? "Fretboard Drill")
                 .screenTitleStyle()
+            if let tally = viewModel.sessionTally {
+                SessionTallyTag(tally: tally)
+            }
             Spacer(minLength: 0)
             comboBadge
             Spacer(minLength: 0)
@@ -269,7 +272,7 @@ struct DrillView: View {
                     }
                 }
             Button(action: viewModel.start) {
-                Label("Start", systemImage: "play.fill")
+                Label(sessionIsUnderWay ? "Continue" : "Start", systemImage: "play.fill")
             }
             .buttonStyle(.sticker)
             .keyboardShortcut(.space, modifiers: [])
@@ -292,6 +295,10 @@ struct DrillView: View {
         }
     }
 
+    private var sessionIsUnderWay: Bool {
+        (viewModel.sessionTally?.correctCount ?? 0) > 0
+    }
+
     private func fretboard(_ board: FretboardView) -> some View {
         board.frame(maxHeight: fretboardMaxHeight)
     }
@@ -308,12 +315,14 @@ struct DrillView: View {
     private func focusRow(_ focus: DrillFocus) -> some View {
         HStack(spacing: Spacing.medium) {
             Text(focus.detail)
-                .font(Typeface.body)
+                .font(Typeface.caption)
                 .foregroundStyle(Palette.inkSoft)
-                .lineLimit(1)
-                .minimumScaleFactor(Typeface.tightFitScale)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button("Done", action: focus.onDone)
+            Button("Free practice", action: focus.onFreePractice)
+                .buttonStyle(.sticker(.quiet))
+            Button(focus.returnTitle, action: focus.onReturn)
                 .buttonStyle(.sticker(.quiet))
         }
     }
@@ -487,8 +496,8 @@ struct DrillView: View {
             Text("Correct!")
                 .font(Typeface.stat)
                 .foregroundStyle(Palette.jade)
-            if let quest = viewModel.justCompletedQuest {
-                Label("Quest done: \(quest.title)", systemImage: "star.fill")
+            if let announcement = viewModel.announcement {
+                Label(announcement.text, systemImage: announcement.systemImage)
                     .font(Typeface.caption)
                     .foregroundStyle(Palette.onAccent)
                     .lineLimit(1)
@@ -559,5 +568,29 @@ struct DrillFocus {
     let title: String
     let detail: String
     let heatmap: [DrillItemKey: MasteryLevel]
-    let onDone: () -> Void
+    let returnTitle: String
+    let onFreePractice: () -> Void
+    let onReturn: () -> Void
+}
+
+private struct SessionTallyTag: View {
+    let tally: SessionTally
+
+    var body: some View {
+        HStack(spacing: Spacing.xSmall) {
+            if tally.hasReachedGoal {
+                Image(systemName: "checkmark.circle.fill")
+            }
+            Text("\(tally.correctCount) / \(tally.goal)")
+                .monospacedDigit()
+                .contentTransition(.numericText())
+        }
+        .font(Typeface.stat)
+        .foregroundStyle(tally.hasReachedGoal ? Palette.jade : Palette.inkSoft)
+        .fixedSize()
+        .animation(Motion.bouncy, value: tally.correctCount)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Session")
+        .accessibilityValue("\(tally.correctCount) of \(tally.goal) notes\(tally.hasReachedGoal ? ", goal reached" : "")")
+    }
 }

@@ -4,6 +4,7 @@ struct SettingsView: View {
     @AppStorage(GameSettingsKeys.countdownEnabled) private var countdownEnabled = false
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
+    @AppStorage(GameSettingsKeys.sessionGoal) private var sessionGoal = SessionGoal.standard
     @EnvironmentObject private var notation: NotationSettings
     @EnvironmentObject private var subscription: SubscriptionState
     @Environment(\.activeStyle) private var activeStyle
@@ -33,6 +34,13 @@ struct SettingsView: View {
                     ChoiceChips(
                         options: FretRange.allCases.map { ChoiceChips.Option(value: $0, title: $0.title) },
                         selection: $fretRange
+                    )
+                    .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
+                }
+                section("Path session goal") {
+                    ChoiceChips(
+                        options: SessionGoal.allCases.map { ChoiceChips.Option(value: $0, title: "\($0.correctAnswers) notes") },
+                        selection: $sessionGoal
                     )
                     .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
                 }

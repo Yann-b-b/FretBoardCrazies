@@ -4,11 +4,11 @@ import Foundation
 
 struct FrameFixture: Decodable {
     enum Progress: String, Decodable {
-        case empty, nearYellowBelt, midway, complete
+        case empty, nearYellowBelt, pathStarted, pathAhead, midway, complete
     }
 
     enum Collection: String, Decodable {
-        case none, partEarned, allEarned
+        case none, trophyReady, giftReady, partEarned, allEarned, veteran
     }
 
     enum Microphone: String, Decodable {
@@ -52,6 +52,11 @@ struct FrameFixture: Decodable {
     let subscribed: Bool
     let unseenUnlocks: Bool
     let startingCombo: Int
+    let startingSessionCount: Int
+    let startingTab: String?
+    let sessionGoal: Int?
+    let motion: Bool
+    let showsTouches: Bool
     let nameNoteOnly: Bool
     let microphone: Microphone
     let pitches: [ScriptedPitch]
@@ -61,15 +66,18 @@ struct FrameFixture: Decodable {
         let sequence = RepeatableUnitSequence()
         return LaunchOverrides(
             clock: FixedClock(date: Self.referenceDate),
-            scheduler: HeldScheduler(),
+            scheduler: motion ? TimerDrillScheduler() : HeldScheduler(),
             startingCombo: startingCombo,
+            startingSessionCount: startingSessionCount,
+            startingTab: startingTab.flatMap(AppTab.init(rawValue:)),
+            showsTouches: showsTouches,
             randomUnit: { sequence.next() },
             nameNoteProbability: nameNoteOnly ? 1 : nil,
-            ambientMotionEnabled: false,
+            ambientMotionEnabled: motion,
             soundEffectsEnabled: false,
             questsForDay: { _ in Self.quests },
             homeIndicatorHidden: true,
-            scrollRestGrid: Self.scrollRestGrid,
+            scrollRestGrid: motion ? nil : Self.scrollRestGrid,
             microphonePermission: FixedMicrophonePermission(status: microphone == .granted ? .granted : .denied),
             makePitchDetector: { ScriptedPitchDetector(pitches: scriptedPitches) }
         )
@@ -81,20 +89,24 @@ struct FrameFixture: Decodable {
             defaults.removePersistentDomain(forName: bundleIdentifier)
         }
         let instrument = SelectedInstrumentStore().selectedInstrument
-        UserDefaultsDrillProgressRepository().save(seededStats(for: instrument), for: instrument)
+        let stats = seededStats(for: instrument)
+        UserDefaultsDrillProgressRepository().save(stats, for: instrument)
+        if let sessionGoal {
+            defaults.set(sessionGoal, forKey: GameSettingsKeys.sessionGoal)
+        }
         do {
             let history = try JSONEncoder().encode(seededHistory())
             defaults.set(history, forKey: DailyHistoryStore.userDefaultsKey(for: instrument))
         } catch {
             fatalError("Could not encode seeded history: \(error)")
         }
-        seedCollection()
+        seedCollection(standing: InstrumentStanding.from(stats: stats, instrument: instrument))
     }
 
-    private func seedCollection() {
+    private func seedCollection(standing: InstrumentStanding) {
         let defaults = UserDefaults.standard
         defaults.set(subscribed, forKey: SimulatedSubscriptionService.userDefaultsKey)
-        let record = seededRecord()
+        let record = seededRecord().recordingStanding(standing)
         PlayerRecordStore().save(record)
         if !unseenUnlocks {
             SeenUnlocksStore().markSeen(CollectionAccess(record: record, isPro: subscribed).earnedIDs())
@@ -105,6 +117,19 @@ struct FrameFixture: Decodable {
         switch collection {
         case .none:
             return .none
+        case .trophyReady:
+            let activity = QuestActivity(correctCount: 9, bestCombo: 4, fastAnswers: 6, strings: [6], noteNames: [.e, .f, .g])
+            return PlayerRecord(totalCorrect: 9, bestCombo: 4, bestDayCount: 9, practiceDayCount: 1, today: questDay(activity))
+        case .giftReady:
+            let activity = QuestActivity(correctCount: 19, bestCombo: 9, fastAnswers: 12, strings: [5, 6], noteNames: [.c, .d, .e, .g])
+            return PlayerRecord(
+                totalCorrect: 64,
+                bestCombo: 9,
+                bestDayCount: 26,
+                practiceDayCount: 2,
+                questsCompleted: 2,
+                today: questDay(activity)
+            )
         case .partEarned:
             let activity = QuestActivity(correctCount: 12, bestCombo: 9, fastAnswers: 10, strings: [5, 6], noteNames: [.c, .d, .e, .g])
             return PlayerRecord(
@@ -113,28 +138,44 @@ struct FrameFixture: Decodable {
                 bestDayCount: 64,
                 practiceDayCount: 8,
                 bestBeltRank: Belt.green.rawValue,
-                masteredStringCount: 0,
                 questsCompleted: 7,
-                perfectDayCount: 0,
-                today: QuestDay(
-                    dayStart: Calendar.current.startOfDay(for: Self.referenceDate),
-                    activity: activity,
-                    completedQuestIDs: Self.quests.filter { $0.isComplete(in: activity) }.map(\.id)
-                )
+                today: questDay(activity)
             )
         case .allEarned:
             return PlayerRecord(
-                totalCorrect: 2400,
-                bestCombo: 61,
+                totalCorrect: 5200,
+                bestCombo: 104,
                 bestDayCount: 130,
-                practiceDayCount: 34,
+                practiceDayCount: 104,
                 bestBeltRank: Belt.black.rawValue,
+                masteredNoteCount: 72,
                 masteredStringCount: 6,
-                questsCompleted: 30,
-                perfectDayCount: 4,
-                today: nil
+                questsCompleted: Gifts.outfitCount * Gifts.questsPerGift,
+                perfectDayCount: 4
+            )
+        case .veteran:
+            return PlayerRecord(
+                totalCorrect: 31_400,
+                bestCombo: 104,
+                bestDayCount: 212,
+                practiceDayCount: 231,
+                bestBeltRank: Belt.black.rawValue,
+                masteredNoteCount: 72,
+                masteredStringCount: 6,
+                questsCompleted: (Gifts.outfitCount + 63) * Gifts.questsPerGift + 1,
+                perfectDayCount: 40,
+                blackBeltInstrumentIDs: ["guitar", "bass"],
+                finishedPathInstrumentIDs: ["guitar"]
             )
         }
+    }
+
+    private func questDay(_ activity: QuestActivity) -> QuestDay {
+        QuestDay(
+            dayStart: Calendar.current.startOfDay(for: Self.referenceDate),
+            activity: activity,
+            completedQuestIDs: Self.quests.filter { $0.isComplete(in: activity) }.map(\.id)
+        )
     }
 
     private func seededStats(for instrument: Instrument) -> [DrillItemKey: ItemStats] {
@@ -148,6 +189,10 @@ struct FrameFixture: Decodable {
         case .nearYellowBelt:
             let yellowPoints = Belt.thresholds[Belt.yellow.rawValue] * Double(keys.count * DrillTuning.maxBox)
             boxes = Array(repeating: 1, count: Int(yellowPoints.rounded(.up)) - 1)
+        case .pathStarted:
+            return seededPathStats(for: instrument, learnedStageNumbers: [1, 2], attemptedStageNumber: 3)
+        case .pathAhead:
+            return seededPathStats(for: instrument, learnedStageNumbers: [1, 3], attemptedStageNumber: 2)
         case .midway:
             boxes = keys.indices.map { ($0 * 7 + $0 / 5) % (DrillTuning.maxBox + 1) }
         case .complete:
@@ -164,6 +209,20 @@ struct FrameFixture: Decodable {
             let reaction = Self.fastestSeededReaction + Double(index % Self.seededReactionSteps) * Self.seededReactionStep
             let lastSeenAt = progress == .midway && index % Self.everyNthSeededNoteIsRusty == 0 ? rustySince : Self.referenceDate
             stats[key] = ItemStats(box: box, attempts: box + 2, correct: box + 1, lastReactionTime: reaction, lastSeenAt: lastSeenAt)
+        }
+        return stats
+    }
+
+    private func seededPathStats(for instrument: Instrument, learnedStageNumbers: Set<Int>, attemptedStageNumber: Int) -> [DrillItemKey: ItemStats] {
+        var stats: [DrillItemKey: ItemStats] = [:]
+        for stage in GuidedPath.stages(for: instrument) {
+            if learnedStageNumbers.contains(stage.number) {
+                for key in stage.items {
+                    stats[key] = ItemStats(box: 3, attempts: 6, correct: 5, lastReactionTime: 1.4, lastSeenAt: Self.referenceDate)
+                }
+            } else if stage.number == attemptedStageNumber, let firstNote = stage.items.first {
+                stats[firstNote] = ItemStats(box: 1, attempts: 3, correct: 1, lastReactionTime: 2.6, lastSeenAt: Self.referenceDate)
+            }
         }
         return stats
     }

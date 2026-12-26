@@ -109,10 +109,16 @@ enum QuestCatalogue {
     }
 }
 
+enum GiftContents: Equatable {
+    case outfit(Cosmetic)
+    case goldenFeather(number: Int)
+}
+
 enum Gifts {
     static let questsPerGift = 3
+    static let recipientName = "Riff"
 
-    static var count: Int {
+    static var outfitCount: Int {
         Cosmetics.all.count { cosmetic in
             if case .gift = cosmetic.unlock { return true }
             return false
@@ -120,11 +126,22 @@ enum Gifts {
     }
 
     static func opened(questsCompleted: Int) -> Int {
-        min(questsCompleted / questsPerGift, count)
+        questsCompleted / questsPerGift
     }
 
-    static func questsTowardsNext(questsCompleted: Int) -> Int? {
-        opened(questsCompleted: questsCompleted) == count ? nil : questsCompleted % questsPerGift
+    static func questsTowardsNext(questsCompleted: Int) -> Int {
+        questsCompleted % questsPerGift
+    }
+
+    static func goldenFeathers(giftsOpened: Int) -> Int {
+        max(0, giftsOpened - outfitCount)
+    }
+
+    static func contents(ofGift number: Int) -> GiftContents {
+        if let outfit = Cosmetics.gift(number: number) {
+            return .outfit(outfit)
+        }
+        return .goldenFeather(number: number - outfitCount)
     }
 }
 
@@ -138,12 +155,10 @@ struct QuestStatus: Identifiable, Equatable {
 
 struct DailyQuestBoard: Equatable {
     let statuses: [QuestStatus]
-    let questsTowardsNextGift: Int?
-    let nextGift: Cosmetic?
+    let questsTowardsNextGift: Int
+    let nextGift: GiftContents
 
-    static let empty = DailyQuestBoard(statuses: [], questsTowardsNextGift: nil, nextGift: nil)
-
-    init(statuses: [QuestStatus], questsTowardsNextGift: Int?, nextGift: Cosmetic?) {
+    init(statuses: [QuestStatus], questsTowardsNextGift: Int, nextGift: GiftContents) {
         self.statuses = statuses
         self.questsTowardsNextGift = questsTowardsNextGift
         self.nextGift = nextGift
@@ -153,7 +168,7 @@ struct DailyQuestBoard: Equatable {
         let activity = record.activity(on: now, calendar: calendar)
         statuses = quests.map { QuestStatus(quest: $0, progress: $0.progress(in: activity)) }
         questsTowardsNextGift = Gifts.questsTowardsNext(questsCompleted: record.questsCompleted)
-        nextGift = Cosmetics.gift(number: record.giftsOpened + 1)
+        nextGift = Gifts.contents(ofGift: record.giftsOpened + 1)
     }
 
     var completedCount: Int { statuses.count(where: \.isComplete) }

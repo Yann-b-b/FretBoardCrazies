@@ -3,11 +3,15 @@ import Foundation
 
 struct FrameFixtureConfiguration: Encodable {
     enum Progress: String, Encodable {
-        case empty, nearYellowBelt, midway, complete
+        case empty, nearYellowBelt, pathStarted, pathAhead, midway, complete
     }
 
     enum Collection: String, Encodable {
-        case none, partEarned, allEarned
+        case none, trophyReady, giftReady, partEarned, allEarned, veteran
+    }
+
+    enum Tab: String, Encodable {
+        case path, drill, progress, achievements, tuner, settings
     }
 
     enum Microphone: String, Encodable {
@@ -27,6 +31,11 @@ struct FrameFixtureConfiguration: Encodable {
     var subscribed = false
     var unseenUnlocks = false
     var startingCombo = 0
+    var startingSessionCount = 0
+    var startingTab: Tab? = .drill
+    var sessionGoal: Int?
+    var motion = false
+    var showsTouches = false
     var nameNoteOnly = false
     var microphone = Microphone.granted
     var pitches: [ScriptedPitch] = []

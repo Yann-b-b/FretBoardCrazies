@@ -13,9 +13,9 @@ struct ProPaywallView: View {
 
     private static let benefits = [
         Benefit(systemImage: "scope", title: "Weak spots drill", detail: "Only the notes that slow you down"),
-        Benefit(systemImage: "clock.arrow.circlepath", title: "Rusty notes drill", detail: "Brings back notes before they fade"),
+        Benefit(systemImage: "clock.arrow.circlepath", title: "Dust-off drill", detail: "Brings back notes before they fade"),
         Benefit(systemImage: "chart.bar.doc.horizontal", title: "Mastery by string and note", detail: "See what you know and what you avoid"),
-        Benefit(systemImage: "calendar", title: "Weekly report", detail: "This week against last week"),
+        Benefit(systemImage: "calendar", title: "Weekly report and pace", detail: "Your week, and when you will finish"),
         Benefit(systemImage: "chart.line.uptrend.xyaxis", title: "Full history", detail: "Every day, not just the last \(TrendWindow.freeDays)"),
         Benefit(systemImage: "sparkles", title: "Pro looks", detail: "A board, a flame and 3 outfits for Riff")
     ]

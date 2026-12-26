@@ -12,7 +12,8 @@ final class DrillViewModel: ObservableObject {
     @Published private(set) var lastWrongPosition: FretPosition?
     @Published private(set) var isMicrophoneAccessDenied = false
     @Published private(set) var upcomingPrompt: DrillPrompt?
-    @Published private(set) var justCompletedQuest: Quest?
+    @Published private(set) var announcement: DrillAnnouncement?
+    @Published private(set) var sessionTally: SessionTally?
     @Published private(set) var questBoard: DailyQuestBoard
 
     private let input: NoteInputSource
@@ -37,6 +38,7 @@ final class DrillViewModel: ObservableObject {
     private let successHoldSeconds: TimeInterval
     private let instrument: Instrument
     private let focusItems: Set<DrillItemKey>?
+    private let session: SessionProgress?
 
     private var inputSubscription: AnyCancellable?
     private var countdownToken: AnyCancellable?
@@ -66,7 +68,8 @@ final class DrillViewModel: ObservableObject {
         startingCombo: Int = 0,
         successHoldSeconds: TimeInterval = 1.0,
         instrument: Instrument = Instruments.guitar,
-        focusItems: Set<DrillItemKey>? = nil
+        focusItems: Set<DrillItemKey>? = nil,
+        session: SessionProgress? = nil
     ) {
         self.input = input
         self.microphonePermission = microphonePermission
@@ -90,8 +93,10 @@ final class DrillViewModel: ObservableObject {
         self.successHoldSeconds = successHoldSeconds
         self.instrument = instrument
         self.focusItems = focusItems
+        self.session = session
+        self.sessionTally = session?.tally
         self.questBoard = playerRecordStore.questBoard(quests: questsForDay(clock.now()), now: clock.now())
-        self.todayCount = dailyHistoryStore.todayReps(for: instrument, now: clock.now())
+        self.todayCount = playerRecordStore.todayCount(now: clock.now())
         self.beltRank = BeltRank.from(stats: progressRepository.loadAll(for: instrument), maxBox: DrillTuning.maxBox, universeSize: DrillTuning.universeSize(for: instrument))
 
         stateMachine.onStateChange = { [weak self] newState in
@@ -104,7 +109,7 @@ final class DrillViewModel: ObservableObject {
         autoAdvanceToken = nil
         comboCount = startingCombo
         upcomingPrompt = nil
-        justCompletedQuest = nil
+        announcement = nil
         lastWrongPosition = nil
         errorMessage = nil
         isMicrophoneAccessDenied = false
@@ -203,7 +208,7 @@ final class DrillViewModel: ObservableObject {
         countdownToken = nil
         autoAdvanceToken = nil
         lastWrongPosition = nil
-        justCompletedQuest = nil
+        announcement = nil
         guard let prompt = upcomingPrompt ?? nextPrompt(excluding: promptOnScreen?.itemKey) else {
             stop()
             return
@@ -262,22 +267,19 @@ final class DrillViewModel: ObservableObject {
         progressRepository.save(all, for: instrument)
         let mastered = all.values.count { $0.box >= DrillTuning.maxBox }
         dailyHistoryStore.recordCorrect(for: instrument, now: clock.now(), reactionTime: reactionTime, masteredCount: mastered)
-        todayCount = dailyHistoryStore.todayReps(for: instrument, now: clock.now())
         beltRank = BeltRank.from(stats: all, maxBox: DrillTuning.maxBox, universeSize: DrillTuning.universeSize(for: instrument))
         let answer = CorrectAnswer(
             key: prompt.itemKey,
             combo: comboCount,
             isFast: isFast,
-            belt: beltRank.belt,
-            masteredStringCount: MasteryBreakdown.masteredStringCount(
-                stats: all,
-                universe: instrument.drillUniverse,
-                stringCount: instrument.stringCount,
-                maxBox: DrillTuning.maxBox
-            )
+            standing: InstrumentStanding.from(stats: all, instrument: instrument)
         )
         let quests = questsForDay(clock.now())
-        justCompletedQuest = playerRecordStore.recordCorrect(answer, quests: quests, now: clock.now()).completedQuests.last
+        let recorded = playerRecordStore.recordCorrect(answer, quests: quests, now: clock.now())
+        let reachedSessionGoal = session.flatMap { $0.recordCorrect() ? $0.tally.goal : nil }
+        sessionTally = session?.tally
+        todayCount = recorded.record.todayCount(on: clock.now(), calendar: .current)
+        announcement = DrillAnnouncement.mostImportant(reachedSessionGoal: reachedSessionGoal, recorded: recorded)
         questBoard = playerRecordStore.questBoard(quests: quests, now: clock.now())
     }
 

@@ -23,6 +23,7 @@ enum CosmeticTileState: Equatable {
         case .trophy(let id): self = .locked(Achievements.all.first { $0.id == id }?.title ?? "Trophy")
         case .belt(let belt): self = .locked("\(belt.displayName) belt")
         case .gift(let number): self = .locked("Gift \(number)")
+        case .farGoal(let id): self = .locked(FarGoals.goal(withID: id)?.title ?? "Far goal")
         case .pro: self = .needsPro
         }
     }

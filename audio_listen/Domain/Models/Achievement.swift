@@ -1,19 +1,29 @@
 import Foundation
 
-enum TrophyEmblem: String, CaseIterable {
-    case pick, medal, record
-    case bronzeCup, silverCup, goldCup
-    case metronome, amp
-    case skyCalendar, violetCalendar, goldCalendar
-    case jadeStar, goldStar
-    case sun, rosette
+enum TrophyGroup: String, CaseIterable, Identifiable {
+    case streaks
+    case volume
+    case days
+    case mastery
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .streaks: "Streaks"
+        case .volume: "Notes played"
+        case .days: "Days practised"
+        case .mastery: "Notes and strings mastered"
+        }
+    }
 }
 
 struct Achievement: Identifiable {
     let id: String
+    let group: TrophyGroup
     let title: String
     let detail: String
-    let emblem: TrophyEmblem
+    let spriteName: String
     let goal: Int
     let measure: (PlayerRecord) -> Int
 
@@ -27,31 +37,94 @@ struct Achievement: Identifiable {
 }
 
 enum Achievements {
-    private static let fastSeconds = Int(DrillTuning.fastReactionSeconds)
+    private static let streakRule = "in a row under \(Int(DrillTuning.fastReactionSeconds)) s"
 
-    static let firstNotes = Achievement(id: "first-notes", title: "First notes", detail: "10 correct answers", emblem: .pick, goal: 10, measure: \.totalCorrect)
-    static let tenCombo = Achievement(id: "ten-combo", title: "10 combo", detail: "10 in a row, each under \(fastSeconds) s", emblem: .bronzeCup, goal: 10, measure: \.bestCombo)
-    static let threeDays = Achievement(id: "three-days", title: "Three days", detail: "Practise on 3 days", emblem: .skyCalendar, goal: 3, measure: \.practiceDayCount)
-    static let fiftyInADay = Achievement(id: "fifty-in-a-day", title: "50 in a day", detail: "50 correct in one day", emblem: .metronome, goal: 50, measure: \.bestDayCount)
-    static let fiveQuests = Achievement(id: "five-quests", title: "Quest starter", detail: "Finish 5 daily quests", emblem: .jadeStar, goal: 5, measure: \.questsCompleted)
+    static let tenStreak = Achievement(
+        id: "ten-streak", group: .streaks, title: "10 streak", detail: "10 \(streakRule)",
+        spriteName: "trophy-bronze", goal: 10, measure: \.bestCombo
+    )
+    static let twentyFiveStreak = Achievement(
+        id: "twenty-five-streak", group: .streaks, title: "25 streak", detail: "25 \(streakRule)",
+        spriteName: "trophy-silver", goal: 25, measure: \.bestCombo
+    )
+    static let fiftyStreak = Achievement(
+        id: "fifty-streak", group: .streaks, title: "50 streak", detail: "50 \(streakRule)",
+        spriteName: "trophy-gold", goal: 50, measure: \.bestCombo
+    )
+    static let hundredStreak = Achievement(
+        id: "hundred-streak", group: .streaks, title: "100 streak", detail: "100 \(streakRule)",
+        spriteName: "trophy-crown", goal: 100, measure: \.bestCombo
+    )
 
-    static let twentyFiveCombo = Achievement(id: "twenty-five-combo", title: "25 combo", detail: "25 in a row, each under \(fastSeconds) s", emblem: .silverCup, goal: 25, measure: \.bestCombo)
-    static let fiveHundredNotes = Achievement(id: "five-hundred-notes", title: "500 notes", detail: "500 correct answers", emblem: .medal, goal: 500, measure: \.totalCorrect)
-    static let sevenDays = Achievement(id: "seven-days", title: "Seven days", detail: "Practise on 7 days", emblem: .violetCalendar, goal: 7, measure: \.practiceDayCount)
-    static let perfectDay = Achievement(id: "perfect-day", title: "Perfect day", detail: "All 3 quests in one day", emblem: .sun, goal: 1, measure: \.perfectDayCount)
-    static let hundredInADay = Achievement(id: "hundred-in-a-day", title: "100 in a day", detail: "100 correct in one day", emblem: .amp, goal: 100, measure: \.bestDayCount)
+    static let firstNotes = Achievement(
+        id: "first-notes", group: .volume, title: "First notes", detail: "10 correct",
+        spriteName: "keepsake-note", goal: 10, measure: \.totalCorrect
+    )
+    static let hundredInADay = Achievement(
+        id: "hundred-in-a-day", group: .volume, title: "100 in a day", detail: "100 correct in a day",
+        spriteName: "keepsake-medal", goal: 100, measure: \.bestDayCount
+    )
+    static let fiveHundredNotes = Achievement(
+        id: "five-hundred-notes", group: .volume, title: "500 notes", detail: "500 correct",
+        spriteName: "keepsake-amp", goal: 500, measure: \.totalCorrect
+    )
+    static let thousandNotes = Achievement(
+        id: "thousand-notes", group: .volume, title: "1,000 notes", detail: "1,000 correct",
+        spriteName: "keepsake-record", goal: 1000, measure: \.totalCorrect
+    )
+    static let fiveThousandNotes = Achievement(
+        id: "five-thousand-notes", group: .volume, title: "5,000 notes", detail: "5,000 correct",
+        spriteName: "keepsake-record-platinum", goal: 5000, measure: \.totalCorrect
+    )
 
-    static let stringMaster = Achievement(id: "string-master", title: "String master", detail: "Master every note on a string", emblem: .rosette, goal: 1, measure: \.masteredStringCount)
-    static let fiftyCombo = Achievement(id: "fifty-combo", title: "50 combo", detail: "50 in a row, each under \(fastSeconds) s", emblem: .goldCup, goal: 50, measure: \.bestCombo)
-    static let twentyFiveQuests = Achievement(id: "twenty-five-quests", title: "Quest hunter", detail: "Finish 25 daily quests", emblem: .goldStar, goal: 25, measure: \.questsCompleted)
-    static let twoThousandNotes = Achievement(id: "two-thousand-notes", title: "2,000 notes", detail: "2,000 correct answers", emblem: .record, goal: 2000, measure: \.totalCorrect)
-    static let thirtyDays = Achievement(id: "thirty-days", title: "Thirty days", detail: "Practise on 30 days", emblem: .goldCalendar, goal: 30, measure: \.practiceDayCount)
+    static let threeDayHabit = Achievement(
+        id: "three-day-habit", group: .days, title: "3 days", detail: "Practise on 3 days",
+        spriteName: "keepsake-metronome", goal: 3, measure: \.practiceDayCount
+    )
+    static let sevenDayHabit = Achievement(
+        id: "seven-day-habit", group: .days, title: "7 days", detail: "Practise on 7 days",
+        spriteName: "keepsake-calendar-week", goal: 7, measure: \.practiceDayCount
+    )
+    static let thirtyDayHabit = Achievement(
+        id: "thirty-day-habit", group: .days, title: "30 days", detail: "Practise on 30 days",
+        spriteName: "keepsake-calendar-month", goal: 30, measure: \.practiceDayCount
+    )
+    static let hundredDayHabit = Achievement(
+        id: "hundred-day-habit", group: .days, title: "100 days", detail: "Practise on 100 days",
+        spriteName: "keepsake-calendar-hundred", goal: 100, measure: \.practiceDayCount
+    )
+
+    static let firstNoteMastered = Achievement(
+        id: "first-note-mastered", group: .mastery, title: "First mastery", detail: "Master 1 note",
+        spriteName: "keepsake-star", goal: 1, measure: \.masteredNoteCount
+    )
+    static let twelveNotesMastered = Achievement(
+        id: "twelve-notes-mastered", group: .mastery, title: "A dozen", detail: "Master 12 notes",
+        spriteName: "keepsake-gem", goal: 12, measure: \.masteredNoteCount
+    )
+    static let oneStringMastered = Achievement(
+        id: "one-string-mastered", group: .mastery, title: "One string", detail: "Master a whole string",
+        spriteName: "keepsake-rosette-blue", goal: 1, measure: \.masteredStringCount
+    )
+    static let twoStringsMastered = Achievement(
+        id: "two-strings-mastered", group: .mastery, title: "Two strings", detail: "Master 2 strings",
+        spriteName: "keepsake-rosette-red", goal: 2, measure: \.masteredStringCount
+    )
+    static let fourStringsMastered = Achievement(
+        id: "four-strings-mastered", group: .mastery, title: "Four strings", detail: "Master 4 strings",
+        spriteName: "keepsake-rosette-gold", goal: 4, measure: \.masteredStringCount
+    )
 
     static let all = [
-        firstNotes, tenCombo, threeDays, fiftyInADay, fiveQuests,
-        twentyFiveCombo, fiveHundredNotes, sevenDays, perfectDay, hundredInADay,
-        stringMaster, fiftyCombo, twentyFiveQuests, twoThousandNotes, thirtyDays
+        tenStreak, twentyFiveStreak, fiftyStreak, hundredStreak,
+        firstNotes, hundredInADay, fiveHundredNotes, thousandNotes, fiveThousandNotes,
+        threeDayHabit, sevenDayHabit, thirtyDayHabit, hundredDayHabit,
+        firstNoteMastered, twelveNotesMastered, oneStringMastered, twoStringsMastered, fourStringsMastered
     ]
+
+    static func trophies(in group: TrophyGroup) -> [Achievement] {
+        all.filter { $0.group == group }
+    }
 
     static func earnedIDs(in record: PlayerRecord) -> Set<String> {
         Set(all.filter { $0.isEarned(in: record) }.map(\.id))

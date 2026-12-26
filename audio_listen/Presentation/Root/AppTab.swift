@@ -1,4 +1,5 @@
-enum AppTab: CaseIterable, Identifiable {
+enum AppTab: String, CaseIterable, Identifiable {
+    case path
     case drill
     case chords
     case suggest
@@ -12,6 +13,7 @@ enum AppTab: CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .drill: "Drill"
+        case .path: "Path"
         case .chords: "Chords"
         case .suggest: "Suggest"
         case .progress: "Progress"
@@ -24,6 +26,7 @@ enum AppTab: CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .drill: "guitars.fill"
+        case .path: "map.fill"
         case .chords: "pianokeys"
         case .suggest: "wand.and.stars"
         case .progress: "chart.bar.fill"
@@ -34,6 +37,18 @@ enum AppTab: CaseIterable, Identifiable {
     }
 }
 
+extension AppTab {
+    static let firstLaunch = AppTab.path
+
+    static func opening(overridden: AppTab?, lastOpenName: String?) -> AppTab {
+        if let overridden { return overridden }
+        guard let lastOpen = lastOpenName.flatMap(AppTab.init(rawValue:)), ReleaseScope.shippingTabs.contains(lastOpen) else {
+            return firstLaunch
+        }
+        return lastOpen
+    }
+}
+
 enum ReleaseScope {
-    static let shippingTabs: [AppTab] = [.drill, .progress, .achievements, .tuner, .settings]
+    static let shippingTabs: [AppTab] = [.path, .drill, .progress, .achievements, .tuner, .settings]
 }

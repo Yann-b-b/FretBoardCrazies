@@ -1,16 +1,3 @@
-function paintPick(k, t) {
-  const { PAL } = k;
-  const drop = k.backOut(k.seg(t, 0, 0.6));
-  k.at(512, 520, { scale: drop, rot: -0.06 + 0.05 * k.wob(t, 1.5) }, () => {
-    const pick = k.blob([[-225, -270], [0, -335], [225, -270], [262, -80], [0, 345], [-262, -80]], 0.62);
-    k.shape(pick, { fill: PAL.jade, shade: PAL.jadeDeep, shadeDx: -30, shadeDy: -26 });
-    k.gloss(-150, -190, 50, 130, 0.5);
-    k.gloss(-80, -262, 34, 56, 1.0);
-    k.face(0, -70, 112, { eyes: 'happy' });
-  });
-  k.sparkle(810, 250, 48 * k.backOut(k.seg(t, 0.5, 1)), PAL.gold, 0.2);
-}
-
 function paintMetronome(k, t) {
   const { PAL } = k;
   const appear = k.backOut(k.seg(t, 0, 0.6));
@@ -59,103 +46,128 @@ function paintAmp(k, t) {
   });
 }
 
-function paintRecord(k, t) {
+function paintRecord(k, t, { disc, discDeep, sparkle }) {
   const { PAL } = k;
   const appear = k.backOut(k.seg(t, 0, 0.6));
   k.at(512, 512, { scale: appear, rot: 0.3 * (1 - k.ease(k.seg(t, 0, 0.8))) }, () => {
-    k.shape(k.ellipse(0, 0, 355), { fill: PAL.gold, shade: PAL.goldDeep, shadeDx: -40, shadeDy: -26 });
-    for (const radius of [300, 250, 200]) k.shape(k.ellipse(0, 0, radius), { fill: 'rgba(0, 0, 0, 0)', outline: PAL.goldDeep, lw: 7 });
+    k.shape(k.ellipse(0, 0, 355), { fill: disc, shade: discDeep, shadeDx: -40, shadeDy: -26 });
+    for (const radius of [300, 250, 200]) k.shape(k.ellipse(0, 0, radius), { fill: 'rgba(0, 0, 0, 0)', outline: discDeep, lw: 7 });
     k.gloss(-215, -200, 50, 170, 0.8);
     k.gloss(-120, -285, 34, 60, 1.1);
     k.shape(k.ellipse(0, 0, 150), { fill: PAL.cream, shade: PAL.grille, shadeDx: -16, shadeDy: -12, lw: 16 });
     k.face(0, -14, 70, { eyes: 'star', mouth: 'grin' });
   });
-  k.sparkle(840, 200, 54 * k.backOut(k.seg(t, 0.5, 1)), PAL.gold, 0.2);
-  k.sparkle(190, 820, 40 * k.backOut(k.seg(t, 0.6, 1)), PAL.gold, -0.2);
+  k.sparkle(840, 200, 54 * k.backOut(k.seg(t, 0.5, 1)), sparkle, 0.2);
+  k.sparkle(190, 820, 40 * k.backOut(k.seg(t, 0.6, 1)), sparkle, -0.2);
 }
 
-sprite('keepsake-pick', paintPick);
+function paintNote(k, t) {
+  const { PAL } = k;
+  const appear = k.backOut(k.seg(t, 0, 0.6));
+  k.at(512, 540, { scale: appear, rot: 0.05 * k.wob(t, 1.5) }, () => {
+    k.line([[90, 190], [90, -330], [300, -250]], { lw: 120 });
+    k.line([[90, 190], [90, -330], [300, -250]], { lw: 60, color: PAL.skyDeep });
+    k.shape(k.ellipse(-70, 200, 235, 185, -0.3), { fill: PAL.sky, shade: PAL.skyDeep, shadeDx: -34, shadeDy: -22 });
+    k.gloss(-200, 110, 44, 96, 0.5);
+    k.face(-70, 185, 96, { eyes: 'happy' });
+  });
+  k.sparkle(250, 250, 46 * k.backOut(k.seg(t, 0.5, 1)), PAL.gold, 0.2);
+}
+
+function paintStar(k, t) {
+  const { PAL } = k;
+  const appear = k.backOut(k.seg(t, 0, 0.6));
+  k.at(512, 540, { scale: appear, rot: 0.06 * k.wob(t, 1.5) }, () => {
+    const star = k.blob(k.starPoints(0, 0, 370, 205), 0.28);
+    k.shape(star, { fill: PAL.gold, shade: PAL.goldDeep, shadeDx: -30, shadeDy: -26 });
+    k.gloss(-120, -150, 40, 90, 0.6);
+    k.face(0, 20, 100, { eyes: 'wide', mouth: 'grin', blushColor: 'rgba(214, 120, 20, 0.5)' });
+  });
+  k.sparkle(835, 235, 44 * k.backOut(k.seg(t, 0.5, 1)), PAL.cream, 0.2);
+}
+
+function paintGem(k, t) {
+  const { PAL } = k;
+  const appear = k.backOut(k.seg(t, 0, 0.6));
+  k.at(512, 530, { scale: appear, sy: 1 + 0.03 * k.wob(t, 2) }, () => {
+    const gem = k.polygon([[-190, -280], [190, -280], [340, -90], [0, 330], [-340, -90]]);
+    k.shape(gem, { fill: PAL.violet, shade: PAL.violetDeep, shadeDx: -40, shadeDy: -24 });
+    k.line([[-340, -90], [340, -90]], { lw: 12, color: PAL.violetDeep });
+    k.line([[-190, -280], [-110, -90], [0, 330]], { lw: 12, color: PAL.violetDeep });
+    k.line([[190, -280], [110, -90], [0, 330]], { lw: 12, color: PAL.violetDeep });
+    k.gloss(-200, -190, 40, 90, 0.7);
+    k.face(0, 20, 92, { eyes: 'star', blushColor: 'rgba(255, 190, 220, 0.6)' });
+  });
+  k.sparkle(840, 240, 52 * k.backOut(k.seg(t, 0.5, 1)), PAL.gold, 0.2);
+  k.sparkle(200, 760, 38 * k.backOut(k.seg(t, 0.6, 1)), PAL.gold, -0.2);
+}
+
+function paintCalendar(k, t, { band, bandDeep, eyes, sparkle = null }) {
+  const { PAL } = k;
+  const appear = k.backOut(k.seg(t, 0, 0.6));
+  k.at(512, 540, { scale: appear, rot: -0.04 + 0.03 * k.wob(t, 1.5) }, () => {
+    k.shape(k.roundRect(-290, -250, 580, 560, 70), { fill: PAL.cream, shade: PAL.grille, shadeDx: -30, shadeDy: -22 });
+    const top = new Path2D();
+    top.roundRect(-290, -250, 580, 190, [70, 70, 0, 0]);
+    k.shape(top, { fill: band, shade: bandDeep, shadeDy: -30 });
+    for (const x of [-150, 150]) {
+      k.line([[x, -320], [x, -200]], { lw: 84 });
+      k.line([[x, -320], [x, -200]], { lw: 32, color: PAL.silver });
+    }
+    k.gloss(-225, -185, 36, 80, 0.4);
+    k.face(0, 95, 104, { eyes });
+  });
+  if (sparkle) {
+    k.sparkle(850, 250, 50 * k.backOut(k.seg(t, 0.5, 1)), sparkle, 0.2);
+    k.sparkle(175, 800, 36 * k.backOut(k.seg(t, 0.6, 1)), sparkle, -0.2);
+  }
+}
+
+function paintRosette(k, t, { ribbon, ribbonDeep, eyes, mouth = 'smile' }) {
+  const { PAL } = k;
+  const appear = k.backOut(k.seg(t, 0, 0.6));
+  k.at(512, 440, { scale: appear, rot: 0.04 * k.wob(t, 1.5) }, () => {
+    for (const side of [-1, 1]) {
+      const tail = k.polygon([[side * 30, 120], [side * 210, 120], [side * 250, 450], [side * 150, 380], [side * 60, 450]]);
+      k.shape(tail, { fill: ribbon, shade: ribbonDeep, shadeDx: side * -30 });
+    }
+    const frill = k.blob(k.starPoints(0, 0, 315, 262, 12), 0.5);
+    k.shape(frill, { fill: ribbon, shade: ribbonDeep, shadeDx: -34, shadeDy: -24 });
+    k.shape(k.ellipse(0, 0, 200), { fill: PAL.cream, shade: PAL.grille, shadeDx: -18, shadeDy: -14, lw: 18 });
+    k.gloss(-225, -150, 40, 90, 0.7);
+    k.face(0, -10, 88, { eyes, mouth });
+  });
+  k.sparkle(835, 200, 46 * k.backOut(k.seg(t, 0.5, 1)), PAL.gold, 0.2);
+}
+
+function paintCrown(k, t) {
+  const { PAL } = k;
+  const appear = k.backOut(k.seg(t, 0, 0.6));
+  k.at(512, 560, { scale: appear, sy: 1 + 0.04 * k.wob(t, 1.5) }, () => {
+    const crown = k.polygon([[-310, 230], [-350, -200], [-170, -40], [0, -300], [170, -40], [350, -200], [310, 230]]);
+    k.shape(crown, { fill: PAL.gold, shade: PAL.goldDeep, shadeDx: -40, shadeDy: -20 });
+    k.shape(k.roundRect(-330, 170, 660, 110, 40), { fill: PAL.orange, shade: PAL.orangeDeep, shadeDy: -26 });
+    for (const [x, y] of [[-350, -200], [0, -300], [350, -200]]) k.shape(k.ellipse(x, y, 52), { fill: PAL.red, shade: PAL.redDeep, shadeDx: -14, shadeDy: -10, lw: 20 });
+    for (const x of [-190, 0, 190]) k.shape(k.ellipse(x, 225, 26), { fill: PAL.cream, lw: 12 });
+    k.gloss(-255, -40, 36, 110, 0.2);
+    k.face(0, 40, 108, { eyes: 'star', mouth: 'grin', blushColor: 'rgba(214, 120, 20, 0.5)' });
+  });
+  k.sparkle(200, 200, 54 * k.backOut(k.seg(t, 0.5, 1)), PAL.cream, 0.2);
+  k.sparkle(850, 330, 44 * k.backOut(k.seg(t, 0.6, 1)), PAL.gold, -0.2);
+}
+
 sprite('keepsake-metronome', paintMetronome);
 sprite('keepsake-medal', paintMedal);
 sprite('keepsake-amp', paintAmp);
-sprite('keepsake-record', paintRecord);
-
-function paintCalendar(k, t, { band, bandDeep }) {
-  const { PAL } = k;
-  const appear = k.backOut(k.seg(t, 0, 0.6));
-  k.at(512, 530, { scale: appear, rot: -0.05 + 0.03 * k.wob(t, 1.5) }, () => {
-    k.shape(k.roundRect(-270, -250, 540, 520, 70), { fill: PAL.cream, shade: PAL.grilleDeep, shadeDx: -26, shadeDy: -20 });
-    k.shape(k.roundRect(-270, -250, 540, 170, 70), { fill: band, shade: bandDeep, shadeDx: -26 });
-    k.shape(k.roundRect(-270, -140, 540, 60, 0), { fill: band, outline: null });
-    k.line([[-270, -82], [270, -82]], { lw: 26 });
-    for (const side of [-1, 1]) {
-      k.line([[side * 130, -310], [side * 130, -200]], { lw: 78 });
-      k.line([[side * 130, -310], [side * 130, -200]], { lw: 28, color: PAL.silver });
-    }
-    k.gloss(-200, -195, 28, 70, 0.4);
-    k.face(0, 80, 108, { eyes: 'happy' });
-  });
-  k.sparkle(840, 260, 46 * k.backOut(k.seg(t, 0.5, 1)), PAL.gold, 0.2);
-}
-
-function paintStar(k, t, { fill, deep }) {
-  const { PAL } = k;
-  const appear = k.backOut(k.seg(t, 0, 0.6));
-  k.at(512, 535, { scale: appear, rot: 0.05 * k.wob(t, 1.5) }, () => {
-    k.shape(k.blob(k.starPoints(0, 0, 350, 195, 5), 0.3), { fill, shade: deep, shadeDx: -34, shadeDy: -24 });
-    k.gloss(-120, -150, 40, 100, 0.5);
-    k.face(0, 20, 108, { eyes: 'wink', mouth: 'grin' });
-  });
-  k.sparkle(820, 210, 44 * k.backOut(k.seg(t, 0.5, 1)), PAL.cream, 0.2);
-}
-
-function paintSun(k, t) {
-  const { PAL } = k;
-  const appear = k.backOut(k.seg(t, 0, 0.6));
-  k.at(512, 512, { scale: appear, rot: 0.25 * (1 - k.ease(k.seg(t, 0, 0.8))) }, () => {
-    k.shape(k.blob(k.starPoints(0, 0, 360, 262, 10), 0.35), { fill: PAL.amber, shade: PAL.orange, shadeDx: -22, shadeDy: -18 });
-    k.shape(k.ellipse(0, 0, 225), { fill: PAL.gold, shade: PAL.goldDeep, shadeDx: -28, shadeDy: -20 });
-    k.gloss(-130, -120, 40, 100, 0.7);
-    k.face(0, -5, 108, { eyes: 'happy', mouth: 'grin', blushColor: 'rgba(214, 120, 20, 0.5)' });
-  });
-}
-
-function paintRosette(k, t) {
-  const { PAL } = k;
-  const appear = k.backOut(k.seg(t, 0, 0.6));
-  k.at(512, 450, { scale: appear, rot: 0.04 * k.wob(t, 1.5) }, () => {
-    k.shape(k.polygon([[-150, 120], [-40, 120], [-70, 430], [-150, 360], [-235, 400]]), { fill: PAL.skyDeep });
-    k.shape(k.polygon([[150, 120], [40, 120], [70, 430], [150, 360], [235, 400]]), { fill: PAL.sky });
-    k.shape(k.blob(k.starPoints(0, 0, 300, 255, 12), 0.4), { fill: PAL.sky, shade: PAL.skyDeep, shadeDx: -30, shadeDy: -22 });
-    k.shape(k.ellipse(0, 0, 195), { fill: PAL.cream, shade: PAL.grille, shadeDx: -18, shadeDy: -14, lw: 18 });
-    k.gloss(-205, -150, 30, 70, 0.7);
-    k.face(0, -5, 96, { eyes: 'star', mouth: 'grin' });
-  });
-}
-
-function paintGift(k, t) {
-  const { PAL } = k;
-  const appear = k.backOut(k.seg(t, 0, 0.6));
-  k.at(512, 850, { scale: appear, sy: 1 + 0.03 * k.wob(t, 2) }, () => {
-    for (const side of [-1, 1]) {
-      k.shape(k.blob([[side * 10, -505], [side * 150, -650], [side * 235, -560], [side * 120, -470]], 0.6), { fill: PAL.gold, shade: PAL.goldDeep, shadeDy: -14, lw: 24 });
-    }
-    k.shape(k.roundRect(-250, -400, 500, 400, 50), { fill: PAL.jade, shade: PAL.jadeDeep, shadeDx: -30, shadeDy: -20 });
-    k.shape(k.roundRect(-45, -400, 90, 400, 0), { fill: PAL.gold, outline: null });
-    k.shape(k.roundRect(-290, -500, 580, 130, 44), { fill: PAL.jade, shade: PAL.jadeDeep, shadeDx: -30 });
-    k.shape(k.roundRect(-45, -490, 90, 110, 0), { fill: PAL.gold, outline: null });
-    k.shape(k.ellipse(0, -505, 44), { fill: PAL.gold, shade: PAL.goldDeep, shadeDy: -10, lw: 22 });
-    k.gloss(-225, -450, 26, 60, 0.5);
-    k.face(0, -200, 96, { eyes: 'happy' });
-  });
-  k.sparkle(850, 300, 46 * k.backOut(k.seg(t, 0.5, 1)), PAL.gold, 0.2);
-}
-
-sprite('keepsake-calendar-sky', (k, t) => paintCalendar(k, t, { band: PAL.sky, bandDeep: PAL.skyDeep }));
-sprite('keepsake-calendar-violet', (k, t) => paintCalendar(k, t, { band: PAL.violet, bandDeep: PAL.violetDeep }));
-sprite('keepsake-calendar-gold', (k, t) => paintCalendar(k, t, { band: PAL.gold, bandDeep: PAL.goldDeep }));
-sprite('keepsake-star-jade', (k, t) => paintStar(k, t, { fill: PAL.jade, deep: PAL.jadeDeep }));
-sprite('keepsake-star-gold', (k, t) => paintStar(k, t, { fill: PAL.gold, deep: PAL.goldDeep }));
-sprite('keepsake-sun', paintSun);
-sprite('keepsake-rosette', paintRosette);
-sprite('gift-box', paintGift);
+sprite('keepsake-record', (k, t) => paintRecord(k, t, { disc: PAL.gold, discDeep: PAL.goldDeep, sparkle: PAL.gold }));
+sprite('keepsake-record-platinum', (k, t) => paintRecord(k, t, { disc: PAL.platinum, discDeep: PAL.platinumDeep, sparkle: PAL.cream }));
+sprite('keepsake-note', paintNote);
+sprite('keepsake-star', paintStar);
+sprite('keepsake-gem', paintGem);
+sprite('keepsake-calendar-week', (k, t) => paintCalendar(k, t, { band: PAL.sky, bandDeep: PAL.skyDeep, eyes: 'normal' }));
+sprite('keepsake-calendar-month', (k, t) => paintCalendar(k, t, { band: PAL.jade, bandDeep: PAL.jadeDeep, eyes: 'happy' }));
+sprite('keepsake-calendar-hundred', (k, t) => paintCalendar(k, t, { band: PAL.gold, bandDeep: PAL.goldDeep, eyes: 'star', sparkle: PAL.gold }));
+sprite('keepsake-rosette-blue', (k, t) => paintRosette(k, t, { ribbon: PAL.sky, ribbonDeep: PAL.skyDeep, eyes: 'normal' }));
+sprite('keepsake-rosette-red', (k, t) => paintRosette(k, t, { ribbon: PAL.red, ribbonDeep: PAL.redDeep, eyes: 'happy' }));
+sprite('keepsake-rosette-gold', (k, t) => paintRosette(k, t, { ribbon: PAL.gold, ribbonDeep: PAL.goldDeep, eyes: 'star', mouth: 'grin' }));
+sprite('trophy-crown', paintCrown);

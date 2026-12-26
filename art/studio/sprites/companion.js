@@ -7,18 +7,25 @@ const FEATHERS = {
   sky: { body: PAL.sky, deep: PAL.skyDeep },
   violet: { body: PAL.violet, deep: PAL.violetDeep },
   gold: { body: PAL.gold, deep: PAL.goldDeep },
+  mint: { body: PAL.mint, deep: PAL.mintDeep },
+  berry: { body: PAL.berry, deep: PAL.berryDeep },
+  emerald: { body: PAL.emerald, deep: PAL.emeraldDeep },
+  starry: { body: PAL.indigo, deep: PAL.indigoDeep, speckle: PAL.gold },
+  snowy: { body: PAL.snow, deep: PAL.snowDeep },
 };
+
+const STARRY_SPECKLES = [[-190, -120], [-120, -205], [150, -190], [215, -70], [-215, 20], [205, 60], [-150, 110], [60, -235]];
 
 const EXPRESSIONS = {
   idle: { eyes: 'normal', beak: 'closed' },
   cheer: { eyes: 'happy', beak: 'open' },
-  oops: { eyes: 'wide', beak: 'round' },
+  oops: { eyes: 'wide', beak: 'round', worried: true },
   wink: { eyes: 'wink', beak: 'closed' },
 };
 
 const inCompanionFrame = (k, draw) => k.at(512, 600, {}, draw);
 
-function paintCompanionBody(k, { body, deep }) {
+function paintCompanionBody(k, { body, deep, speckle = null }) {
   const { PAL, ctx } = k;
   k.shape(k.blob([[170, 120], [325, 85], [345, 190], [250, 240]], 0.5), { fill: body, shade: deep, shadeDx: -14, shadeDy: -12 });
   for (const side of [-1, 1]) {
@@ -33,6 +40,9 @@ function paintCompanionBody(k, { body, deep }) {
   k.shape(bodyPath, { fill: body, shade: deep, shadeDx: -34, shadeDy: -22 });
   ctx.save();
   ctx.clip(bodyPath);
+  if (speckle) {
+    STARRY_SPECKLES.forEach(([x, y], index) => k.shape(k.star(x, y, index % 2 ? 20 : 28, index % 2 ? 9 : 12, 4), { fill: speckle, outline: null }));
+  }
   k.shape(k.ellipse(0, 165, 170, 140), { fill: PAL.cream, outline: null });
   ctx.restore();
   k.line([[14, 170], [14, 88], [52, 108]], { color: deep, lw: 20 });
@@ -54,18 +64,78 @@ function paintBeak(k, beak) {
   }
 }
 
-function paintCompanionFace(k, { eyes, beak }) {
-  k.face(0, -78, 138, { eyes, mouth: 'none', blushColor: k.PAL.blush });
-  k.at(0, 16, {}, () => paintBeak(k, beak));
+function paintWorry(k) {
+  const { PAL } = k;
+  for (const side of [-1, 1]) k.line([[side * 150, -190], [side * 62, -218]], { lw: 22 });
+  k.shape(k.blob([[196, -205], [232, -150], [196, -112], [160, -150]], 0.6), { fill: PAL.sky, shade: PAL.skyDeep, shadeDx: -8, lw: 16 });
 }
 
-const HATS = {
-  beanie: k => {
+function paintCompanionFace(k, { eyes, beak, worried = false }) {
+  k.face(0, -78, 138, { eyes, mouth: 'none', blushColor: k.PAL.blush });
+  k.at(0, 16, {}, () => paintBeak(k, beak));
+  if (worried) paintWorry(k);
+}
+
+const paintBeanie = (k, wool, woolDeep) => {
     const { PAL } = k;
     k.shape(k.ellipse(0, -400, 46), { fill: PAL.cream, shade: PAL.grilleDeep, shadeDx: -10, shadeDy: -8, lw: 22 });
-    k.shape(k.blob([[-190, -215], [-160, -330], [0, -390], [160, -330], [190, -215]], 0.5), { fill: PAL.jade, shade: PAL.jadeDeep, shadeDx: -26, shadeDy: -14 });
+    k.shape(k.blob([[-190, -215], [-160, -330], [0, -390], [160, -330], [190, -215]], 0.5), { fill: wool, shade: woolDeep, shadeDx: -26, shadeDy: -14 });
     k.shape(k.blob([[-215, -215], [-200, -262], [0, -300], [200, -262], [215, -215], [195, -185], [0, -222], [-195, -185]], 0.5), { fill: PAL.cream, shade: PAL.grilleDeep, shadeDy: -16, lw: 26 });
     k.gloss(-105, -335, 30, 56, 0.7);
+};
+
+const ringPoints = (cx, cy, rx, ry, steps = 40) =>
+  Array.from({ length: steps + 1 }, (_, step) => [cx + Math.cos((step / steps) * Math.PI * 2) * rx, cy + Math.sin((step / steps) * Math.PI * 2) * ry]);
+
+const HATS = {
+  beanie: k => paintBeanie(k, k.PAL.jade, k.PAL.jadeDeep),
+  rosebeanie: k => paintBeanie(k, k.PAL.rose, k.PAL.roseDeep),
+  explorer: k => {
+    const { PAL } = k;
+    k.shape(k.ellipse(0, -212, 292, 54), { fill: PAL.sand, shade: PAL.sandDeep, shadeDy: -16 });
+    k.shape(k.blob([[-172, -228], [-150, -345], [0, -402], [150, -345], [172, -228], [0, -205]], 0.5), { fill: PAL.sand, shade: PAL.sandDeep, shadeDx: -26, shadeDy: -12 });
+    k.line([[-160, -250], [0, -232], [160, -250]], { color: PAL.wood, lw: 30 });
+    k.gloss(-98, -338, 28, 54, 0.7);
+  },
+  graduation: k => {
+    const { PAL } = k;
+    k.shape(k.blob([[-160, -212], [-150, -296], [0, -322], [150, -296], [160, -212], [0, -186]], 0.5), { fill: PAL.indigo, shade: PAL.indigoDeep, shadeDx: -22, shadeDy: -10 });
+    k.shape(k.polygon([[-262, -322], [0, -404], [262, -322], [0, -242]]), { fill: PAL.indigo, shade: PAL.indigoDeep, shadeDy: -18 });
+    k.line([[0, -322], [176, -300], [196, -196]], { lw: 30 });
+    k.line([[0, -322], [176, -300], [196, -196]], { lw: 10, color: PAL.gold });
+    k.shape(k.blob([[176, -196], [216, -196], [226, -120], [166, -120]], 0.3), { fill: PAL.gold, shade: PAL.goldDeep, shadeDx: -8, lw: 16 });
+    k.shape(k.ellipse(0, -322, 20), { fill: PAL.gold, lw: 12 });
+  },
+  laurel: k => {
+    const { PAL } = k;
+    for (const side of [-1, 1]) {
+      for (let leaf = 0; leaf < 5; leaf++) {
+        const angle = Math.PI * (1.08 + leaf * 0.085);
+        const x = side * Math.cos(angle) * -268;
+        const y = -95 + Math.sin(angle) * 235;
+        k.shape(k.ellipse(x, y, 60, 27, side * (0.95 - leaf * 0.28)), { fill: leaf % 2 ? PAL.jade : PAL.emerald, shade: leaf % 2 ? PAL.jadeDeep : PAL.emeraldDeep, shadeDy: -8, lw: 18 });
+      }
+    }
+    k.shape(k.ellipse(0, -318, 22), { fill: PAL.gold, shade: PAL.goldDeep, shadeDy: -6, lw: 14 });
+  },
+  wizard: k => {
+    const { PAL, ctx } = k;
+    const cone = k.blob([[-158, -222], [-70, -360], [70, -452], [80, -360], [158, -222], [0, -200]], 0.4);
+    k.shape(cone, { fill: PAL.indigo, shade: PAL.indigoDeep, shadeDx: -26 });
+    ctx.save();
+    ctx.clip(cone);
+    k.shape(k.star(-40, -290, 38, 17), { fill: PAL.gold, outline: null });
+    k.shape(k.star(62, -372, 24, 11), { fill: PAL.gold, outline: null });
+    k.shape(k.star(84, -262, 20, 9, 4), { fill: PAL.cream, outline: null });
+    ctx.restore();
+    k.shape(k.ellipse(0, -218, 250, 44), { fill: PAL.indigo, shade: PAL.indigoDeep, shadeDy: -14 });
+    k.line([[-150, -246], [0, -232], [150, -246]], { color: PAL.gold, lw: 22 });
+  },
+  halo: k => {
+    const { PAL } = k;
+    const ring = ringPoints(0, -372, 150, 36);
+    k.line(ring, { lw: 62 });
+    k.line(ring, { lw: 28, color: PAL.gold });
   },
   headphones: k => {
     const { PAL } = k;
@@ -146,6 +216,15 @@ const GLASSES = {
       k.gloss(side * 92 - 28, -96, 18, 42, 0.7, 'rgba(255, 250, 225, 0.5)');
     }
   },
+  monocle: k => {
+    const { PAL } = k;
+    const chain = [[150, -30], [196, 40], [206, 120], [180, 196]];
+    k.line(chain, { lw: 24 });
+    k.line(chain, { lw: 8, color: PAL.gold });
+    k.shape(k.ellipse(92, -78, 76), { fill: PAL.lens, lw: 24 });
+    k.shape(k.ellipse(92, -78, 76), { fill: 'rgba(0, 0, 0, 0)', outline: PAL.gold, lw: 9 });
+    k.gloss(64, -104, 16, 36, 0.7);
+  },
   stars: k => {
     const { PAL } = k;
     k.line([[-40, -84], [40, -84]], { lw: 30 });
@@ -156,30 +235,44 @@ const GLASSES = {
   },
 };
 
+const paintScarf = (k, wool, woolDeep, stripe) => {
+  k.shape(k.blob([[95, 100], [175, 100], [195, 235], [110, 245]], 0.4), { fill: wool, shade: woolDeep, shadeDx: -14, lw: 22 });
+  k.shape(k.blob([[-262, 72], [0, 100], [262, 72], [255, 150], [0, 185], [-255, 150]], 0.45), { fill: wool, shade: woolDeep, shadeDy: -22 });
+  for (const x of [-150, -50, 50]) k.line([[x - 14, 104], [x + 14, 166]], { color: stripe, lw: 18 });
+};
+
+const paintBandana = (k, cloth, clothDeep) => {
+  const { PAL, ctx } = k;
+  const triangle = k.blob([[-258, 70], [0, 100], [258, 70], [0, 262]], 0.3);
+  k.shape(triangle, { fill: cloth, shade: clothDeep, shadeDy: -22 });
+  ctx.save();
+  ctx.clip(triangle);
+  for (const [x, y] of [[-130, 115], [-40, 145], [60, 125], [150, 112], [10, 205], [-80, 195], [90, 185]]) {
+    k.shape(k.ellipse(x, y, 13), { fill: PAL.cream, outline: null });
+  }
+  ctx.restore();
+};
+
 const NECKWEAR = {
-  scarf: k => {
+  scarf: k => paintScarf(k, k.PAL.sky, k.PAL.skyDeep, k.PAL.cream),
+  sensei: k => paintScarf(k, k.PAL.woodDeep, k.PAL.ink, k.PAL.gold),
+  medal: k => {
     const { PAL } = k;
-    k.shape(k.blob([[95, 100], [175, 100], [195, 235], [110, 245]], 0.4), { fill: PAL.sky, shade: PAL.skyDeep, shadeDx: -14, lw: 22 });
-    k.shape(k.blob([[-262, 72], [0, 100], [262, 72], [255, 150], [0, 185], [-255, 150]], 0.45), { fill: PAL.sky, shade: PAL.skyDeep, shadeDy: -22 });
-    for (const x of [-150, -50, 50]) k.line([[x - 14, 104], [x + 14, 166]], { color: PAL.cream, lw: 18 });
+    for (const side of [-1, 1]) {
+      k.line([[side * 170, 84], [0, 196]], { lw: 52 });
+      k.line([[side * 170, 84], [0, 196]], { lw: 24, color: side < 0 ? PAL.red : PAL.sky });
+    }
+    k.shape(k.ellipse(0, 214, 60), { fill: PAL.gold, shade: PAL.goldDeep, shadeDx: -10, shadeDy: -10, lw: 20 });
+    k.shape(k.star(0, 216, 32, 15), { fill: PAL.cream, outline: null });
   },
+  bandana: k => paintBandana(k, k.PAL.violet, k.PAL.violetDeep),
+  tealbandana: k => paintBandana(k, k.PAL.teal, k.PAL.tealDeep),
   bowtie: k => {
     const { PAL } = k;
     for (const side of [-1, 1]) {
       k.shape(k.blob([[side * 20, 130], [side * 130, 75], [side * 130, 185]], 0.3), { fill: PAL.red, shade: PAL.redDeep, shadeDy: -14, lw: 22 });
     }
     k.shape(k.roundRect(-30, 101, 60, 58, 20), { fill: PAL.red, shade: PAL.redDeep, shadeDy: -10, lw: 20 });
-  },
-  bandana: k => {
-    const { PAL, ctx } = k;
-    const cloth = k.blob([[-258, 70], [0, 100], [258, 70], [0, 262]], 0.3);
-    k.shape(cloth, { fill: PAL.violet, shade: PAL.violetDeep, shadeDy: -22 });
-    ctx.save();
-    ctx.clip(cloth);
-    for (const [x, y] of [[-130, 115], [-40, 145], [60, 125], [150, 112], [10, 205], [-80, 195], [90, 185]]) {
-      k.shape(k.ellipse(x, y, 13), { fill: PAL.cream, outline: null });
-    }
-    ctx.restore();
   },
 };
 
@@ -208,6 +301,12 @@ const PREVIEWS = {
   sensei: { feathers: 'orange', expression: 'cheer', hat: 'headband' },
   party: { feathers: 'sky', expression: 'cheer', hat: 'party', glasses: 'stars' },
   royal: { feathers: 'gold', expression: 'wink', hat: 'crown', glasses: 'stars', neck: 'bowtie' },
+  explorer: { feathers: 'mint', expression: 'cheer', hat: 'explorer', neck: 'tealbandana' },
+  graduate: { feathers: 'berry', expression: 'idle', hat: 'graduation', glasses: 'monocle' },
+  laureate: { feathers: 'emerald', expression: 'wink', hat: 'laurel', neck: 'medal' },
+  wizard: { feathers: 'starry', expression: 'idle', hat: 'wizard', neck: 'sensei' },
+  angel: { feathers: 'snowy', expression: 'cheer', hat: 'halo' },
+  cosy: { feathers: 'orange', expression: 'oops', hat: 'rosebeanie' },
 };
 for (const [name, outfit] of Object.entries(PREVIEWS)) {
   sprite(`companion-preview-${name}`, k => inCompanionFrame(k, () => {

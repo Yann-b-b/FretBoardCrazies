@@ -35,20 +35,18 @@ struct DailyQuestStrip: View {
             ForEach(board.statuses) { status in
                 QuestRing(status: status)
             }
-            if let towardsGift = board.questsTowardsNextGift {
-                Capsule()
-                    .fill(Palette.inkFaint)
-                    .frame(width: Spacing.hairline, height: Spacing.large)
-                HStack(spacing: Spacing.hairline) {
-                    Image(decorative: "gift-box")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: Self.giftSize, height: Self.giftSize)
-                    Text("\(towardsGift)/\(Gifts.questsPerGift)")
-                        .font(Typeface.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.inkSoft)
-                }
+            Capsule()
+                .fill(Palette.inkFaint)
+                .frame(width: Spacing.hairline, height: Spacing.large)
+            HStack(spacing: Spacing.hairline) {
+                Image(decorative: "gift-box")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Self.giftSize, height: Self.giftSize)
+                Text("\(board.questsTowardsNextGift)/\(Gifts.questsPerGift)")
+                    .font(Typeface.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.inkSoft)
             }
         }
         .lineLimit(1)
@@ -106,11 +104,13 @@ struct DailyQuestList: View {
     }
 
     private var giftText: String {
-        guard let towardsGift = board.questsTowardsNextGift else {
-            return "\(CompanionLook.name) has opened every gift. Quests still count towards trophies."
+        let remaining = Gifts.questsPerGift - board.questsTowardsNextGift
+        let inside: String
+        switch board.nextGift {
+        case .outfit(let outfit): inside = "\(outfit.rewardName) to wear"
+        case .goldenFeather: inside = "a golden feather for the nest"
         }
-        let remaining = Gifts.questsPerGift - towardsGift
-        return "\(remaining) more \(remaining == 1 ? "quest" : "quests") and \(CompanionLook.name) opens a gift with something new to wear."
+        return "\(remaining) more \(remaining == 1 ? "quest" : "quests") and \(CompanionLook.name) opens a gift: \(inside)."
     }
 }
 

@@ -1,9 +1,25 @@
+import Foundation
 import Testing
 @testable import audio_listen
 
 struct AppTabTests {
-    @Test func firstReleaseShipsOnlyTheOriginalFourScreens() {
-        #expect(ReleaseScope.shippingTabs == [.drill, .progress, .achievements, .tuner, .settings])
+    @Test func theRailShowsThePathFirstThenTheDrill() {
+        #expect(ReleaseScope.shippingTabs == [.path, .drill, .progress, .achievements, .tuner, .settings])
+    }
+
+    @Test func theAppOpensOnThePathTheFirstTimeAndThenWhereThePlayerLastWas() {
+        #expect(AppTab.opening(overridden: nil, lastOpenName: nil) == .path)
+        #expect(AppTab.opening(overridden: nil, lastOpenName: AppTab.tuner.rawValue) == .tuner)
+        #expect(AppTab.opening(overridden: nil, lastOpenName: AppTab.chords.rawValue) == .path)
+        #expect(AppTab.opening(overridden: nil, lastOpenName: "gone") == .path)
+        #expect(AppTab.opening(overridden: .drill, lastOpenName: AppTab.tuner.rawValue) == .drill)
+    }
+
+    @Test func theLastOpenTabSurvivesARelaunch() {
+        let defaults = UserDefaults(suiteName: "AppTabTests-\(UUID().uuidString)")!
+        #expect(LastOpenTabStore(defaults: defaults).load() == nil)
+        LastOpenTabStore(defaults: defaults).save(AppTab.progress.rawValue)
+        #expect(LastOpenTabStore(defaults: defaults).load() == "progress")
     }
 
     @Test func chordScreensAreBuiltButNotShipped() {

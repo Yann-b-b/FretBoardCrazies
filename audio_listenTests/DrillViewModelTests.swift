@@ -389,6 +389,7 @@ struct DrillViewModelUpcomingPromptTests {
         playerRecordStore: PlayerRecordStore,
         quests: [Quest] = [],
         focusItems: Set<DrillItemKey>? = nil,
+        session: SessionProgress? = nil,
         randomUnit: @escaping () -> Double = { 0.0 }
     ) -> DrillViewModel {
         let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
@@ -410,7 +411,8 @@ struct DrillViewModelUpcomingPromptTests {
             countdownEnabled: false,
             randomUnit: randomUnit,
             startingCombo: startingCombo,
-            focusItems: focusItems
+            focusItems: focusItems,
+            session: session
         )
     }
 
@@ -571,10 +573,67 @@ struct DrillViewModelUpcomingPromptTests {
         let current = try #require(currentPrompt(of: viewModel))
         source.subject.send(current.targetNote)
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(viewModel.justCompletedQuest == quest)
+        #expect(viewModel.announcement == .questDone(quest))
         #expect(viewModel.questBoard.completedCount == 1)
         scheduler.firePendingAfter()
-        #expect(viewModel.justCompletedQuest == nil)
+        #expect(viewModel.announcement == nil)
+    }
+
+    @Test @MainActor func reachingTheSessionGoalIsAnnouncedOnceAndPlayGoesOn() async throws {
+        let source = StubNoteInputSource()
+        let scheduler = FakeScheduler()
+        let session = SessionProgress(tally: SessionTally(goal: 2))
+        let viewModel = makeViewModel(
+            source: source,
+            clock: FakeClock(),
+            scheduler: scheduler,
+            startingCombo: 0,
+            playerRecordStore: isolatedRecordStore(),
+            session: session
+        )
+        viewModel.start()
+        var announcements: [DrillAnnouncement?] = []
+        for _ in 0..<3 {
+            let current = try #require(currentPrompt(of: viewModel))
+            source.subject.send(current.targetNote)
+            try? await Task.sleep(for: .milliseconds(50))
+            announcements.append(viewModel.announcement)
+            scheduler.firePendingAfter()
+        }
+        #expect(announcements == [nil, .sessionGoalReached(goal: 2), nil])
+        #expect(viewModel.sessionTally?.correctCount == 3)
+        #expect(currentPrompt(of: viewModel) != nil)
+    }
+
+    @Test @MainActor func aSessionKeepsItsCountWhenTheDrillScreenIsOpenedAgain() async throws {
+        let source = StubNoteInputSource()
+        let session = SessionProgress(tally: SessionTally(goal: 30))
+        let recordStore = isolatedRecordStore()
+        let first = makeViewModel(source: source, clock: FakeClock(), scheduler: FakeScheduler(), startingCombo: 0, playerRecordStore: recordStore, session: session)
+        first.start()
+        let current = try #require(currentPrompt(of: first))
+        source.subject.send(current.targetNote)
+        try? await Task.sleep(for: .milliseconds(50))
+        first.stop()
+        let reopened = makeViewModel(source: StubNoteInputSource(), clock: FakeClock(), scheduler: FakeScheduler(), startingCombo: 0, playerRecordStore: recordStore, session: session)
+        #expect(reopened.sessionTally?.correctCount == 1)
+        reopened.start()
+        #expect(reopened.sessionTally?.correctCount == 1)
+    }
+
+    @Test @MainActor func todayCountsEveryCorrectAnswerOfTheDayWhateverTheDrill() async throws {
+        let source = StubNoteInputSource()
+        let recordStore = isolatedRecordStore()
+        let session = SessionProgress(tally: SessionTally(goal: 30))
+        let pathDrill = makeViewModel(source: source, clock: FakeClock(), scheduler: FakeScheduler(), startingCombo: 0, playerRecordStore: recordStore, session: session)
+        pathDrill.start()
+        let current = try #require(currentPrompt(of: pathDrill))
+        source.subject.send(current.targetNote)
+        try? await Task.sleep(for: .milliseconds(50))
+        pathDrill.stop()
+        let freePractice = makeViewModel(source: StubNoteInputSource(), clock: FakeClock(), scheduler: FakeScheduler(), startingCombo: 0, playerRecordStore: recordStore)
+        #expect(freePractice.todayCount == 1)
+        #expect(recordStore.todayCount(now: FakeClock().now()) == 1)
     }
 
     @Test @MainActor func focusedDrillAsksOnlyItsFocusItems() async throws {

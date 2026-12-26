@@ -170,13 +170,14 @@ struct MasteryBreakdownCard: View {
 
 struct WeeklyReportCard: View {
     let report: WeeklyReport
+    let pace: PaceForecast?
     let isSubscribed: Bool
     let onUnlock: () -> Void
 
     private static let lockedBlur: CGFloat = 5
 
     var body: some View {
-        CoachCard(title: "Weekly report", isLocked: !isSubscribed, lockedLabel: "Weekly report", onUnlock: onUnlock) {
+        CoachCard(title: "Weekly report and pace", isLocked: !isSubscribed, lockedLabel: "Weekly report and pace", onUnlock: onUnlock) {
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 HStack(alignment: .top, spacing: Spacing.medium) {
                     figure("Notes", value: "\(report.thisWeek.notes)", change: signed(report.notesChange))
@@ -186,6 +187,10 @@ struct WeeklyReportCard: View {
                 Text(summary)
                     .font(Typeface.body)
                     .foregroundStyle(Palette.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                Label(paceText, systemImage: "speedometer")
+                    .font(Typeface.body)
+                    .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .blur(radius: isSubscribed ? 0 : Self.lockedBlur)
@@ -198,6 +203,16 @@ struct WeeklyReportCard: View {
         let mastered = report.newlyMastered > 0 ? "\(report.newlyMastered) more notes mastered than a week ago." : "No newly mastered notes yet this week."
         guard let change = report.reactionChange else { return mastered }
         return mastered + (change < 0 ? " You are answering faster than last week." : " Answers were a touch slower than last week.")
+    }
+
+    private var paceText: String {
+        guard let pace else { return "Your pace shows after a few days of practice." }
+        let perWeek = pace.notesPerWeek.formatted(.number.precision(.fractionLength(0...1)))
+        switch pace.weeksToMasterEverything {
+        case 0: return "Your pace: every note is mastered."
+        case .some(let weeks): return "Your pace: \(perWeek) notes mastered a week. Every note in about \(weeks) \(weeks == 1 ? "week" : "weeks")."
+        case nil: return "Your pace: no newly mastered notes in the last \(Pace.windowDays) days."
+        }
     }
 
     private func figure(_ title: String, value: String, change: String) -> some View {
@@ -263,7 +278,7 @@ struct CoachIntroduction: View {
         case .weakestString(let string, let mastered, let total):
             return "String \(string) needs the most love: \(mastered) of \(total) notes mastered. Try a few rounds there."
         case .everythingMastered:
-            return "Every note mastered! Keep them fresh with the rusty notes drill."
+            return "Every note mastered! Keep them fresh with the dust-off drill."
         }
     }
 }

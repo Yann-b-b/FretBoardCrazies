@@ -1,8 +1,11 @@
 import Foundation
+import os
 
 struct PlayerRecordStore {
     static let userDefaultsKey = "audio_listen_player_record"
     static let legacyAchievementKeyPrefix = "audio_listen_achievements."
+
+    private static let logger = Logger(subsystem: "audio_listen", category: "PlayerRecordStore")
 
     private let defaults: UserDefaults
     private let calendar: Calendar
@@ -17,16 +20,21 @@ struct PlayerRecordStore {
     }
 
     func load() -> PlayerRecord {
-        guard let data = defaults.data(forKey: Self.userDefaultsKey),
-              let record = try? JSONDecoder().decode(PlayerRecord.self, from: data) else {
+        guard let data = defaults.data(forKey: Self.userDefaultsKey) else { return .none }
+        do {
+            return try JSONDecoder().decode(PlayerRecord.self, from: data)
+        } catch {
+            Self.logger.error("Stored player record could not be read: \(error.localizedDescription)")
             return .none
         }
-        return record
     }
 
     func save(_ record: PlayerRecord) {
-        guard let data = try? JSONEncoder().encode(record) else { return }
-        defaults.set(data, forKey: Self.userDefaultsKey)
+        do {
+            defaults.set(try JSONEncoder().encode(record), forKey: Self.userDefaultsKey)
+        } catch {
+            Self.logger.error("Player record could not be saved: \(error.localizedDescription)")
+        }
     }
 
     func recordCorrect(_ answer: CorrectAnswer, quests: [Quest], now: Date) -> RecordedAnswer {
@@ -35,36 +43,34 @@ struct PlayerRecordStore {
         return recorded
     }
 
+    func todayCount(now: Date) -> Int {
+        load().todayCount(on: now, calendar: calendar)
+    }
+
     func questBoard(quests: [Quest], now: Date) -> DailyQuestBoard {
         DailyQuestBoard(record: load(), quests: quests, now: now, calendar: calendar)
     }
 
-    func rebuildFromEarlierData(
+    func bringUpToDate(
         instruments: [Instrument],
         dailyHistoryStore: DailyHistoryStore,
-        progressRepository: DrillProgressRepositoryProtocol
+        progressRepository: DrillProgressRepositoryProtocol,
+        now: Date
     ) {
-        guard !hasStoredRecord else { return }
-        let histories = instruments.map { dailyHistoryStore.history(for: $0) }
-        guard histories.contains(where: { !$0.isEmpty }) else { return }
-        let standings = instruments.map { instrument -> (belt: Belt, masteredStrings: Int) in
-            let stats = progressRepository.loadAll(for: instrument)
-            let rank = BeltRank.from(stats: stats, maxBox: DrillTuning.maxBox, universeSize: DrillTuning.universeSize(for: instrument))
-            let masteredStrings = MasteryBreakdown.masteredStringCount(
-                stats: stats,
-                universe: instrument.drillUniverse,
-                stringCount: instrument.stringCount,
-                maxBox: DrillTuning.maxBox
+        let stored = hasStoredRecord
+            ? load()
+            : PlayerRecord.rebuilt(
+                fromHistories: instruments.map { dailyHistoryStore.history(for: $0) },
+                bestCombo: legacyBestCombo(),
+                now: now,
+                calendar: calendar
             )
-            return (rank.belt, masteredStrings)
+        let current = instruments.reduce(stored) { record, instrument in
+            record.recordingStanding(InstrumentStanding.from(stats: progressRepository.loadAll(for: instrument), instrument: instrument))
         }
-        save(PlayerRecord.rebuilt(
-            fromHistories: histories,
-            bestCombo: legacyBestCombo(),
-            bestBelt: standings.map(\.belt).max { $1.outranks($0) } ?? .white,
-            masteredStringCount: standings.map(\.masteredStrings).max() ?? 0,
-            calendar: calendar
-        ))
+        if current != load() {
+            save(current)
+        }
     }
 
     private struct LegacyAchievementProgress: Decodable {

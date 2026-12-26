@@ -107,6 +107,19 @@ struct FretboardLook: Equatable {
         unseenDot: Color(red: 0.72, green: 0.95, blue: 0.90).opacity(0.5)
     )
 
+    static let forest = FretboardLook(
+        boardTop: Color(red: 0.18, green: 0.38, blue: 0.27),
+        boardBottom: Color(red: 0.09, green: 0.24, blue: 0.17),
+        fret: Palette.brass.opacity(0.85),
+        nut: Palette.bone,
+        string: Palette.steel.opacity(0.85),
+        stringGlow: Palette.gold,
+        inlay: Palette.pearl.opacity(0.65),
+        inlayShape: .dot,
+        edge: Palette.brass.opacity(0.6),
+        unseenDot: Palette.pearl.opacity(0.5)
+    )
+
     static func look(for cosmetic: Cosmetic) -> FretboardLook? {
         switch cosmetic {
         case Cosmetics.rosewood: rosewood
@@ -115,6 +128,7 @@ struct FretboardLook: Equatable {
         case Cosmetics.cherry: cherry
         case Cosmetics.ebony: ebony
         case Cosmetics.ocean: ocean
+        case Cosmetics.forest: forest
         case Cosmetics.midnight: midnight
         default: nil
         }
@@ -133,8 +147,10 @@ struct MarkerLook: Equatable {
         case Cosmetics.skyMarker: MarkerLook(fill: Color(red: 0.20, green: 0.58, blue: 0.90))
         case Cosmetics.roseMarker: MarkerLook(fill: Color(red: 0.91, green: 0.36, blue: 0.52))
         case Cosmetics.violetMarker: MarkerLook(fill: Color(red: 0.55, green: 0.42, blue: 0.86))
-        case Cosmetics.sunnyMarker: MarkerLook(fill: Color(red: 0.90, green: 0.62, blue: 0.05))
-        case Cosmetics.pearlMarker: MarkerLook(fill: Color(red: 0.46, green: 0.50, blue: 0.58))
+        case Cosmetics.tealMarker: MarkerLook(fill: Color(red: 0.05, green: 0.58, blue: 0.62))
+        case Cosmetics.amberMarker: MarkerLook(fill: Color(red: 0.85, green: 0.55, blue: 0.05))
+        case Cosmetics.crimsonMarker: MarkerLook(fill: Color(red: 0.78, green: 0.16, blue: 0.20))
+        case Cosmetics.slateMarker: MarkerLook(fill: Color(red: 0.36, green: 0.42, blue: 0.52))
         default: nil
         }
     }

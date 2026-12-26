@@ -17,6 +17,7 @@ final class AppDependencyContainer {
     let drillProgressRepository: DrillProgressRepositoryProtocol
     let dailyHistoryStore = DailyHistoryStore()
     let playerRecordStore = PlayerRecordStore()
+    let celebratedTrophyStore = CelebratedTrophyStore()
     let styleSettings = StyleSettings(store: StyleSelectionStore())
     let unlockNotices: UnlockNotices
     let notationSettings = NotationSettings(store: NotationStyleStore())
@@ -44,10 +45,11 @@ final class AppDependencyContainer {
         allowedNoteNamesStore = GameAllowedNoteNamesStore()
         allowedNoteNamesProvider = UserDefaultsAllowedNoteNamesProvider(store: allowedNoteNamesStore)
         drillProgressRepository = UserDefaultsDrillProgressRepository()
-        playerRecordStore.rebuildFromEarlierData(
+        playerRecordStore.bringUpToDate(
             instruments: Instruments.all,
             dailyHistoryStore: dailyHistoryStore,
-            progressRepository: drillProgressRepository
+            progressRepository: drillProgressRepository,
+            now: overrides.clock.now()
         )
         unlockNotices = UnlockNotices(
             playerRecordStore: playerRecordStore,
@@ -70,6 +72,17 @@ final class AppDependencyContainer {
 
     var clock: Clock { overrides.clock }
 
+    let lastOpenTabStore = LastOpenTabStore()
+
+    var startingTab: AppTab {
+        AppTab.opening(overridden: overrides.startingTab, lastOpenName: lastOpenTabStore.load())
+    }
+
+    func makePathSessionProgress() -> SessionProgress {
+        let chosenGoal = SessionGoal(rawValue: UserDefaults.standard.integer(forKey: GameSettingsKeys.sessionGoal)) ?? .standard
+        return SessionProgress(tally: SessionTally(goal: chosenGoal.correctAnswers, correctCount: overrides.startingSessionCount))
+    }
+
     func dailyQuestBoard() -> DailyQuestBoard {
         let now = overrides.clock.now()
         return playerRecordStore.questBoard(quests: overrides.questsForDay(now), now: now)
@@ -81,7 +94,8 @@ final class AppDependencyContainer {
     }
 
     @MainActor
-    func makeDrillViewModel(focusItems: Set<DrillItemKey>? = nil) -> DrillViewModel {
+    func makeDrillViewModel(focusedDrill: FocusedDrill? = nil) -> DrillViewModel {
+        let focusItems = focusedDrill.map { Set($0.items) }
         let instrument = currentInstrument
         let strings = UserDefaultsAllowedStringsProvider(store: allowedStringsStore, instrument: instrument)
         let names = allowedNoteNamesProvider
@@ -127,7 +141,8 @@ final class AppDependencyContainer {
             randomUnit: overrides.randomUnit,
             startingCombo: overrides.startingCombo,
             instrument: instrument,
-            focusItems: focusItems
+            focusItems: focusItems,
+            session: focusedDrill?.session
         )
     }
 

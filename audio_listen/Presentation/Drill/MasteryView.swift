@@ -6,7 +6,7 @@ struct MasteryView: View {
     private let masteredBox: Int
     private let instrument: Instrument
     private let clock: Clock
-    private let makeFocusDrill: (FocusDrillSession, @escaping () -> Void) -> DrillView
+    private let onStartFocusedDrill: (FocusedDrill) -> Void
 
     @EnvironmentObject private var subscription: SubscriptionState
     @EnvironmentObject private var notation: NotationSettings
@@ -16,14 +16,13 @@ struct MasteryView: View {
     @State private var noteShares: [MasteryShare] = []
     @State private var coachTip = CoachTip.startDrilling
     @State private var isShowingPaywall = false
-    @State private var focusSession: FocusDrillSession?
     @State private var heatmap: [DrillItemKey: MasteryLevel] = [:]
     @State private var totals: (unseen: Int, learning: Int, mastered: Int) = (0, 0, 0)
     @State private var beltRank: BeltRank
     @State private var history: [DailyRecord] = []
 
-    init(progressRepository: DrillProgressRepositoryProtocol, dailyHistoryStore: DailyHistoryStore, instrument: Instrument, clock: Clock, masteredBox: Int = DrillTuning.maxBox, makeFocusDrill: @escaping (FocusDrillSession, @escaping () -> Void) -> DrillView) {
-        self.makeFocusDrill = makeFocusDrill
+    init(progressRepository: DrillProgressRepositoryProtocol, dailyHistoryStore: DailyHistoryStore, instrument: Instrument, clock: Clock, masteredBox: Int = DrillTuning.maxBox, onStartFocusedDrill: @escaping (FocusedDrill) -> Void) {
+        self.onStartFocusedDrill = onStartFocusedDrill
         self.progressRepository = progressRepository
         self.dailyHistoryStore = dailyHistoryStore
         self.instrument = instrument
@@ -67,15 +66,6 @@ struct MasteryView: View {
         .background { PaperBackdrop(assetName: "bg-progress") }
         .onAppear(perform: reload)
         .paywall(isPresented: $isShowingPaywall)
-        #if os(iOS)
-        .fullScreenCover(item: $focusSession, onDismiss: reload) { session in
-            makeFocusDrill(session) { focusSession = nil }
-        }
-        #else
-        .sheet(item: $focusSession, onDismiss: reload) { session in
-            makeFocusDrill(session) { focusSession = nil }
-        }
-        #endif
     }
 
     @ViewBuilder
@@ -93,13 +83,13 @@ struct MasteryView: View {
                 onUnlock: showPaywall
             )
             FocusDrillCard(
-                title: "Rusty notes drill",
+                title: "Dust-off drill",
                 pitch: "\(CompanionLook.name) brings back notes you have not played for \(RustyNotes.staleAfterDays) days, before they fade.",
                 finding: rustyNotesFinding,
-                startTitle: "Refresh rusty notes",
+                startTitle: "Dust off these notes",
                 canStart: !rustyNotes.isEmpty,
                 isSubscribed: subscription.isSubscribed,
-                onStart: { startFocusDrill(title: "Rusty notes", items: rustyNotes) },
+                onStart: { startFocusDrill(title: "Dust-off", items: rustyNotes) },
                 onUnlock: showPaywall
             )
         }
@@ -114,6 +104,13 @@ struct MasteryView: View {
             )
             WeeklyReportCard(
                 report: WeeklyReport(history: history, now: clock.now(), calendar: .current),
+                pace: Pace.forecast(
+                    history: history,
+                    masteredNow: totals.mastered,
+                    universeSize: instrument.drillUniverse.count,
+                    now: clock.now(),
+                    calendar: .current
+                ),
                 isSubscribed: subscription.isSubscribed,
                 onUnlock: showPaywall
             )
@@ -144,7 +141,13 @@ struct MasteryView: View {
     }
 
     private func startFocusDrill(title: String, items: [DrillItemKey]) {
-        focusSession = FocusDrillSession(title: title, items: items, heatmap: heatmap.filter { items.contains($0.key) })
+        onStartFocusedDrill(FocusedDrill(
+            origin: .coach,
+            title: title,
+            detail: "\(CompanionLook.name) picked \(items.count) notes you already know. Only these are asked.",
+            items: items,
+            session: nil
+        ))
     }
 
     private var rankSummary: some View {
@@ -252,11 +255,4 @@ struct MasteryView: View {
         noteShares = MasteryBreakdown.byNote(stats: stats, universe: universe, maxBox: masteredBox)
         coachTip = CoachTip.tip(stats: stats, strings: stringShares)
     }
-}
-
-struct FocusDrillSession: Identifiable {
-    let id = UUID()
-    let title: String
-    let items: [DrillItemKey]
-    let heatmap: [DrillItemKey: MasteryLevel]
 }

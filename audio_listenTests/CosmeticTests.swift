@@ -49,8 +49,8 @@ struct CosmeticTests {
     }
 
     @Test func giftsAreNumberedWithoutGapsAndAreAllForTheCompanion() {
-        #expect(gifts(Cosmetics.all).sorted() == Array(1...Gifts.count))
-        for number in 1...Gifts.count {
+        #expect(gifts(Cosmetics.all).sorted() == Array(1...Gifts.outfitCount))
+        for number in 1...Gifts.outfitCount {
             #expect(Cosmetics.gift(number: number).map { CosmeticSlot.companionWardrobe.contains($0.slot) } == true)
         }
     }
@@ -70,7 +70,7 @@ struct CosmeticTests {
     }
 
     @Test func accessFollowsTrophiesBeltsGiftsAndPro() {
-        let access = CollectionAccess(earnedTrophyIDs: [Achievements.tenCombo.id], bestBelt: .green, giftsOpened: 2, isPro: false)
+        let access = CollectionAccess(earnedTrophyIDs: [Achievements.twentyFiveStreak.id], bestBelt: .green, giftsOpened: 2, isPro: false)
         #expect(access.isUnlocked(Cosmetics.blueFlame))
         #expect(!access.isUnlocked(Cosmetics.roseFlame))
         #expect(access.isUnlocked(Cosmetics.beanie))
@@ -88,8 +88,9 @@ struct CosmeticTests {
         record.bestCombo = 12
         record.bestBeltRank = Belt.yellow.rawValue
         record.questsCompleted = 3
+        record.finishedPathInstrumentIDs = ["guitar"]
         let access = CollectionAccess(record: record, isPro: false)
-        #expect(access.earnedIDs() == [Cosmetics.blueFlame.id, Cosmetics.beanie.id, Cosmetics.tealFeathers.id])
+        #expect(access.earnedIDs() == [Cosmetics.roseMarker.id, Cosmetics.beanie.id, Cosmetics.tealFeathers.id, Cosmetics.explorerHat.id])
     }
 
     @Test func aChoiceThatIsNoLongerUnlockedFallsBackToTheDefaultButIsRemembered() {
@@ -124,21 +125,26 @@ struct CosmeticTests {
         #expect(store.seenIDs() == ["a", "b"])
     }
 
-    @Test func trophiesAreOneSetOfFifteenWithDistinctEmblems() {
-        #expect(Achievements.all.count == 15)
-        #expect(Set(Achievements.all.map(\.id)).count == 15)
-        #expect(Set(Achievements.all.map(\.emblem)).count == 15)
+    @Test func trophiesAreOneSetOfEighteenInFourGroupsWithDistinctSprites() {
+        #expect(Achievements.all.count == 18)
+        #expect(Set(Achievements.all.map(\.id)).count == 18)
+        #expect(Set(Achievements.all.map(\.spriteName)).count == 18)
+        #expect(TrophyGroup.allCases.flatMap(Achievements.trophies).map(\.id) == Achievements.all.map(\.id))
+        for group in TrophyGroup.allCases {
+            let goals = Achievements.trophies(in: group).filter { $0.id != Achievements.hundredInADay.id }.map(\.goal)
+            #expect(goals.count >= 3)
+        }
     }
 
     @Test func trophyIsEarnedAtItsGoalAndProgressIsCappedThere() {
         var record = PlayerRecord.none
         record.bestCombo = 49
-        #expect(!Achievements.fiftyCombo.isEarned(in: record))
-        #expect(Achievements.fiftyCombo.reached(in: record) == 49)
+        #expect(!Achievements.fiftyStreak.isEarned(in: record))
+        #expect(Achievements.fiftyStreak.reached(in: record) == 49)
         record.bestCombo = 63
-        #expect(Achievements.fiftyCombo.isEarned(in: record))
-        #expect(Achievements.fiftyCombo.reached(in: record) == 50)
-        #expect(Achievements.earnedIDs(in: record).contains(Achievements.tenCombo.id))
+        #expect(Achievements.fiftyStreak.isEarned(in: record))
+        #expect(Achievements.fiftyStreak.reached(in: record) == 50)
+        #expect(Achievements.earnedIDs(in: record).contains(Achievements.tenStreak.id))
     }
 
     @Test func companionWearsWhatIsChosenAndNothingForTheEmptyOptions() {
@@ -153,7 +159,7 @@ struct CosmeticTests {
     #if canImport(UIKit)
     @Test func everySpriteTheCollectionNamesIsInTheAssetCatalogue() {
         var names = CompanionExpression.allCases.map(\.assetName) + [CompanionLook.silhouetteAsset, "gift-box"]
-        names += TrophyEmblem.allCases.map(\.assetName)
+        names += Achievements.all.map(\.spriteName) + ["keepsake-feather", "path-stage-done", "path-stage-current", "path-stage-open", "path-stage-locked"]
         names += Instruments.all.map { "instrument-\($0.id)" }
         for cosmetic in Cosmetics.all {
             switch cosmetic.slot {

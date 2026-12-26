@@ -82,3 +82,12 @@ extension Note {
         return Note(name, octave: octave)
     }
 }
+
+extension NoteName {
+    var isNatural: Bool {
+        switch self {
+        case .c, .d, .e, .f, .g, .a, .b: true
+        default: false
+        }
+    }
+}

@@ -13,7 +13,8 @@ struct ContentView: View {
     @ObservedObject private var subscription = AppDependencyContainer.shared.subscriptionState
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
-    @State private var selection = ReleaseScope.shippingTabs[0]
+    @State private var selection = AppDependencyContainer.shared.startingTab
+    @State private var focusedDrill: FocusedDrill?
 
     var body: some View {
         #if os(iOS)
@@ -24,6 +25,8 @@ struct ContentView: View {
                     .environmentObject(container.unlockNotices)
                     .padding(.leading, Spacing.hairline)
             }
+            .onChange(of: selection) { _, openTab in rememberOpenTab(openTab) }
+            .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
         #else
         TabView(selection: $selection) {
             ForEach(ReleaseScope.shippingTabs) { tab in
@@ -32,7 +35,13 @@ struct ContentView: View {
                     .tag(tab)
             }
         }
+        .onChange(of: selection) { _, openTab in rememberOpenTab(openTab) }
+        .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
         #endif
+    }
+
+    private func rememberOpenTab(_ tab: AppTab) {
+        container.lastOpenTabStore.save(tab.rawValue)
     }
 
     @ViewBuilder
@@ -48,14 +57,19 @@ struct ContentView: View {
     @ViewBuilder
     private func destination(for tab: AppTab) -> some View {
         switch tab {
-        case .drill:
-            DrillView(
-                viewModel: container.makeDrillViewModel(),
-                allowedStringsStore: container.allowedStringsStore,
-                allowedNoteNamesStore: container.allowedNoteNamesStore,
-                instrument: container.currentInstrument
+        case .path:
+            PathView(
+                progressRepository: container.drillProgressRepository,
+                instrument: container.currentInstrument,
+                sessionUnderWay: focusedDrill?.origin == .path ? focusedDrill?.session : nil,
+                makeSessionProgress: container.makePathSessionProgress,
+                onStartSession: startFocusedDrill,
+                onContinueSession: { selection = .drill },
+                onFreePractice: practiseFreely
             )
-            .id("\(touchMode)-\(selectedInstrumentId)")
+            .id(selectedInstrumentId)
+        case .drill:
+            drill
         case .chords:
             ChordProgressionView(
                 session: container.makeProgressionSession(),
@@ -70,33 +84,57 @@ struct ContentView: View {
                 dailyHistoryStore: container.dailyHistoryStore,
                 instrument: container.currentInstrument,
                 clock: container.clock,
-                makeFocusDrill: focusDrill
+                onStartFocusedDrill: startFocusedDrill
             )
             .id(selectedInstrumentId)
         case .achievements:
-            CollectionView(playerRecordStore: container.playerRecordStore, questBoard: container.dailyQuestBoard)
+            CollectionView(
+                playerRecordStore: container.playerRecordStore,
+                celebratedTrophyStore: container.celebratedTrophyStore,
+                questBoard: container.dailyQuestBoard
+            )
         case .tuner:
             TunerView(viewModel: container.makeTunerViewModel())
         case .settings:
             SettingsView()
         }
     }
-}
 
-extension ContentView {
-    private func focusDrill(for session: FocusDrillSession, onDone: @escaping () -> Void) -> DrillView {
+    private var drill: some View {
         DrillView(
-            viewModel: container.makeDrillViewModel(focusItems: Set(session.items)),
+            viewModel: container.makeDrillViewModel(focusedDrill: focusedDrill),
             allowedStringsStore: container.allowedStringsStore,
             allowedNoteNamesStore: container.allowedNoteNamesStore,
             instrument: container.currentInstrument,
-            focus: DrillFocus(
-                title: session.title,
-                detail: "\(CompanionLook.name) picked \(session.items.count) notes you already know. Only these will be asked.",
-                heatmap: session.heatmap,
-                onDone: onDone
-            )
+            focus: focusedDrill.map(focus)
         )
+        .id("\(touchMode)-\(selectedInstrumentId)-\(focusedDrill?.id.uuidString ?? "free")")
+    }
+
+    private func focus(for drill: FocusedDrill) -> DrillFocus {
+        let stats = container.drillProgressRepository.loadAll(for: container.currentInstrument)
+        let heatmap = Dictionary(uniqueKeysWithValues: drill.items.map { item in
+            (item, MasteryLevel.from(box: stats[item]?.box ?? 0, attempts: stats[item]?.attempts ?? 0, masteredBox: DrillTuning.maxBox))
+        })
+        let origin = drill.origin
+        return DrillFocus(
+            title: drill.title,
+            detail: drill.detail,
+            heatmap: heatmap,
+            returnTitle: origin == .path ? "Back to the Path" : "Back to Progress",
+            onFreePractice: { focusedDrill = nil },
+            onReturn: { selection = origin == .path ? .path : .progress }
+        )
+    }
+
+    private func startFocusedDrill(_ drill: FocusedDrill) {
+        focusedDrill = drill
+        selection = .drill
+    }
+
+    private func practiseFreely() {
+        focusedDrill = nil
+        selection = .drill
     }
 }
 

@@ -31,7 +31,7 @@ extension Instrument {
         singleStringChoices.first ?? StringChoice(strings: [], label: "")
     }
 
-    private var stringsByPitch: [(number: Int, note: Note)] {
+    var stringsByPitch: [(number: Int, note: Note)] {
         strings.enumerated()
             .map { (number: $0.offset + 1, note: $0.element.openNote) }
             .sorted { $0.note.midiNumber < $1.note.midiNumber }
