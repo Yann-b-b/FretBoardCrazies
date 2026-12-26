@@ -513,3 +513,98 @@ disliked). A 60-notes-a-day free allowance (owner: free players must keep the ba
 A pay-to-support tier (owner: Pro must buy a better experience).
 **Prompted by:** Owner's review of the four routes on 2026-12-24.
 **Touches:** new branches only; `dev` is unchanged by this entry.
+
+## 2026-12-26 — Combine the second-round versions into one build
+**Choice:** One branch, `combined`, built on `dev` after the defects the four `mix-*` builds found
+are fixed there. It takes the trophy shelf and the per-trophy look unlocks from
+`mix-shelf-coach`; Riff, his wardrobe, the daily quests and the gifts from `mix-mascot`, with
+long-running goals added so Riff never runs out of things to earn; the guided Path from
+`mix-guided-path` as the way a new player starts, opening on first launch and sharing the drill
+with free practice; and the Coach drills and insights (weak spots, dust-off, by string) as Pro.
+There is no in-app currency. A Path session aims at 30 correct answers by default (60 optional)
+and the player can keep going past it.
+The Path is free, because the owner wants a newcomer to learn through it; Pro is the Coach, the
+two Pro looks and Riff's Pro outfits. This last point was my reading, not stated by the owner.
+**Why:** The owner picked these parts by name after comparing the four builds.
+**Considered:** "Picks" as a currency for looks (owner disliked it). Keeping the Path behind Pro
+as in `mix-guided-path` (conflicts with it being the first thing a newcomer meets). Four
+different harness patches, one per branch (replaced by one fix on `dev`).
+**Prompted by:** Owner's review of the four `mix-*` builds on 2026-12-26.
+**Touches:** `dev` (defect and harness fixes), new branch `combined`.
+
+## 2026-12-26 — One harness fix on dev: a held, silent app on a fixed day, and a walker that confirms every action
+**Choice:** Under a frame fixture the app now runs at noon on 15 June 2026
+(`FrameFixture.referenceDate`, also handed to views as a `clock` environment value), plays no
+combo sound, holds the combo flame and the belt-promotion burst still, and never moves on by
+itself: the countdown does not tick and a correct answer stays on screen until the walk taps
+Next. Page scrolls come to rest on a 20-point grid or at the end of the page. In the walk every
+tap names its effect (`tapButton("Start", effect: .shows("End"))`); the walker waits for the
+effect, repeats the tap once if nothing happened and stops the scenario otherwise. A frame is
+written when two consecutive screenshots are identical. Per-frame motion allowances are gone.
+**Why:** Each of the four `mix-*` branches patched the same instabilities differently. Their
+causes were: seed dates taken from the real clock (trend axis changed daily); a success state
+that lasted four real seconds while the walker's work took anything from one to thirty; drags
+ending one to three points apart; taps the simulator dropped; and frames approved mid-animation.
+Holding the app still removes the races instead of widening the windows around them.
+**Considered:** A longer success hold (guided-path used six seconds; a full run here still lost
+two scenarios at four, and any number is a guess). Retrying only the taps that had failed so
+far, as each branch did (the next dropped tap is somewhere else). Waiting for the screen to
+change as the only confirmation (a transition already under way looks like an effect, so it is
+used only where the app exposes nothing better: a wrong tap, Skip, Next). Keeping allowances for
+the flame and the burst (they hid real header changes).
+**Prompted by:** The harness reports of `mix-shelf-coach`, `mix-quest-wardrobe`, `mix-mascot` and
+`mix-guided-path`, and a baseline run of `dev` on 2026-12-26 that failed in seven scenarios.
+**Touches:** `FrameFixture`, `LaunchOverrides`, `AppDependencyContainer`, `audio_listenApp`,
+`Presentation/Root/LaunchEnvironment.swift`, `Presentation/Theme/ScrollRest.swift`, `DrillView`,
+`audio_listenUITests/Frames/`, `scripts/frames.py`, `CLAUDE.md`.
+
+## 2026-12-26 — Home indicator: look for it in every frame and restart the simulator, never mask
+**Choice:** The app keeps asking for the indicator to be hidden under a fixture.
+`scripts/frames.py` now checks every captured frame for the indicator's bar (a bar of the
+indicator's exact width at its exact place that contrasts with the rows above and below). If any
+frame shows it, the script restarts the simulators that captured those frames and walks their
+share again; if the bar is still there the run fails and names the frames.
+**Why:** What the branches reported could not be reproduced on `dev`: in three full runs and
+four probe runs (fresh simulators, a focused simulator window, frames taken 0 to 4 seconds after
+launch, taps and swipes) the indicator was never drawn, so a tap does not bring it back and
+waiting for it is not the fix. The saved frames of `mix-mascot` show the opposite case: one
+simulator drew it in every frame of a walk, for 50 seconds, while its twin never did. So a
+simulator either honours the request for a whole boot or ignores it. The cause of the bad boots
+is not known. `mix-shelf-coach`'s repeated request "worked" in two runs, but so does doing
+nothing, so it proves nothing and was not taken.
+**Considered:** Masking the strip in the comparison (`mix-quest-wardrobe`, `mix-mascot`; hides
+content and approves frames that contain the bar). Waiting 2.5 seconds after each touch
+(`mix-guided-path`; the bar does not follow touches). Asking again after launch
+(`mix-shelf-coach`; unproven). The restart is likewise unproven against a live case, because no
+case occurred; if it does not help, the run now fails loudly instead of letting the bar into the
+baseline.
+**Prompted by:** Home-indicator differences reported by all four `mix-*` branches.
+**Touches:** `scripts/frames.py`, `scripts/test_frames.py`, `CLAUDE.md`.
+
+## 2026-12-26 — Drill defects fixed on dev before the combined build
+**Choice:** (1) Combo sounds load and play on their own queue instead of the main thread.
+(2) The drill's state machine accepts a new prompt while one is playing and a new number while
+counting down. Before, Skip and Next pressed during a prompt recorded the miss but left the old
+prompt on screen, and the countdown stayed on 3. (3) End clears the combo. (4) The prompt after
+a correct answer, a Skip or Next is never the item just shown, unless it is the only one
+allowed. (5) Fretboard inlays sit midway between the two middle strings, also with five
+strings. (6) The microphone notice on the drill screen lies over the idle fretboard instead of
+above it. (7) One sparkle was painted out of the dark Progress backdrop because it sat exactly
+behind the navigation rail and stuck out on its left. (8) The catalogue now describes the
+countdown as it is: a number in the control row about the size of the prompt letter.
+**Why:** All were visible to players. The main-thread audio call is also what stalled the frame
+walk for up to 30 seconds when several simulators shared the audio device.
+**Considered:** Muting sound only under a fixture (leaves the stall for players). A large
+countdown over the fretboard (a redesign nobody asked for; the approved frame already showed the
+small one). Moving or mirroring the Progress backdrop in code (moves the bar-chart mark under
+the title). Regenerating the backdrop (needs the paid image service).
+The banjo "Green on setup, Blue on Progress" report was not a disagreement between screens: the
+fixture seeded five notes the short string cannot reach, which left the banjo one point under
+Blue, so the single correct answer in the walk promoted it and the frame waited for the
+celebration to pass. The fixture now seeds only reachable notes.
+**Prompted by:** Defects the four `mix-*` sessions reported against `dev`; the Skip and
+countdown fault was found while writing the test for the repeated prompt.
+**Touches:** `ComboSoundPlayer`, `DrillStateMachine`, `DrillViewModel`, `DrillView`,
+`FretboardGeometry`, `FretboardView`, `DebouncedPitchDetector` (takes a clock and a scheduler so
+its test no longer sleeps), `FrameFixture`, `art/bg-progress-dark.png` and its copy in the asset
+catalogue.
