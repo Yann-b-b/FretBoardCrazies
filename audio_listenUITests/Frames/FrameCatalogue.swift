@@ -305,7 +305,14 @@ enum FrameCatalogue {
             try walker.capture("setup", expect: "Session tag '0 / 60'")
         },
         FrameScenario(name: "path-finished", fixture: FrameFixtureConfiguration(progress: .complete, startingTab: .path)) { walker in
-            try walker.capture("map", expect: "Every stage done, Riff cheering at the last stage, session card saying nothing is due with Start session dimmed and Free practice in the header")
+            try walker.capture("map", expect: "Every stage done, Riff cheering at the last stage, the stage card's five sharp notes inside the card, session card saying nothing is due with Start session dimmed and Free practice in the header; the page as wide as the screen, rail in its usual place")
+        },
+        FrameScenario(
+            name: "path-finished-solfege",
+            fixture: FrameFixtureConfiguration(progress: .complete, startingTab: .path),
+            launchArguments: solfegeArguments
+        ) { walker in
+            try walker.capture("map", expect: "The finished Path with do ré mi names: the last stage's five sharp notes on two rows inside the stage card, nothing wider than the screen")
         },
         FrameScenario(
             name: "path-bass",

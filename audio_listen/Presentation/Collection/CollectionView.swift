@@ -86,7 +86,7 @@ struct CollectionView: View {
             if page == .looks {
                 Text(Self.looksRule)
                     .font(Typeface.caption)
-                    .foregroundStyle(Palette.inkSoft)
+                    .foregroundStyle(Palette.ink)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }

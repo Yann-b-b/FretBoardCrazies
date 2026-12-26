@@ -755,3 +755,19 @@ in the path-session video the combo badge cut to "3 co…" beside the longer tit
 pill during a session (Today must look the same everywhere).
 **Prompted by:** Frame review and the first walkthrough stills.
 **Touches:** `DrillView`, `PathView`, `WardrobeView`, `FocusedDrill`, `FrameCatalogue`.
+
+## 2026-12-26 — Captions on the backdrop use full ink; wide stage cards wrap their note chips
+**Choice:** Text that sits straight on a screen's backdrop rather than on a panel (the drill's
+focus caption, the instrument name beside "Path", the rule beside "Drill looks") uses the full
+ink colour. The session tally beside the "Session" title sits in its own small panel. A Path
+stage card whose note chips do not fit one row splits them over two. The catalogue gained
+`path-finished-solfege`, the finished Path with do ré mi names, because that is the widest the
+chips get.
+**Why:** In dark the backdrops have orange and green shapes behind those captions, and soft ink
+on them was hard to read; "Guitar" was orange on orange. The five-chip sharps stages made the
+whole Path page wider than the screen, which pushed the title and the session card off the
+edges.
+**Considered:** Moving the captions into panels (more chrome for one line of text). Shrinking
+the chips (smaller than the rest of the app's chips, and still too wide in do ré mi).
+**Prompted by:** Opening the dark frames of the first full run of the combined build.
+**Touches:** `DrillView`, `PathView`, `CollectionView`, `FrameCatalogue`.

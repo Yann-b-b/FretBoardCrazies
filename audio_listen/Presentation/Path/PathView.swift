@@ -88,7 +88,7 @@ struct PathView: View {
                 .screenTitleStyle()
             Text(instrument.name)
                 .font(Typeface.sectionTitle)
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Palette.ink)
             Spacer(minLength: 0)
             Button(action: onFreePractice) {
                 Label("Free practice", systemImage: "guitars.fill")
@@ -125,9 +125,11 @@ struct PathView: View {
             Text("\(instrument.stringLabel(stage.string, style: notation.style)) string")
                 .font(Typeface.stat)
                 .foregroundStyle(Palette.ink)
-            HStack(spacing: Spacing.small) {
-                ForEach(stage.items, id: \.self) { item in
-                    noteChip(item)
+            ViewThatFits(in: .horizontal) {
+                noteChipRow(stage.items)
+                VStack(alignment: .leading, spacing: Spacing.small) {
+                    noteChipRow(Array(stage.items.prefix((stage.items.count + 1) / 2)))
+                    noteChipRow(Array(stage.items.dropFirst((stage.items.count + 1) / 2)))
                 }
             }
             Text(stageNote(for: stage, status: status, learned: learned))
@@ -141,6 +143,14 @@ struct PathView: View {
         .paperPanel()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("path-stage-card")
+    }
+
+    private func noteChipRow(_ items: [DrillItemKey]) -> some View {
+        HStack(spacing: Spacing.small) {
+            ForEach(items, id: \.self) { item in
+                noteChip(item)
+            }
+        }
     }
 
     private func noteChip(_ item: DrillItemKey) -> some View {

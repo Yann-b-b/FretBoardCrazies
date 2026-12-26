@@ -319,7 +319,7 @@ struct DrillView: View {
         HStack(spacing: Spacing.medium) {
             Text(focus.detail)
                 .font(Typeface.caption)
-                .foregroundStyle(Palette.inkSoft)
+                .foregroundStyle(Palette.ink)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -590,9 +590,12 @@ private struct SessionTallyTag: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
         }
-        .font(Typeface.stat)
+        .font(Typeface.sectionTitle)
         .foregroundStyle(tally.hasReachedGoal ? Palette.jade : Palette.inkSoft)
         .fixedSize()
+        .padding(.horizontal, Spacing.medium)
+        .padding(.vertical, Spacing.xSmall)
+        .paperPanel(cornerRadius: Spacing.large)
         .animation(Motion.bouncy, value: tally.correctCount)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Session")
