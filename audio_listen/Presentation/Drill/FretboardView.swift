@@ -117,13 +117,11 @@ struct FretboardView: View {
     }
 
     private func inlayDots(_ geo: FretboardGeometry) -> some View {
-        let centerY = geo.size.height / 2
-        let stringSpacing = geo.stringY(1)
-        return ZStack {
+        ZStack {
             ForEach(Style.singleInlayFrets, id: \.self) { fret in
-                inlay.position(x: geo.point(string: 1, fret: fret).x, y: centerY)
+                inlay.position(x: geo.point(string: 1, fret: fret).x, y: geo.inlayCentreY)
             }
-            ForEach([centerY - stringSpacing, centerY + stringSpacing], id: \.self) { y in
+            ForEach(geo.octaveInlayYs, id: \.self) { y in
                 inlay.position(x: geo.point(string: 1, fret: Style.octaveFret).x, y: y)
             }
         }

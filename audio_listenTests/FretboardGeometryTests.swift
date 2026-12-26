@@ -36,4 +36,21 @@ struct FretboardGeometryTests {
         #expect(geo.hitTest(point: CGPoint(x: -10, y: 125)) == nil)
         #expect(geo.hitTest(point: CGPoint(x: 300, y: 1000)) == nil)
     }
+
+    @Test(arguments: [4, 5, 6])
+    func inlayCentreLiesMidwayBetweenTwoNeighbouringStrings(stringCount: Int) {
+        let board = FretboardGeometry(size: CGSize(width: 600, height: 240), stringCount: stringCount, fretCount: 12)
+        let upperString = stringCount / 2
+        let midway = (board.stringY(upperString) + board.stringY(upperString + 1)) / 2
+        #expect(abs(board.inlayCentreY - midway) < 0.001)
+    }
+
+    @Test(arguments: [4, 5, 6])
+    func octaveInlaysAlsoSitBetweenStrings(stringCount: Int) {
+        let board = FretboardGeometry(size: CGSize(width: 600, height: 240), stringCount: stringCount, fretCount: 12)
+        let stringLines = (1...stringCount).map(board.stringY)
+        for inlayY in board.octaveInlayYs {
+            #expect(stringLines.allSatisfy { abs($0 - inlayY) > 1 })
+        }
+    }
 }

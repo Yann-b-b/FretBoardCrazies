@@ -16,6 +16,16 @@ struct FretboardGeometry {
         return inset * CGFloat(string)
     }
 
+    var inlayCentreY: CGFloat {
+        let upperMiddleString = stringCount / 2
+        return (stringY(upperMiddleString) + stringY(upperMiddleString + 1)) / 2
+    }
+
+    var octaveInlayYs: [CGFloat] {
+        let stringSpacing = stringY(1)
+        return [inlayCentreY - stringSpacing, inlayCentreY + stringSpacing]
+    }
+
     func point(string: Int, fret: Int) -> CGPoint {
         let cellWidth = size.width / CGFloat(fretCount + 1)
         let x = cellWidth * (CGFloat(fret) + 0.5)
