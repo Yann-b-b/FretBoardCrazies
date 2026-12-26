@@ -52,11 +52,7 @@ struct MasteryView: View {
                     .accessibilityIdentifier("mastery-heatmap")
                 legendTag
                 coach
-                TrendView(
-                    history: TrendWindow.visible(history, isSubscribed: subscription.isSubscribed, now: clock.now(), calendar: .current),
-                    lockedDayCount: subscription.isSubscribed ? nil : TrendWindow.hiddenDayCount(history, isSubscribed: false, now: clock.now(), calendar: .current),
-                    onUnlock: showPaywall
-                )
+                TrendView(history: history)
             }
             .padding(.horizontal, Spacing.medium)
             .padding(.vertical, Spacing.small)

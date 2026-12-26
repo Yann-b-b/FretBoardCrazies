@@ -101,6 +101,7 @@ struct DrillView: View {
         .padding(.horizontal, compact ? Spacing.medium : Spacing.xLarge)
         .padding(.vertical, compact ? Spacing.small : Spacing.xLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: compact ? .top : .center)
+        .hostingQuestList()
         .background { PaperBackdrop(assetName: "bg-drill") }
         .onAppear {
             allowedStrings = allowedStringsStore.load(for: instrument)
@@ -197,6 +198,7 @@ struct DrillView: View {
             Text("\(viewModel.beltRank.belt.displayName) belt")
                 .font(Typeface.sectionTitle)
                 .foregroundStyle(Palette.ink)
+                .fixedSize()
             Capsule()
                 .fill(Palette.inkFaint)
                 .frame(width: Spacing.hairline, height: Spacing.large)
@@ -496,15 +498,17 @@ struct DrillView: View {
             Text("Correct!")
                 .font(Typeface.stat)
                 .foregroundStyle(Palette.jade)
+                .fixedSize()
             if let announcement = viewModel.announcement {
                 Label(announcement.text, systemImage: announcement.systemImage)
                     .font(Typeface.caption)
                     .foregroundStyle(Palette.onAccent)
-                    .lineLimit(1)
-                    .fixedSize()
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
                     .padding(.horizontal, Spacing.medium)
                     .padding(.vertical, Spacing.xSmall)
-                    .background(Palette.jade, in: .capsule)
+                    .background(Palette.jade, in: .rect(cornerRadius: Radius.panel))
                     .transition(.scale.combined(with: .opacity))
             } else {
                 Text(String(format: "%.2f s", reactionTime))

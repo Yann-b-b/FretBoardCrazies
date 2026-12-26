@@ -12,13 +12,13 @@ struct WardrobeView: View {
 
     private static let companionColumnWidth: CGFloat = 200
     private static let companionSize: CGFloat = 128
-    private static let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.small), count: 6)
+    private static let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.small), count: 5)
     private static let goalColumns = [GridItem(.flexible(), spacing: Spacing.small), GridItem(.flexible(), spacing: Spacing.small)]
 
     private var newGifts: [Cosmetic] {
         Cosmetics.all.filter { cosmetic in
             guard case .gift = cosmetic.unlock else { return false }
-            return newIDs.contains(cosmetic.id)
+            return newIDs.contains(cosmetic.id) && style.selection.chosen(cosmetic.slot) != cosmetic
         }
     }
 
@@ -27,21 +27,21 @@ struct WardrobeView: View {
             VStack(spacing: Spacing.small) {
                 CompanionView(look: activeStyle.companion, expression: .cheer)
                     .frame(width: Self.companionSize, height: Self.companionSize)
+                NestRow(goldenFeatherCount: record.goldenFeatherCount, giftsOpened: record.giftsOpened)
                 if let nearest = FarGoals.nearest(in: record) {
                     FarGoalRow(goal: nearest, record: record, heading: "Nearest far goal")
                 }
-                Text(Cosmetics.unlockRuleSummary)
-                    .font(Typeface.caption)
-                    .foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: Self.companionColumnWidth)
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.small) {
                     HStack(spacing: Spacing.small) {
                         DailyQuestButton(board: board)
-                        NestTag(goldenFeatherCount: record.goldenFeatherCount, giftsOpened: record.giftsOpened)
+                        Text(Cosmetics.wardrobeRuleSummary)
+                            .font(Typeface.caption)
+                            .foregroundStyle(Palette.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
                     }
                     ForEach(newGifts) { gift in
                         OpenedGiftBanner(gift: gift) { style.choose(gift) }
@@ -114,33 +114,39 @@ private struct FarGoalRow: View {
                                 .frame(width: proxy.size.width * FarGoals.fraction(of: goal, in: record))
                         }
                     }
-                Text(status)
+                Text(count)
                     .font(Typeface.eyebrow)
                     .monospacedDigit()
                     .foregroundStyle(isReached ? Palette.jade : Palette.inkSoft)
+                Text(reward)
+                    .font(Typeface.eyebrow)
+                    .foregroundStyle(Palette.inkSoft)
             }
             .lineLimit(1)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(Spacing.small)
         .frame(maxWidth: .infinity, alignment: .leading)
         .paperPanel(cornerRadius: Spacing.large)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Far goal, \(goal.detail)")
-        .accessibilityValue(status)
+        .accessibilityValue("\(count), \(reward)")
     }
 
-    private var status: String {
-        let reward = Cosmetics.unlocked(by: goal)?.rewardName ?? ""
-        guard !isReached else { return "Reached · \(reward)" }
-        return "\(goal.reached(in: record).formatted()) / \(goal.goal.formatted()) · \(reward)"
+    private var count: String {
+        isReached ? "Reached" : "\(goal.reached(in: record).formatted()) / \(goal.goal.formatted())"
+    }
+
+    private var reward: String {
+        Cosmetics.unlocked(by: goal)?.rewardName ?? ""
     }
 }
 
-private struct NestTag: View {
+private struct NestRow: View {
     let goldenFeatherCount: Int
     let giftsOpened: Int
 
-    private static let featherSize: CGFloat = 28
+    private static let featherSize: CGFloat = 40
 
     var body: some View {
         HStack(spacing: Spacing.small) {
@@ -148,24 +154,28 @@ private struct NestTag: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: Self.featherSize, height: Self.featherSize)
-            Text(text)
-                .font(Typeface.caption)
-                .foregroundStyle(Palette.inkSoft)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                Text("\(CompanionLook.name)'s nest")
+                    .eyebrowStyle()
+                Text("\(goldenFeatherCount.formatted()) golden \(goldenFeatherCount == 1 ? "feather" : "feathers")")
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.ink)
+                Text(source)
+                    .font(Typeface.eyebrow)
+                    .foregroundStyle(Palette.inkSoft)
+            }
+            .lineLimit(1)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, Spacing.large)
-        .frame(minHeight: Sizing.tapTarget)
-        .paperPanel(cornerRadius: Sizing.tapTarget / 2)
+        .padding(Spacing.small)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .paperPanel(cornerRadius: Spacing.large)
         .accessibilityElement(children: .combine)
     }
 
-    private var text: String {
+    private var source: String {
         let outfitsLeft = Gifts.outfitCount - giftsOpened
-        if outfitsLeft > 0 {
-            return "\(giftsOpened) of \(Gifts.outfitCount) gift outfits opened. After those, every gift adds a golden feather."
-        }
-        return "\(goldenFeatherCount.formatted()) golden \(goldenFeatherCount == 1 ? "feather" : "feathers") in the nest. Every gift adds one."
+        return outfitsLeft > 0 ? "After \(outfitsLeft) more gift outfits" : "One from every gift"
     }
 }
 

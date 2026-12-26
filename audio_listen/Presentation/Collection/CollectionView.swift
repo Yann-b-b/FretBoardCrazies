@@ -36,8 +36,7 @@ struct CollectionView: View {
 
     private static let pageSwitchWidth: CGFloat = 280
     private static let looksRule = "Each trophy on the shelf unlocks one look. Pro adds a board and a flame."
-    private static let looksColumns = Array(repeating: GridItem(.flexible(), spacing: Spacing.small), count: 9)
-    private static let slotTitleWidth: CGFloat = 84
+    private static let looksColumns = Array(repeating: GridItem(.flexible(), spacing: Spacing.small), count: 6)
 
     private var access: CollectionAccess {
         CollectionAccess(record: record, isPro: subscription.isSubscribed)
@@ -66,6 +65,7 @@ struct CollectionView: View {
         .padding(.horizontal, Spacing.medium)
         .padding(.top, Spacing.small)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .hostingQuestList()
         .background { PaperBackdrop(assetName: "bg-progress") }
         .paywall(isPresented: $isShowingPaywall)
         .onAppear {
@@ -88,7 +88,7 @@ struct CollectionView: View {
                     .font(Typeface.caption)
                     .foregroundStyle(Palette.inkSoft)
                     .lineLimit(2)
-                    .minimumScaleFactor(Typeface.tightFitScale)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             ChoiceChips(
@@ -105,16 +105,10 @@ struct CollectionView: View {
     private var looks: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             ForEach(CosmeticSlot.drillLooks) { slot in
-                HStack(spacing: Spacing.small) {
-                    Text(slot.title)
-                        .eyebrowStyle()
-                        .lineLimit(1)
-                        .minimumScaleFactor(Typeface.tightFitScale)
-                        .frame(width: Self.slotTitleWidth, alignment: .leading)
-                        .padding(.leading, Spacing.small)
-                    CosmeticGrid(slot: slot, access: access, newIDs: notices.newIDs, columns: Self.looksColumns) { isShowingPaywall = true }
-                        .frame(maxWidth: .infinity)
-                }
+                Text(slot.title)
+                    .eyebrowStyle()
+                    .padding(.leading, Spacing.small)
+                CosmeticGrid(slot: slot, access: access, newIDs: notices.newIDs, columns: Self.looksColumns) { isShowingPaywall = true }
             }
         }
         .padding(.top, Spacing.xSmall)

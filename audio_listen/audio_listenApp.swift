@@ -25,6 +25,9 @@ struct audio_listenApp: App {
                 .environment(\.clock, overrides.clock)
                 .environment(\.scrollRestGrid, overrides.scrollRestGrid)
                 .persistentSystemOverlays(overrides.homeIndicatorHidden ? .hidden : .automatic)
+                #if os(iOS)
+                .background { if overrides.showsTouches { TouchIndicatorInstaller() } }
+                #endif
                 #if os(macOS)
                 .frame(minWidth: 720, minHeight: 560)
                 #endif

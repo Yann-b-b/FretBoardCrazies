@@ -257,7 +257,8 @@ final class DrillViewModel: ObservableObject {
         comboCount = isFast ? comboCount + 1 : 0
         recordCorrect(for: prompt, reactionTime: reaction, isFast: isFast)
         stateMachine.transition(to: .success(reactionTime: reaction, prompt: prompt))
-        autoAdvanceToken = scheduler.scheduleAfter(successHoldSeconds) { [weak self] in self?.advance() }
+        let holdSeconds = announcement == nil ? successHoldSeconds : DrillTuning.announcementHoldSeconds
+        autoAdvanceToken = scheduler.scheduleAfter(holdSeconds) { [weak self] in self?.advance() }
     }
 
     private func recordCorrect(for prompt: DrillPrompt, reactionTime: TimeInterval, isFast: Bool) {

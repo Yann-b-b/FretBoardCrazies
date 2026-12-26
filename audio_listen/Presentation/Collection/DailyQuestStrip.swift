@@ -60,34 +60,31 @@ struct DailyQuestStrip: View {
 
 struct DailyQuestList: View {
     let board: DailyQuestBoard
+    let onClose: () -> Void
 
-    private static let width: CGFloat = 300
+    static let width: CGFloat = 500
     private static let ringSize: CGFloat = 30
-    private static let giftSize: CGFloat = 40
+    private static let giftSize: CGFloat = 36
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.medium) {
-            Text("Today's quests")
-                .font(Typeface.sectionTitle)
-                .foregroundStyle(Palette.ink)
-            ForEach(board.statuses) { status in
-                HStack(spacing: Spacing.medium) {
-                    QuestRing(status: status, size: Self.ringSize)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(status.quest.title)
-                            .font(Typeface.control)
-                            .foregroundStyle(Palette.ink)
-                        Text(status.quest.detail)
-                            .font(Typeface.caption)
-                            .foregroundStyle(Palette.inkSoft)
-                    }
-                    Spacer(minLength: 0)
-                    Text("\(status.progress) / \(status.quest.goal)")
-                        .font(Typeface.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(status.isComplete ? Palette.jade : Palette.inkSoft)
+        VStack(alignment: .leading, spacing: Spacing.small) {
+            HStack {
+                Text("Today's quests")
+                    .font(Typeface.sectionTitle)
+                    .foregroundStyle(Palette.ink)
+                Spacer(minLength: 0)
+                Button("Close quests", systemImage: "xmark", action: onClose)
+                    .labelStyle(.iconOnly)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Palette.inkSoft)
+                    .frame(width: Sizing.tapTarget, height: Sizing.tapTarget)
+                    .contentShape(.rect)
+                    .buttonStyle(.plain)
+            }
+            HStack(alignment: .top, spacing: Spacing.medium) {
+                ForEach(board.statuses) { status in
+                    quest(status)
                 }
-                .accessibilityElement(children: .combine)
             }
             HStack(spacing: Spacing.medium) {
                 Image(decorative: "gift-box")
@@ -103,6 +100,31 @@ struct DailyQuestList: View {
         .frame(width: Self.width, alignment: .leading)
     }
 
+    private func quest(_ status: QuestStatus) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xSmall) {
+            HStack(spacing: Spacing.small) {
+                QuestRing(status: status, size: Self.ringSize)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(status.quest.title)
+                        .font(Typeface.control)
+                        .foregroundStyle(Palette.ink)
+                    Text("\(status.progress) / \(status.quest.goal)")
+                        .font(Typeface.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(status.isComplete ? Palette.jade : Palette.inkSoft)
+                }
+                .lineLimit(1)
+                .fixedSize()
+            }
+            Text(status.quest.detail)
+                .font(Typeface.caption)
+                .foregroundStyle(Palette.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
     private var giftText: String {
         let remaining = Gifts.questsPerGift - board.questsTowardsNextGift
         let inside: String
@@ -114,6 +136,20 @@ struct DailyQuestList: View {
     }
 }
 
+struct OpenQuestList {
+    let strip: Anchor<CGRect>
+    let board: DailyQuestBoard
+    let close: () -> Void
+}
+
+struct OpenQuestListKey: PreferenceKey {
+    static var defaultValue: OpenQuestList? { nil }
+
+    static func reduce(value: inout OpenQuestList?, nextValue: () -> OpenQuestList?) {
+        value = value ?? nextValue()
+    }
+}
+
 struct DailyQuestButton: View {
     let board: DailyQuestBoard
 
@@ -121,17 +157,38 @@ struct DailyQuestButton: View {
 
     var body: some View {
         Button {
-            isShowingQuests = true
+            isShowingQuests.toggle()
         } label: {
             DailyQuestStrip(board: board)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Daily quests")
         .accessibilityValue("\(board.completedCount) of \(board.statuses.count) done")
-        .popover(isPresented: $isShowingQuests, arrowEdge: .top) {
-            DailyQuestList(board: board)
-                .padding(Spacing.large)
-                .presentationCompactAdaptation(.popover)
+        .anchorPreference(key: OpenQuestListKey.self, value: .bounds) { strip in
+            isShowingQuests ? OpenQuestList(strip: strip, board: board, close: { isShowingQuests = false }) : nil
+        }
+    }
+}
+
+extension View {
+    func hostingQuestList() -> some View {
+        overlayPreferenceValue(OpenQuestListKey.self) { open in
+            GeometryReader { proxy in
+                if let open {
+                    let strip = proxy[open.strip]
+                    let widestLeading = proxy.size.width - DailyQuestList.width - 2 * Spacing.large
+                    ZStack(alignment: .topLeading) {
+                        Color.clear
+                            .contentShape(.rect)
+                            .onTapGesture(perform: open.close)
+                            .accessibilityHidden(true)
+                        DailyQuestList(board: open.board, onClose: open.close)
+                            .padding(Spacing.large)
+                            .paperPanel()
+                            .offset(x: max(0, min(strip.minX, widestLeading)), y: strip.maxY + Spacing.small)
+                    }
+                }
+            }
         }
     }
 }

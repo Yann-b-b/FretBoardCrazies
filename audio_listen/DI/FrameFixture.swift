@@ -65,7 +65,7 @@ struct FrameFixture: Decodable {
         let scriptedPitches = pitches
         let sequence = RepeatableUnitSequence()
         return LaunchOverrides(
-            clock: FixedClock(date: Self.referenceDate),
+            clock: motion ? RunningClock(startingAt: Self.referenceDate) : FixedClock(date: Self.referenceDate),
             scheduler: motion ? TimerDrillScheduler() : HeldScheduler(),
             startingCombo: startingCombo,
             startingSessionCount: startingSessionCount,
@@ -261,6 +261,15 @@ private final class RepeatableUnitSequence {
 private struct FixedClock: Clock {
     let date: Date
     func now() -> Date { date }
+}
+
+private struct RunningClock: Clock {
+    let startingAt: Date
+    private let launchedAt = Date()
+
+    func now() -> Date {
+        startingAt.addingTimeInterval(Date().timeIntervalSince(launchedAt))
+    }
 }
 
 private struct HeldScheduler: DrillScheduler {

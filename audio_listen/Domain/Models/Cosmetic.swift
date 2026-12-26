@@ -101,8 +101,8 @@ enum Cosmetics {
     static let topHat = Cosmetic(id: "hat-tophat", slot: .hat, title: "Top hat", unlock: .belt(.purple))
     static let headband = Cosmetic(id: "hat-headband", slot: .hat, title: "Headband", unlock: .belt(.black))
     static let explorerHat = Cosmetic(id: "hat-explorer", slot: .hat, title: "Explorer hat", unlock: .farGoal(FarGoals.pathFinished.id))
-    static let graduationCap = Cosmetic(id: "hat-graduation", slot: .hat, title: "Graduation cap", unlock: .farGoal(FarGoals.twoHundredDays.id))
-    static let laurelWreath = Cosmetic(id: "hat-laurel", slot: .hat, title: "Laurel wreath", unlock: .farGoal(FarGoals.yearOfDays.id))
+    static let graduationCap = Cosmetic(id: "hat-graduation", slot: .hat, title: "Grad cap", unlock: .farGoal(FarGoals.twoHundredDays.id))
+    static let laurelWreath = Cosmetic(id: "hat-laurel", slot: .hat, title: "Laurels", unlock: .farGoal(FarGoals.yearOfDays.id))
     static let wizardHat = Cosmetic(id: "hat-wizard", slot: .hat, title: "Wizard hat", unlock: .farGoal(FarGoals.twentyFiveThousandNotes.id))
     static let halo = Cosmetic(id: "hat-halo", slot: .hat, title: "Halo", unlock: .farGoal(FarGoals.hundredThousandNotes.id))
     static let crown = Cosmetic(id: "hat-crown", slot: .hat, title: "Crown", unlock: .pro)
@@ -133,7 +133,7 @@ enum Cosmetics {
         noNeckwear, bandana, tealBandana, scarf, bowTie, senseiScarf, medal
     ]
 
-    static let unlockRuleSummary = "Trophies unlock looks for the drill. Belts, gifts and far goals dress \(Gifts.recipientName): every \(Gifts.questsPerGift) daily quests open a gift."
+    static let wardrobeRuleSummary = "Belts, gifts and far goals dress \(Gifts.recipientName). Every \(Gifts.questsPerGift) daily quests open a gift."
 
     static func options(for slot: CosmeticSlot) -> [Cosmetic] {
         all.filter { $0.slot == slot }

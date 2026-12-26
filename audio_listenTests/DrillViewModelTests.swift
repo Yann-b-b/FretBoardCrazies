@@ -579,6 +579,29 @@ struct DrillViewModelUpcomingPromptTests {
         #expect(viewModel.announcement == nil)
     }
 
+    @Test @MainActor func anAnnouncementHoldsTheAnswerLongerThanAPlainCorrectAnswer() async throws {
+        let source = StubNoteInputSource()
+        let scheduler = FakeScheduler()
+        let quest = Quest(id: "two-notes", title: "Two notes", detail: "Get 2 notes right", goal: 2, measure: .correctAnswers)
+        let viewModel = makeViewModel(
+            source: source,
+            clock: FakeClock(),
+            scheduler: scheduler,
+            startingCombo: 0,
+            playerRecordStore: isolatedRecordStore(),
+            quests: [quest]
+        )
+        viewModel.start()
+        for _ in 0..<2 {
+            let current = try #require(currentPrompt(of: viewModel))
+            source.subject.send(current.targetNote)
+            try? await Task.sleep(for: .milliseconds(50))
+            scheduler.firePendingAfter()
+        }
+        #expect(scheduler.requestedDelays == [1.0, DrillTuning.announcementHoldSeconds])
+        #expect(DrillTuning.announcementHoldSeconds > 1.0)
+    }
+
     @Test @MainActor func reachingTheSessionGoalIsAnnouncedOnceAndPlayGoesOn() async throws {
         let source = StubNoteInputSource()
         let scheduler = FakeScheduler()

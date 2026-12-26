@@ -41,6 +41,24 @@ a landscape iPhone simulator and compares each frame with its approved copy in `
   indicator is never masked out of the comparison and there are no per-frame allowances.
 - A defect seen in a frame is reported even when it is outside the current task.
 
+## Walkthrough videos
+
+`python3 scripts/walkthroughs.py` records a short video of each walkthrough in
+`audio_listenUITests/Frames/WalkthroughCatalogue.swift` into `build/walkthroughs/<name>.mp4`
+(landscape, light, not committed) and cuts six stills per video into
+`build/walkthroughs/stills/<name>/`.
+
+- A walkthrough is a name, a fixture and ordered steps: `.pause`, `.tap(label, effect:)`,
+  `.tapWithoutWaiting(label)`, `.answerCorrectly(times:)`, `.swipeUp`. Its fixture sets
+  `motion: true` and `showsTouches: true`, so animations run and every touch draws a dot and
+  ring. Frames never set either. `.tap` cannot use `.changesThePicture`, because a moving
+  screen never stands still; use `.shows`, `.hides` or `.selectsTheButton`.
+- While working on one, record only it: `python3 scripts/walkthroughs.py --only path-session`.
+  `--simulator-name` picks the simulator (default `Walkthrough 1`, created when missing).
+- A walkthrough runs 20 to 60 seconds; the script says so when one does not and exits 1.
+- After recording, open the stills and check that each shows what the walkthrough is meant to
+  show. A change to a flow a walkthrough covers updates its steps in the same piece of work.
+
 ## Tests
 
 - App unit tests: `xcodebuild test -project audio_listen.xcodeproj -scheme audio_listen

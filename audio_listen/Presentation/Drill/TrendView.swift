@@ -3,8 +3,6 @@ import SwiftUI
 
 struct TrendView: View {
     let history: [DailyRecord]
-    var lockedDayCount: Int?
-    var onUnlock: () -> Void = {}
 
     enum Metric: String, CaseIterable, Identifiable {
         case reps = "Reps"
@@ -27,10 +25,6 @@ struct TrendView: View {
                 Text("Trend")
                     .font(Typeface.sectionTitle)
                     .foregroundStyle(Palette.ink)
-                if lockedDayCount == nil {
-                    Text("Full history")
-                        .eyebrowStyle()
-                }
                 Spacer(minLength: 0)
                 ChoiceChips(
                     options: Metric.allCases.map { ChoiceChips.Option(value: $0, title: $0.rawValue) },
@@ -44,32 +38,9 @@ struct TrendView: View {
             } else {
                 chart
             }
-            if let lockedDayCount {
-                Button(action: onUnlock) {
-                    HStack(spacing: Spacing.small) {
-                        ProLockBadge()
-                        Text(lockedHistoryText(lockedDayCount))
-                            .font(Typeface.caption)
-                            .foregroundStyle(Palette.inkSoft)
-                            .lineLimit(1)
-                            .minimumScaleFactor(Typeface.tightFitScale)
-                        Spacer(minLength: 0)
-                    }
-                    .frame(minHeight: Sizing.tapTarget)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Full history, locked")
-                .accessibilityHint("Shows what Pro adds")
-            }
         }
         .padding(Spacing.large)
         .paperPanel()
-    }
-
-    private func lockedHistoryText(_ lockedDayCount: Int) -> String {
-        let shown = "Showing the last \(TrendWindow.freeDays) days."
-        return lockedDayCount > 0 ? "\(shown) Earlier days in your full history: \(lockedDayCount)." : "\(shown) Pro keeps your full history."
     }
 
     private var emptyState: some View {

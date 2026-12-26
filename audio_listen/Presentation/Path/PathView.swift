@@ -17,9 +17,9 @@ struct PathView: View {
     @State private var stats: [DrillItemKey: ItemStats]
     @State private var selectedStageIndex: Int
 
-    private static let sessionColumnWidth: CGFloat = 290
+    private static let sessionColumnWidth: CGFloat = 330
     private static let noteDotSize: CGFloat = 12
-    private static let summaryBarWidth: CGFloat = 90
+    private static let summaryBarWidth: CGFloat = 60
     private static let summaryBarHeight: CGFloat = 8
 
     init(
@@ -90,11 +90,16 @@ struct PathView: View {
                 .font(Typeface.sectionTitle)
                 .foregroundStyle(Palette.accent)
             Spacer(minLength: 0)
+            Button(action: onFreePractice) {
+                Label("Free practice", systemImage: "guitars.fill")
+            }
+            .buttonStyle(.sticker(.quiet))
             HStack(spacing: Spacing.small) {
                 Text("\(progress.completedCount) of \(stages.count) stages")
                     .font(Typeface.stat)
                     .foregroundStyle(Palette.ink)
                     .monospacedDigit()
+                    .fixedSize()
                 Capsule()
                     .fill(Palette.inkFaint)
                     .frame(width: Self.summaryBarWidth, height: Self.summaryBarHeight)
@@ -198,26 +203,20 @@ struct PathView: View {
 
     @ViewBuilder
     private var sessionButtons: some View {
-        if let tally = tallyUnderWay {
-            Button(action: onContinueSession) {
-                Label(tally.hasReachedGoal ? "Keep going" : "Continue session", systemImage: "play.fill")
+        if tallyUnderWay != nil {
+            HStack(spacing: Spacing.small) {
+                Button("Continue", action: onContinueSession)
+                    .buttonStyle(.sticker(.primary, fillsWidth: true))
+                Button("Restart", action: startSession)
+                    .buttonStyle(.sticker(.quiet, fillsWidth: true))
+                    .disabled(session.isEmpty)
             }
-            .buttonStyle(.sticker(.primary, fillsWidth: true))
-            Button(action: startSession) {
-                Label("Start a new session", systemImage: "arrow.counterclockwise")
-            }
-            .buttonStyle(.sticker(.quiet, fillsWidth: true))
-            .disabled(session.isEmpty)
         } else {
             Button(action: startSession) {
                 Label("Start session", systemImage: "play.fill")
             }
             .buttonStyle(.sticker(.primary, fillsWidth: true))
             .disabled(session.isEmpty)
-            Button(action: onFreePractice) {
-                Label("Free practice", systemImage: "guitars.fill")
-            }
-            .buttonStyle(.sticker(.quiet, fillsWidth: true))
         }
     }
 

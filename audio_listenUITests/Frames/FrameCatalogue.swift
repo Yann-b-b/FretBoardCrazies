@@ -7,22 +7,52 @@ enum FrameCatalogue {
     private static let upperHalfFretsArguments = ["-fretRange", "upperHalf"]
     private static let previewStreak = 5
     private static let partWayDownProgressPoints: CGFloat = 120
+    private static let coachDrillsPoints: CGFloat = 320
+    private static let coachInsightsPoints: CGFloat = 240
+    private static let shelfEndPoints: CGFloat = 720
+    private static let wardrobeEndPoints: CGFloat = 1200
+    private static let notesPlayedShelfPoints: CGFloat = 200
+    private static let questCombo = 8
+    private static let sessionGoal = 30
+    private static let dressedArguments = [
+        "-audio_listen_style.feathers", "feathers-teal",
+        "-audio_listen_style.hat", "hat-headphones",
+        "-audio_listen_style.glasses", "glasses-round"
+    ]
+    private static let proLookArguments = [
+        "-audio_listen_style.feathers", "feathers-gold",
+        "-audio_listen_style.hat", "hat-crown",
+        "-audio_listen_style.glasses", "glasses-stars",
+        "-audio_listen_style.fretboard", "board-midnight",
+        "-audio_listen_style.marker", "marker-slate",
+        "-audio_listen_style.flame", "flame-gold"
+    ]
+    private static let earnedLookArguments = [
+        "-audio_listen_style.fretboard", "board-walnut",
+        "-audio_listen_style.marker", "marker-jade",
+        "-audio_listen_style.flame", "flame-blue"
+    ]
+    private static let farGoalOutfitArguments = [
+        "-audio_listen_style.feathers", "feathers-emerald",
+        "-audio_listen_style.hat", "hat-wizard",
+        "-audio_listen_style.neck", "neck-medal"
+    ]
     private static let inTuneA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
     private static let flatA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: -18, amplitude: 0.12)
     private static let sharpA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 22, amplitude: 0.24)
 
     static let scenarios: [FrameScenario] = [
         FrameScenario(name: "welcome", staysOnWelcome: true) { walker in
-            try walker.capture("first-launch", expect: "App title, both mode buttons fully visible, belt sprites held still in two rows, nothing clipped")
+            try walker.capture("first-launch", expect: "App title, both mode buttons fully visible, Riff the orange songbird at the left of the buttons, one flame at the right, belt sprites held still along the top and bottom edges, nothing clipped")
         },
         FrameScenario(name: "drill-touch") { walker in
-            try walker.capture("setup", expect: "Title, belt tag with Today 0, string and note pickers, whole fretboard, Start button fully visible")
+            try walker.capture("setup", expect: "Six icons in the nav rail with Drill selected, title, belt tag with Today 0, a daily-quest strip (Quests, three empty rings, a gift with 0/3) at the left of the setup row, string and note pickers, whole fretboard, Start button fully visible")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "Note letter and 'on string N' prompt, asked string glowing, tap hint, Skip End Next all visible")
+            try walker.capture("prompt", expect: "Note letter and 'on string N' prompt, asked string glowing, small Riff beside the tap hint, Skip End Next all visible")
             try walker.tapWrongFret()
-            try walker.capture("wrong-tap", expect: "A miss-coloured marker on the tapped fret of the asked string, prompt unchanged")
+            try walker.capture("wrong-tap", expect: "A miss-coloured marker on the tapped fret of the asked string, prompt unchanged, Riff beside the status with raised brows and a sweat drop, readable at this size")
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the right fret, 'Correct!' with a reaction time, Today count 1")
+            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the right fret, Riff cheering beside 'Correct!' with a reaction time, Today count 1")
             try walker.tapButton("Next", effect: .changesThePicture)
             try walker.capture("next-prompt", expect: "A different prompt after Next, no leftover markers")
             try walker.tapButton("End", effect: .shows("Start"))
@@ -58,6 +88,10 @@ enum FrameCatalogue {
         FrameScenario(name: "progress-empty") { walker in
             try walker.tapButton("Progress", effect: .selectsTheButton)
             try walker.capture("top", expect: "White belt, empty heatmap fretboard, no stray data")
+            try walker.scrollDown(points: coachDrillsPoints)
+            try walker.capture("coach", expect: "Riff with a speech bubble inviting the player to see Pro, then Weak spots drill and Dust-off drill cards each with a quiet Pro lock badge and a one-line pitch, nothing clipped")
+            try walker.scrollDown(points: coachInsightsPoints)
+            try walker.capture("insights", expect: "Mastery card with blurred rows and 'Weekly report and pace' card, both with a Pro lock badge, readable titles")
             try walker.scrollToEnd()
             try walker.capture("scrolled", expect: "Legend and an empty-state trend, nothing clipped at the bottom")
         },
@@ -66,8 +100,67 @@ enum FrameCatalogue {
             try walker.capture("top", expect: "A mid-ladder belt with progress to next, heatmap dots in several mastery colours across all strings")
             try walker.scrollDown(points: partWayDownProgressPoints)
             try walker.capture("part-scrolled", expect: "Lower strings of the heatmap at the top edge, legend fully visible, the Trend panel's title and metric chips on screen")
+            try walker.scrollDown(points: coachDrillsPoints - partWayDownProgressPoints)
+            try walker.capture("coach", expect: "Riff's invitation and the two locked drill cards with pitches, lock badges quiet, no numbers leaked")
+            try walker.scrollDown(points: coachInsightsPoints)
+            try walker.capture("insights", expect: "Mastery by string blurred behind a lock badge, 'Weekly report and pace' blurred behind a lock badge")
             try walker.scrollToEnd()
-            try walker.capture("scrolled", expect: "Legend and a trend chart with two weeks of bars or points, axis labels readable")
+            try walker.capture("scrolled", expect: "Trend chart with every seeded day, as on the free build before, no lock on it, axis labels readable")
+        },
+        FrameScenario(name: "coach-pro-midway", fixture: FrameFixtureConfiguration(progress: .midway, subscribed: true)) { walker in
+            try walker.tapButton("Progress", effect: .selectsTheButton)
+            try walker.scrollDown(points: coachDrillsPoints)
+            try walker.capture("coach", expect: "Riff's tip naming the weakest string, Weak spots card listing slow notes with a 'Drill weak spots' button, Dust-off card listing stale notes with a 'Dust off these notes' button, no lock badges")
+            try walker.scrollDown(points: coachInsightsPoints)
+            try walker.capture("insights", expect: "Mastery by string with six sharp rows, counts and reaction times, String/Note switch, 'Weekly report and pace' with this week's notes, days, reaction, newly mastered and a pace line saying when every note will be mastered")
+            try walker.tapButton("Note", effect: .selectsTheButton)
+            try walker.capture("by-note", expect: "Mastery by note: twelve notes in two columns with bars and counts, card not clipped")
+            try walker.scrollToEnd()
+            try walker.capture("trend", expect: "The same trend chart a free player sees, covering every stored day")
+        },
+        FrameScenario(name: "coach-pro-empty", fixture: FrameFixtureConfiguration(subscribed: true)) { walker in
+            try walker.tapButton("Progress", effect: .selectsTheButton)
+            try walker.scrollDown(points: coachDrillsPoints)
+            try walker.capture("coach", expect: "Riff suggesting to start drilling, both drill cards unlocked with a 'nothing yet' sentence and no start button")
+            try walker.scrollDown(points: coachInsightsPoints)
+            try walker.capture("insights", expect: "Mastery rows at 0 with dashes for reaction, weekly report all zero with 'no earlier week' and a pace line that asks for more practice days")
+        },
+        FrameScenario(name: "coach-pro-complete", fixture: FrameFixtureConfiguration(progress: .complete, subscribed: true)) { walker in
+            try walker.tapButton("Progress", effect: .selectsTheButton)
+            try walker.capture("top", expect: "Black belt, every heatmap dot mastered")
+            try walker.scrollDown(points: coachDrillsPoints)
+            try walker.capture("coach", expect: "Riff congratulating on full mastery, no weak spots, nothing to dust off")
+            try walker.scrollDown(points: coachInsightsPoints)
+            try walker.capture("insights", expect: "Every string bar full, weekly report with numbers and a pace line saying every note is mastered")
+        },
+        FrameScenario(name: "coach-weak-spots-drill", fixture: FrameFixtureConfiguration(progress: .midway, subscribed: true)) { walker in
+            try walker.tapButton("Progress", effect: .selectsTheButton)
+            try walker.scrollDown(points: coachDrillsPoints)
+            try walker.tapButton("Drill weak spots", effect: .shows("Back to Progress"))
+            try walker.capture("setup", expect: "Drill tab selected in the rail, title 'Weak spots', a sentence saying how many notes, 'Free practice' and 'Back to Progress' buttons in full, the fretboard showing dots only on those notes, Start button")
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.capture("prompt", expect: "A prompt for one of the weak notes, usual drill layout")
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "'Correct!' with Riff cheering, Today count 1")
+            try walker.tapButton("End", effect: .shows("Start"))
+            try walker.tapButton("Back to Progress", effect: .hides("Back to Progress"))
+            try walker.capture("back", expect: "Back on the Progress page with Progress selected in the rail")
+        },
+        FrameScenario(name: "coach-dust-off-drill", fixture: FrameFixtureConfiguration(progress: .midway, subscribed: true)) { walker in
+            try walker.tapButton("Progress", effect: .selectsTheButton)
+            try walker.scrollDown(points: coachDrillsPoints)
+            try walker.tapButton("Dust off these notes", effect: .shows("Back to Progress"))
+            try walker.capture("setup", expect: "Drill titled 'Dust-off', fretboard dots only on the stale notes, 'Free practice', 'Back to Progress' and Start buttons")
+            try walker.tapButton("Free practice", effect: .hides("Back to Progress"))
+            try walker.capture("free-practice", expect: "The ordinary drill setup again: quest strip, string and note pickers, title 'Fretboard Drill'")
+        },
+        FrameScenario(name: "coach-paywall", fixture: FrameFixtureConfiguration(progress: .midway)) { walker in
+            try walker.tapButton("Progress", effect: .selectsTheButton)
+            try walker.scrollDown(points: coachDrillsPoints)
+            try walker.tapButton("Weak spots drill", effect: .shows("Restore purchases"))
+            try walker.capture("paywall", expect: "Golden Riff in the crown and star shades beside the Pro title, five benefits (Weak spots drill, Dust-off drill, Mastery by string and note, Weekly report and pace, Pro looks), monthly and yearly price buttons, Restore purchases, Terms and Privacy links, simulated-purchase note, close button, nothing clipped")
+            try walker.tapButton("Monthly", effect: .hides("Restore purchases"))
+            try walker.capture("after-purchase", expect: "Paywall gone, the Coach cards unlocked with start buttons, no lock badges")
         },
         FrameScenario(name: "tuner", fixture: FrameFixtureConfiguration(pitches: [inTuneA2])) { walker in
             try walker.tapButton("Tuner", effect: .selectsTheButton)
@@ -98,9 +191,9 @@ enum FrameCatalogue {
         },
         FrameScenario(name: "settings") { walker in
             try walker.tapButton("Settings", effect: .selectsTheButton)
-            try walker.capture("top", expect: "Instrument choice and the first options, labels not truncated")
+            try walker.capture("top", expect: "Six icons in the nav rail, instrument tiles with sprites (guitar included) and the first options, labels not truncated")
             try walker.scrollToEnd()
-            try walker.capture("scrolled", expect: "Remaining options down to the end of the list, nothing hidden under the nav rail")
+            try walker.capture("scrolled", expect: "Remaining options down to the Pro row at the end, including 'Path session goal' with 30 notes and 60 notes, nothing hidden under the nav rail")
         },
         instrumentScenario(.bass, setupExpect: "Four-string fretboard filling the same panel, bass string names in the picker"),
         instrumentScenario(.ukulele, setupExpect: "Four-string fretboard, string picker showing C as the lowest string"),
@@ -144,7 +237,7 @@ enum FrameCatalogue {
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("top", expect: "Frets to drill section with three choices, '6–11' selected, no 'Limit targets' switch left")
             try walker.scrollToEnd()
-            try walker.capture("scrolled", expect: "Countdown and Touch mode switches at the end, nothing cut off")
+            try walker.capture("scrolled", expect: "Countdown and Touch mode switches and the Pro row at the end, nothing cut off")
         },
         FrameScenario(name: "drill-fret-range", launchArguments: upperHalfFretsArguments) { walker in
             try walker.tapButton("Start", effect: .shows("End"))
@@ -157,17 +250,212 @@ enum FrameCatalogue {
             try walker.tapCorrectFret()
             try walker.captureWhileCorrect("correct", expect: "'Next' preview still showing beside the answered prompt")
         },
-        FrameScenario(name: "achievements-empty") { walker in
-            try walker.tapButton("Achievements", effect: .selectsTheButton)
-            try walker.capture("top", expect: "Five icons in the nav rail, Playing and Tapping columns, four cards at 0 with grey medallions")
+        FrameScenario(name: "first-launch", fixture: FrameFixtureConfiguration(startingTab: nil)) { walker in
+            try walker.capture("path", expect: "After the welcome choice a new player lands on the Path: Path selected first in the rail, a trail of stage signposts with Riff standing at stage 1, the stage card naming its notes, a 'Free practice' button in the header, and a 'Today's session' card with a 'Start session' button fully on screen, session goal of 30 named")
         },
-        FrameScenario(name: "achievements-midway", fixture: FrameFixtureConfiguration(progress: .midway)) { walker in
-            try walker.tapButton("Achievements", effect: .selectsTheButton)
-            try walker.capture("top", expect: "Playing shows 37 / 100 and 12 / 50 with part-filled bars, Tapping shows both earned with coloured medallions")
+        FrameScenario(name: "path-first-session", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
+            try walker.capture("map", expect: "0 of the stages done, Riff at stage 1 which carries the 'current' signpost, later stages locked, nothing clipped, no Pro lock anywhere")
+            try walker.tapButton("Start session", effect: .shows("Start"))
+            try walker.capture("setup", expect: "Drill selected in the rail, title 'Path session' with a '0 / 30' session tag in the header, a sentence saying which stage and how many notes are new, 'Free practice' and 'Back to the Path' in full, dots only on the session's notes, Start button")
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.capture("prompt", expect: "A prompt for one of the session's notes on the lowest string")
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "'Correct!', session tag '1 / 30', Today count 1")
+            try walker.tapButton("End", effect: .shows("Continue"))
+            try walker.capture("ended", expect: "The start button now reads 'Continue', session tag still '1 / 30'")
+            try walker.tapButton("Back to the Path", effect: .shows("Restart"))
+            try walker.capture("under-way", expect: "Path selected in the rail, session card titled 'Session under way' with '1 of 30 notes right so far', 'Continue' and 'Restart' buttons side by side, labels in full")
+        },
+        FrameScenario(name: "path-started", fixture: FrameFixtureConfiguration(progress: .pathStarted, startingTab: .path)) { walker in
+            try walker.capture("map", expect: "2 stages done with 'done' signposts, Riff standing at stage 3, the stage card for stage 3 with one note part-learned, session card listing new notes, notes from this stage and reviews")
+            try walker.tapButton("Stage 1", effect: .changesThePicture)
+            try walker.capture("done-stage", expect: "Stage 1 selected, its card in jade saying its notes come back as reviews and that free practice counts")
+            try walker.tapButton("Stage 5", effect: .changesThePicture)
+            try walker.capture("locked-stage", expect: "A locked stage's card saying it opens when stage 3 is mostly learned and that its notes can already be played in free practice")
+        },
+        FrameScenario(name: "path-ahead", fixture: FrameFixtureConfiguration(progress: .pathAhead, startingTab: .path)) { walker in
+            try walker.capture("map", expect: "Stages 1 and 3 done (stage 3 through free practice), Riff standing at stage 4 and never behind a finished stage, stage 2 carrying the 'current' signpost that today's session teaches, stage 4 open")
+            try walker.tapButton("Stage 4", effect: .changesThePicture)
+            try walker.capture("open-stage", expect: "Stage 4 card saying Riff comes back to it after stage 2")
+        },
+        FrameScenario(
+            name: "path-session-goal",
+            fixture: FrameFixtureConfiguration(progress: .pathStarted, startingSessionCount: sessionGoal - 1, startingTab: .path)
+        ) { walker in
+            try walker.tapButton("Start session", effect: .shows("Continue"))
+            try walker.capture("one-to-go", expect: "Session tag '29 / 30' in the header, start button reading 'Continue'")
+            try walker.tapButton("Continue", effect: .shows("End"))
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("goal-reached", expect: "A capsule saying the session goal of 30 notes is reached and the player can keep going, in full beside 'Correct!', session tag '30 / 30' in jade with a tick")
+            try walker.tapButton("Next", effect: .changesThePicture)
+            try walker.capture("past-goal", expect: "A new prompt: play goes on after the goal, the announcement gone, tag still ticked")
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("counting-on", expect: "Session tag '31 / 30' with its tick, no second announcement")
+            try walker.tapButton("End", effect: .shows("Continue"))
+            try walker.capture("ended", expect: "'Continue' rather than 'Start', tag '31 / 30': the count was not reset")
+            try walker.tapButton("Path", effect: .selectsTheButton)
+            try walker.capture("path", expect: "Session card titled 'Session goal reached' with '31 notes right, goal of 30 reached', 'Continue' and 'Restart' buttons side by side, labels in full")
+            try walker.tapButton("Continue", effect: .shows("Back to the Path"))
+            try walker.tapButton("Free practice", effect: .hides("Back to the Path"))
+            try walker.capture("free-practice", expect: "One tap from the session to free practice: quest strip and pickers back, no session tag, Today count 2")
+        },
+        FrameScenario(name: "path-session-sixty", fixture: FrameFixtureConfiguration(startingTab: .path, sessionGoal: 60)) { walker in
+            try walker.capture("map", expect: "Session card naming a goal of 60 right answers")
+            try walker.tapButton("Start session", effect: .shows("Start"))
+            try walker.capture("setup", expect: "Session tag '0 / 60'")
+        },
+        FrameScenario(name: "path-finished", fixture: FrameFixtureConfiguration(progress: .complete, startingTab: .path)) { walker in
+            try walker.capture("map", expect: "Every stage done, Riff cheering at the last stage, session card saying nothing is due with Start session dimmed and Free practice in the header")
+        },
+        FrameScenario(
+            name: "path-bass",
+            fixture: FrameFixtureConfiguration(startingTab: .path),
+            launchArguments: ["-audio_listen_selected_instrument", "bass"],
+            instrument: .bass
+        ) { walker in
+            try walker.capture("map", expect: "The bass's own, shorter trail of stages starting on its lowest string, header naming Bass")
+        },
+        FrameScenario(name: "collection-empty") { walker in
+            try walker.tapButton("Collection", effect: .selectsTheButton)
+            try walker.capture("shelf", expect: "Collection selected in the rail, Shelf/Riff/Looks switch, a belt rack with only the white belt earned and each belt naming Riff's outfit, the first wooden shelf of grey trophies each with progress and the look it unlocks")
+            try walker.scrollDown(points: shelfEndPoints)
+            try walker.capture("shelf-scrolled", expect: "The last shelf, 'Notes and strings mastered', with titles, goals and the look each unlocks, nothing clipped at the bottom")
+            try walker.tapButton("Riff", effect: .selectsTheButton)
+            try walker.capture("riff", expect: "Plain orange Riff at the left, under him the nest with 0 golden feathers saying when they start and the nearest far goal with a progress bar, a count and its outfit named in full; quest strip with the one-sentence rule beside it; wardrobe tiles: Orange in use, others locked naming their source (Gift n, a belt, a far goal, or Pro)")
+            try walker.scrollDown(points: wardrobeEndPoints)
+            try walker.capture("far-goals", expect: "Near the end of the page: the Neck row and the far goals in two columns (notes, days, black belts, Path, golden feathers), each with a bar, a count and the outfit it brings, no label cut short")
+            try walker.tapButton("Looks", effect: .selectsTheButton)
+            try walker.capture("looks", expect: "Three groups Fretboard, Markers, Flame; defaults in use, others locked naming their trophy in full, Midnight and Golden showing a quiet Pro lock")
+        },
+        FrameScenario(name: "collection-part-earned", fixture: FrameFixtureConfiguration(progress: .midway, collection: .partEarned), launchArguments: dressedArguments) { walker in
+            try walker.capture("drill", expect: "Daily-quest strip with two of three rings filled, Today count 12, teal Riff not yet visible")
+            try walker.tapButton("Daily quests", effect: .shows("Close quests"))
+            try walker.capture("quests", expect: "Quest panel under the strip with the three quests side by side, two ticked, Warm-up at 12 / 20, a line about the next gift and a close button; the panel covers neither the nav rail nor the Start button")
+            try walker.tapButton("Close quests", effect: .hides("Close quests"))
+            try walker.tapButton("Collection", effect: .selectsTheButton)
+            try walker.capture("shelf", expect: "Belts up to green earned on the rack, several trophies of the first shelves earned and in colour")
+            try walker.scrollDown(points: shelfEndPoints)
+            try walker.capture("shelf-scrolled", expect: "The last shelf with what the seeded progress has mastered")
+            try walker.tapButton("Riff", effect: .selectsTheButton)
+            try walker.capture("riff", expect: "Teal Riff wearing headphones and round specs; Teal and Headphones tiles 'In use', earned ones 'Yours', locked tiles naming their source in full")
+            try walker.tapButton("Looks", effect: .selectsTheButton)
+            try walker.capture("looks", expect: "Looks whose trophies are earned are unlocked, the rest locked naming their trophy")
+        },
+        FrameScenario(name: "collection-all-earned", fixture: FrameFixtureConfiguration(progress: .complete, collection: .allEarned)) { walker in
+            try walker.tapButton("Collection", effect: .selectsTheButton)
+            try walker.capture("shelf", expect: "Every belt on the rack, every trophy in colour, no celebration burst")
+            try walker.scrollDown(points: shelfEndPoints)
+            try walker.capture("shelf-scrolled", expect: "The last shelf, all earned")
+            try walker.tapButton("Riff", effect: .selectsTheButton)
+            try walker.capture("riff", expect: "All twelve gift outfits and belt outfits unlocked; Golden feathers and Crown show a quiet Pro lock; far-goal outfits locked naming their goal")
+            try walker.scrollDown(points: wardrobeEndPoints)
+            try walker.capture("riff-scrolled", expect: "Near the end of the Riff page: Neck row and the far goals, labels in full")
+            try walker.tapButton("Looks", effect: .selectsTheButton)
+            try walker.capture("looks", expect: "Everything unlocked except Midnight board and Golden flame")
+            try walker.tapButton("Midnight board", effect: .shows("Restore purchases"))
+            try walker.capture("paywall", expect: "The Pro paywall opened from a locked look")
+        },
+        FrameScenario(name: "collection-pro", fixture: FrameFixtureConfiguration(progress: .complete, collection: .allEarned, subscribed: true), launchArguments: proLookArguments) { walker in
+            try walker.tapButton("Collection", effect: .selectsTheButton)
+            try walker.tapButton("Riff", effect: .selectsTheButton)
+            try walker.capture("riff", expect: "Golden Riff wearing the crown and star shades, no Pro locks")
+            try walker.tapButton("Top hat", effect: .changesThePicture)
+            try walker.capture("riff-changed", expect: "Riff now wears the top hat, Top hat tile 'In use'")
+            try walker.tapButton("Looks", effect: .selectsTheButton)
+            try walker.capture("looks", expect: "Midnight board and Golden flame in use, no locks")
+        },
+        FrameScenario(name: "collection-new-unlocks", fixture: FrameFixtureConfiguration(progress: .midway, collection: .partEarned, unseenUnlocks: true)) { walker in
+            try walker.capture("drill", expect: "A small accent dot on the Collection icon in the nav rail")
+            try walker.tapButton("Collection", effect: .selectsTheButton)
+            try walker.capture("shelf", expect: "Dots on the Riff and Looks chips of the switch, a held star burst behind each trophy not yet celebrated")
+            try walker.tapButton("Riff", effect: .selectsTheButton)
+            try walker.capture("riff", expect: "'New' tags on the unlocked outfits, not covering their names")
+            try walker.tapButton("Looks", effect: .selectsTheButton)
+            try walker.capture("looks", expect: "'New' tags on unlocked looks; the Riff chip no longer has a dot")
+            try walker.tapButton("Shelf", effect: .selectsTheButton)
+            try walker.capture("shelf-again", expect: "The trophies are celebrated only once: no bursts on the second visit")
+        },
+        FrameScenario(name: "collection-veteran", fixture: FrameFixtureConfiguration(progress: .complete, collection: .veteran), launchArguments: farGoalOutfitArguments) { walker in
+            try walker.tapButton("Collection", effect: .selectsTheButton)
+            try walker.tapButton("Riff", effect: .selectsTheButton)
+            try walker.capture("riff", expect: "Emerald Riff in the wizard hat and medal, the nest showing 63 golden feathers, the nearest far goal (3 black belts, 2 / 3) with its bar part-filled")
+            try walker.scrollDown(points: wardrobeEndPoints)
+            try walker.capture("far-goals", expect: "Far goals: 10,000 and 25,000 notes, 200 days, 2 black belts, Path finished and 50 golden feathers marked 'Reached' in jade; 50,000 notes, 365 days, 3 black belts and 200 golden feathers still counting")
+            try walker.tapButton("Drill", effect: .selectsTheButton)
+            try walker.tapButton("Daily quests", effect: .shows("Close quests"))
+            try walker.capture("quests", expect: "The gift line now promises a golden feather for the nest: gifts never run out")
+        },
+        FrameScenario(name: "trophy-earned", fixture: FrameFixtureConfiguration(collection: .trophyReady)) { walker in
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("announced", expect: "'Trophy earned: First notes' capsule in full beside 'Correct!', Today count 10, an accent dot on the Collection icon")
+            try walker.tapButton("End", effect: .shows("Start"))
+            try walker.tapButton("Collection", effect: .selectsTheButton)
+            try walker.scrollDown(points: notesPlayedShelfPoints)
+            try walker.capture("shelf", expect: "The 'First notes' trophy in colour on the Notes played shelf with a small star burst held behind it, naming Jade markers")
+            try walker.tapButton("Looks", effect: .selectsTheButton)
+            try walker.capture("looks", expect: "Jade markers unlocked with a 'New' tag")
+            try walker.tapButton("Jade markers", effect: .changesThePicture)
+            try walker.capture("chosen", expect: "Jade markers 'In use'")
+            try walker.tapButton("Drill", effect: .selectsTheButton)
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("in-the-drill", expect: "The correct marker on the fretboard is jade")
+        },
+        FrameScenario(name: "gift-opened", fixture: FrameFixtureConfiguration(collection: .giftReady)) { walker in
+            try walker.capture("drill", expect: "Quest strip with two rings done and the third nearly full, gift at 2/3, Today count 19")
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("announced", expect: "'Gift for Riff: Teal feathers' capsule in full beside 'Correct!', Today count 20")
+            try walker.tapButton("End", effect: .shows("Start"))
+            try walker.capture("ended", expect: "Quest strip with three rings ticked and the gift back at 0/3")
+            try walker.tapButton("Collection", effect: .selectsTheButton)
+            try walker.tapButton("Riff", effect: .selectsTheButton)
+            try walker.capture("riff", expect: "A banner saying a gift was opened with Teal feathers inside and a 'Wear it' button, Teal feathers tile tagged 'New'")
+            try walker.tapButton("Wear Teal feathers", effect: .hides("Wear Teal feathers"))
+            try walker.capture("worn", expect: "Riff is teal, the Teal tile 'In use', the banner gone")
+        },
+        FrameScenario(name: "drill-quest-done", fixture: FrameFixtureConfiguration(startingCombo: questCombo - 1)) { walker in
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "'Quest done: On a roll' capsule in full beside 'Correct!', not overlapping the buttons or Riff")
+            try walker.tapButton("End", effect: .shows("Start"))
+            try walker.capture("ended", expect: "Quest strip shows one ring filled")
+        },
+        FrameScenario(name: "drill-looks-pro", fixture: FrameFixtureConfiguration(progress: .complete, collection: .allEarned, subscribed: true, startingCombo: 14), launchArguments: proLookArguments) { walker in
+            try walker.capture("setup", expect: "Midnight fretboard, legible strings and fret markers")
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.capture("prompt", expect: "Golden Riff with crown and star shades beside the status, small and not touching the buttons")
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "Slate marker with a readable note letter, large golden flame with '15 combo'")
+        },
+        FrameScenario(name: "drill-looks-earned", fixture: FrameFixtureConfiguration(collection: .partEarned, startingCombo: 1), launchArguments: earnedLookArguments) { walker in
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "Walnut fretboard, jade marker, small blue flame with '2 combo'")
+        },
+        FrameScenario(name: "drill-looks-locked-choice", launchArguments: proLookArguments) { walker in
+            try walker.capture("setup", expect: "A free player with stored Pro choices sees the default rosewood board")
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.capture("prompt", expect: "Plain orange Riff, no crown")
+        },
+        FrameScenario(name: "welcome-dressed", fixture: FrameFixtureConfiguration(collection: .partEarned), launchArguments: dressedArguments, staysOnWelcome: true) { walker in
+            try walker.capture("first-launch", expect: "Teal Riff wearing headphones and specs on the welcome screen")
+        },
+        FrameScenario(name: "settings-pro") { walker in
+            try walker.tapButton("Settings", effect: .selectsTheButton)
+            try walker.scrollToEnd()
+            try walker.capture("free", expect: "Pro section at the end with Riff, a one-line description and a 'See what Pro adds' button, nothing cut off")
+            try walker.tapButton("See what Pro adds", effect: .shows("Restore purchases"))
+            try walker.capture("paywall", expect: "The Pro paywall opened from Settings")
+            try walker.tapButton("Yearly", effect: .hides("Restore purchases"))
+            try walker.capture("active", expect: "'Pro is active', 'Simulated purchase (debug build)' and a clearly marked 'Debug: cancel simulated Pro' button")
+            try walker.tapButton("Debug: cancel simulated Pro", effect: .shows("See what Pro adds"))
+            try walker.capture("cancelled", expect: "Back to the free row with 'See what Pro adds'")
         },
         FrameScenario(name: "settings-instruments", launchArguments: ["-audio_listen_selected_instrument", "banjo"]) { walker in
             try walker.tapButton("Settings", effect: .selectsTheButton)
-            try walker.capture("banjo-selected", expect: "All five instrument names readable in the picker with Banjo selected, nothing truncated")
+            try walker.capture("banjo-selected", expect: "Five instrument tiles each with its sprite and name, Banjo selected, nothing truncated")
         }
     ]
 

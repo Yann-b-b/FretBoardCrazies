@@ -608,3 +608,119 @@ countdown fault was found while writing the test for the repeated prompt.
 `FretboardGeometry`, `FretboardView`, `DebouncedPitchDetector` (takes a clock and a scheduler so
 its test no longer sleeps), `FrameFixture`, `art/bg-progress-dark.png` and its copy in the asset
 catalogue.
+
+## 2026-12-26 — The combined build: one rule for what unlocks what
+**Choice:** One app from the four `mix-*` versions, ported onto `dev` file by file rather than
+merged. Riff (from `mix-mascot`) is the only character; the owl and the fox are gone. One rule
+says what unlocks what: trophies unlock looks for the drill (boards, markers, flames); belts,
+gifts and far goals dress Riff; Pro is the Coach, the Midnight board, the Golden flame and
+Riff's golden feathers, crown and star shades. The 18 trophies and eight belts come from
+`mix-shelf-coach`, each trophy naming the one look it unlocks (23 looks). The Collection tab
+holds Shelf, Riff and Looks. There is no currency: `mix-quest-wardrobe`'s coins were not taken,
+only its drill names (weak spots, dust-off, by string). One `PlayerRecord` for the player, not
+one per instrument or input mode, holds every count; on every launch
+`PlayerRecordStore.bringUpToDate` rebuilds it from the dev build's daily histories when it is
+missing and folds in each instrument's belt, mastered notes and strings and Path state, so a
+player coming from the dev build keeps their history and gets their trophies, outfits and Path
+progress without playing a note. "Today" is the player's count for the day from that record,
+in the drill header and everywhere else. An announcement in the drill (quest done, gift,
+trophy, far goal, session goal) holds the answer for three seconds instead of one, so it can be
+read; Next still moves on at once.
+**Why:** The owner picked these parts and rejected the currency. A single rule is what makes
+three reward systems readable on one screen. One record is what the owner asked for
+("achievements one record for the player") and is what lets Path sessions, Coach drills and
+free practice all count toward the same belts, quests and trophies.
+**Considered:** Keeping `mix-mascot`'s eight keepsake trophies (fewer goals, none naming a
+look). Letting trophies dress Riff as well (two sources for one wardrobe slot, no rule to
+state). Nine tiles in a row on the Looks page (names had to shrink to fit; six in a row and the
+titles above the rows keep every label at full size).
+**Prompted by:** The owner's notes on the four versions and the combined brief.
+**Touches:** `Domain/Models/{Achievement,Cosmetic,PlayerRecord,Quest,FarGoal}.swift`,
+`Domain/UseCases/InstrumentStanding.swift`, `Infrastructure/Game/PlayerRecordStore.swift`,
+`Presentation/Collection/`, `Presentation/Companion/`, `Presentation/Coach/`, `art/studio`.
+Long form: `docs/superpowers/specs/2026-12-26-combined-build-design.md`.
+
+## 2026-12-26 — Riff's goals never end: twelve gift outfits, then golden feathers, and eleven far goals
+**Choice:** Every three daily quests open a gift. The first twelve gifts each hold a named
+outfit. From the thirteenth on every gift holds a golden feather for Riff's nest, without end;
+the nest is a count shown on Riff's page and cannot be spent. Eleven far goals run on five
+tracks and each brings an outfit: 10,000, 25,000, 50,000 and 100,000 notes; 200 and 365 days
+practised; a black belt on two and on three instruments; the Path finished on one instrument;
+50 and 200 golden feathers. Riff's page always shows the nearest far goal with a bar and a
+count, and lists them all at the end. None of these needs Pro. At three quests a day the gift
+outfits take twelve days and 200 golden feathers take about seven months of daily play;
+100,000 notes at a hundred a day is close to three years.
+**Why:** The owner asked for Riff to be "eternal" with "really drawn out goals". A gift that
+always holds something keeps the daily quests worth doing after the wardrobe is complete, and
+the feather count feeds two far goals so it is progress and not decoration. Feathers are not a
+currency because nothing is bought with them.
+**Considered:** Repeating outfits in new colours forever (endless art, and no real end). A
+prestige reset of belts (takes away what the player earned). Levels for Riff with a number
+(one more meter that means nothing). Far goals behind Pro (the brief forbids it).
+**Prompted by:** The owner's note on the companion and the brief's item on eternal goals.
+**Touches:** `Domain/Models/{FarGoal,Quest,Cosmetic}.swift`,
+`Presentation/Collection/WardrobeView.swift`, sprites for the new outfits in `art/studio`.
+
+## 2026-12-26 — The Path is free, opens the app, and its sessions run in the ordinary drill
+**Choice:** The Path is the first tab and is free. The first launch lands on it after the
+welcome choice; later launches open the tab the player was last on (`LastOpenTabStore`). A Path
+session is not a separate screen: Start session switches to the Drill tab with the session's
+notes in focus, a count in the header ("12 / 30") and two buttons, Free practice and Back to
+the Path. Coach drills open the same way with Back to Progress. The goal is 30 right answers,
+or 60 from Settings. Reaching it is announced once and play goes on; the count keeps rising.
+The count belongs to the session, not to the screen, so leaving the Drill tab or pressing End
+does not reset it and the start button reads Continue; only Restart on the Path starts
+again. Learning in free practice counts on the Path because both read the same per-note
+progress. A stage is done when three quarters of its notes are learned. The session teaches
+the first stage that is not done (`currentStage`); Riff stands at the stage after the last one
+done (`furthestStage`), so he is never behind a stage the player finished in free practice;
+stages between the two are shown as open.
+**Why:** The owner wants a newcomer to start here and wants the Path "hand in hand" with the
+fretboard drill. One drill screen means one set of controls to learn and every answer counting
+toward belts, quests, trophies and the day's number with no second code path.
+**Considered:** `mix-guided-path`'s full-screen session (a second drill, its count lost on
+leaving, Path behind Pro). Moving Riff back to the first unfinished stage (he would stand
+behind finished stages, the defect the brief names). Ending the drill at the goal (the owner
+wants to go on).
+**Prompted by:** The owner's note on the guided path and the brief's Path items.
+**Touches:** `Domain/Models/{GuidedPath,SessionGoal}.swift`,
+`Domain/UseCases/PathSessionBuilder.swift`, `Presentation/Path/`,
+`Presentation/Drill/{FocusedDrill,DrillView,DrillViewModel}.swift`, `ContentView.swift`,
+`Presentation/Root/AppTab.swift`, `Infrastructure/Game/LastOpenTabStore.swift`.
+
+## 2026-12-26 — Walkthrough videos recorded from the same catalogue machinery as frames
+**Choice:** `scripts/walkthroughs.py` records one video per walkthrough declared in
+`audio_listenUITests/Frames/WalkthroughCatalogue.swift`. A walkthrough is data: a name, a
+fixture and ordered steps (pause, tap with an expected effect, answer correctly, swipe). The
+script boots one simulator in light appearance, starts `simctl io recordVideo`, runs the one UI
+test that performs the walkthrough, interrupts the recorder and waits for the file. The
+simulator records the screen sideways, so `scripts/video_tool.swift` turns the video upright
+and cuts six stills from it for checking. Two fixture options exist only for this: `motion`
+(animations on, real timers, a clock that runs from the fixture's day) and `showsTouches` (a
+dot and ring drawn where a finger lands, by a gesture recogniser on the window). Frames keep
+both off. Videos land in `build/walkthroughs/` and are not committed.
+**Why:** The owner wants to watch the app, not read frames. Reusing the fixture and the walker
+means a walkthrough breaks when the app changes, like a frame does.
+**Considered:** `shot-scraper video` from the article the owner linked (drives a web page, not
+an iOS app; its idea, a scripted storyboard with pauses and a visible cursor, is what was
+kept). A screen recording of the Simulator window (captures the desktop, needs the window in
+front). ffmpeg for turning and stills (not installed; AVFoundation is on every Mac with Xcode).
+**Prompted by:** The owner's request for videos and the brief's walkthrough section.
+**Touches:** `scripts/walkthroughs.py`, `scripts/video_tool.swift`,
+`scripts/test_walkthroughs.py`, `audio_listenUITests/Frames/Walkthrough*.swift`,
+`audio_listen/Presentation/Root/TouchIndicator.swift`, `DI/FrameFixture.swift`, `CLAUDE.md`.
+
+## 2026-12-26 — The trend stays whole for free players; "full history" is not a Pro item
+**Choice:** The Trend chart on Progress shows every stored day to everyone, as on `dev`. The
+seven-day free window from `mix-mascot` and its "Full history" lock were removed, and the
+paywall lists five benefits instead of six.
+**Why:** The brief asks for two things that cannot both hold: "full trend history" as part of
+Pro, and nothing that is free on `dev` capped or locked. `dev` stores and shows the whole
+history. The owner's phone has that history, so a cap would take away something they see
+today. Keeping what players already have won.
+**Considered:** A seven-day or thirty-day free window (caps what `dev` shows). A new long-range
+Pro chart by week or month beside the free one (new work nobody asked for; a possible later
+Pro item that takes nothing away).
+**Prompted by:** Finding, while checking frames, that `dev` never limited the trend.
+**Touches:** `Presentation/Drill/{TrendView,MasteryView}.swift`,
+`Presentation/Subscription/ProPaywallView.swift`, `Domain/UseCases/TrendWindow.swift` (removed).

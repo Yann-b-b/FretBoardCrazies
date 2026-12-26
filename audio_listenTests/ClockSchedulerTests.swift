@@ -13,6 +13,7 @@ final class FakeClock: Clock {
 final class FakeScheduler: DrillScheduler {
     private var repeatingEntries: [(id: UUID, tick: () -> Void)] = []
     private var pendingEntries: [(id: UUID, run: () -> Void)] = []
+    private(set) var requestedDelays: [TimeInterval] = []
     func scheduleRepeating(every interval: TimeInterval, _ tick: @escaping () -> Void) -> AnyCancellable {
         let id = UUID()
         repeatingEntries.append((id, tick))
@@ -20,6 +21,7 @@ final class FakeScheduler: DrillScheduler {
     }
     func scheduleAfter(_ delay: TimeInterval, _ run: @escaping () -> Void) -> AnyCancellable {
         let id = UUID()
+        requestedDelays.append(delay)
         pendingEntries.append((id, run))
         return AnyCancellable { [weak self] in self?.pendingEntries.removeAll { $0.id == id } }
     }

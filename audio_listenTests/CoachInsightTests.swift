@@ -152,17 +152,6 @@ struct CoachInsightTests {
         #expect(CoachTip.tip(stats: played, strings: [shares[0]]) == .everythingMastered)
     }
 
-    @Test func freeTrendShowsOnlyTheLastSevenDays() {
-        let today = calendar.startOfDay(for: now)
-        let history = (0..<20).reversed().map { daysAgo in
-            DailyRecord(dayStart: calendar.date(byAdding: .day, value: -daysAgo, to: today)!, reps: daysAgo, reactionSum: 0, reactionCount: 0, masteredSnapshot: 0)
-        }
-        let free = TrendWindow.visible(history, isSubscribed: false, now: now, calendar: calendar)
-        #expect(free.map(\.reps) == [6, 5, 4, 3, 2, 1, 0])
-        #expect(TrendWindow.visible(history, isSubscribed: true, now: now, calendar: calendar) == history)
-        #expect(TrendWindow.hiddenDayCount(history, isSubscribed: false, now: now, calendar: calendar) == 13)
-    }
-
     @Test func promptsCanBeLimitedToChosenItems() {
         let only: Set<DrillItemKey> = [key(.g, 6), key(.a, 5)]
         let useCase = SelectNextPromptUseCase(nameNoteProbability: 0)

@@ -38,7 +38,6 @@ struct CosmeticTile: View {
     private static let lockedPreviewOpacity = 0.45
     private static let selectedBorder: CGFloat = 3
     private static let statusLines = 2
-    private static let smallestTextScale = 0.6
 
     var body: some View {
         VStack(spacing: Spacing.hairline) {
@@ -54,7 +53,6 @@ struct CosmeticTile: View {
                 .lineLimit(Self.statusLines, reservesSpace: true)
                 .multilineTextAlignment(.center)
         }
-        .minimumScaleFactor(Self.smallestTextScale)
         .padding(Spacing.small)
         .frame(maxWidth: .infinity)
         .paperPanel(cornerRadius: Spacing.large)
