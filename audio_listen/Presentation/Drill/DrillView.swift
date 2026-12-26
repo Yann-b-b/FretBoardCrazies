@@ -175,6 +175,8 @@ struct DrillView: View {
             comboBadge
             Spacer(minLength: 0)
             rankTag
+                .fixedSize()
+                .layoutPriority(1)
         }
         .frame(height: headerHeight)
     }
@@ -198,7 +200,6 @@ struct DrillView: View {
             Text("\(viewModel.beltRank.belt.displayName) belt")
                 .font(Typeface.sectionTitle)
                 .foregroundStyle(Palette.ink)
-                .fixedSize()
             Capsule()
                 .fill(Palette.inkFaint)
                 .frame(width: Spacing.hairline, height: Spacing.large)

@@ -10,7 +10,7 @@ enum FrameCatalogue {
     private static let coachDrillsPoints: CGFloat = 320
     private static let coachInsightsPoints: CGFloat = 240
     private static let shelfEndPoints: CGFloat = 720
-    private static let wardrobeEndPoints: CGFloat = 1200
+    private static let wardrobeEndPoints: CGFloat = 1400
     private static let notesPlayedShelfPoints: CGFloat = 200
     private static let questCombo = 8
     private static let sessionGoal = 30

@@ -12,7 +12,7 @@ struct WardrobeView: View {
 
     private static let companionColumnWidth: CGFloat = 200
     private static let companionSize: CGFloat = 128
-    private static let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.small), count: 5)
+    private static let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.small), count: 4)
     private static let goalColumns = [GridItem(.flexible(), spacing: Spacing.small), GridItem(.flexible(), spacing: Spacing.small)]
 
     private var newGifts: [Cosmetic] {
@@ -175,7 +175,7 @@ private struct NestRow: View {
 
     private var source: String {
         let outfitsLeft = Gifts.outfitCount - giftsOpened
-        return outfitsLeft > 0 ? "After \(outfitsLeft) more gift outfits" : "One from every gift"
+        return outfitsLeft > 0 ? "After \(outfitsLeft) more gifts" : "One from every gift"
     }
 }
 

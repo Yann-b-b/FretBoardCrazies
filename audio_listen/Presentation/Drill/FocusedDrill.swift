@@ -44,7 +44,7 @@ enum DrillAnnouncement: Equatable {
 
     var text: String {
         switch self {
-        case .sessionGoalReached(let goal): "Session goal of \(goal) reached. Keep going if you like"
+        case .sessionGoalReached(let goal): "Goal of \(goal) reached. Keep going!"
         case .giftOpened(.outfit(let outfit)): "Gift for \(Gifts.recipientName): \(outfit.rewardName)"
         case .giftOpened(.goldenFeather(let number)): "Gift for \(Gifts.recipientName): golden feather \(number)"
         case .farGoalReached(let goal): "Far goal reached: \(goal.title)"
