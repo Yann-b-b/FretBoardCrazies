@@ -1,6 +1,6 @@
 import Foundation
 
-struct DailyHistoryStore {
+struct DailyHistoryStore: DailyHistoryRecording {
     static func userDefaultsKey(for instrument: Instrument) -> String {
         "audio_listen_daily_history.\(instrument.id)"
     }

@@ -771,3 +771,65 @@ edges.
 the chips (smaller than the rest of the app's chips, and still too wide in do ré mi).
 **Prompted by:** Opening the dark frames of the first full run of the combined build.
 **Touches:** `DrillView`, `PathView`, `CollectionView`, `FrameCatalogue`.
+
+## 2026-12-26 — Third round: build the competitor-inspired features once, vary only the experience
+**Choice:** The next round starts from `combined`, not `dev`. Features the owner called
+essential and that have one obvious form (left-handed mode, tunings, the daily notification,
+hands-free speech and listening, the one-minute sprint, the speed bar, boss stages, Pro totals,
+the chord and scale explorers, chord progression, backing track) are built once on a shared
+branch, `next-core`. Three variant branches (`next-trail`, `next-neck`, `next-daily`) then
+differ only where the design is open: how the Path looks and unlocks, what a sprint is for,
+where the Toolbox and hands-free live, how the day streak is shown, and which reach feature
+(chord, interval or ear drill) is sketched. Each tuning is tracked like its own instrument, so
+changing tuning resets nothing. Draft, awaiting the owner's review.
+**Why:** Building fifteen features three times would triple the cost and the three copies would
+drift; the owner's comparison is about the experience, not about three left-handed modes.
+**Considered:** Three fully independent builds as in the `route-*` round (three times the work,
+no extra information). One build with no variants (the owner asked for three). Resetting
+achievements on a tuning change (the owner called it a hard problem; per-tuning progress avoids
+the question). A note picker and video lessons (owner: too complex; not wanted).
+**Prompted by:** The owner's notes on the competitor inspection of 2026-12-26.
+**Touches:** new branches only. Long form:
+`docs/superpowers/specs/2026-12-26-path-unlock-and-toolbox-design.md`.
+
+## 2026-12-26 — Split the drill screen and move answer bookkeeping into one use case before the third round
+
+**Choice:** A refactor with no change in behaviour or pixels, done on `next-core` before any
+third-round feature. `DrillView.swift` (604 lines) keeps state, `body` and wiring (208 lines) and
+hands values and closures to new views in the same folder: `DrillHeader` (title, session tally,
+rank tag), `ComboBadge`, `DrillSetupRow` (quest button, string and note pickers), `DrillFocusRow`
+(with `DrillFocus`), `DrillPromptView` (prompt, board, upcoming preview) and `DrillControlRow`
+with the countdown, listening and success statuses. What a right or wrong answer writes (note
+stats, daily history, player record, quests, session tally, belt) moved out of `DrillViewModel`
+into the Domain type `RecordAnswerUseCase`, which also decides whether an answer was fast and
+what the combo becomes, and returns a `CorrectAnswerOutcome` for the view model to show. The two
+stores it writes to are reached through new Domain protocols (`DailyHistoryRecording`,
+`PlayerRecordKeeping`), and `SessionProgress` moved from Presentation to Domain so the use case
+can hold it. `FretboardGeometry` now owns every x-coordinate of a neck: `fretWireX`,
+`stringStartX`, `headEdgeX` and `bodyEdgeX` replace the arithmetic that `FretboardView` and
+`ChordFretboardView` each did themselves.
+**Why:** Sprints, the speed bar, hands-free and left-handed mode all land on the drill screen. A
+sprint or hands-free session that records answers through the same use case cannot drift from
+the drill in what counts towards quests, the day's total or the belt. A left-handed switch
+becomes a change inside `FretboardGeometry` rather than in each view that draws a neck. Smaller
+drill views let three variant branches change the header or the prompt without colliding in one
+file.
+**Considered:** Constructing the use case inside the view model to keep its initialiser as it
+was; rejected because the sprint and hands-free view models need the same instance wiring, so
+the container builds it (`makeRecordAnswerUseCase`). Letting the Domain type name the concrete
+stores; rejected because Domain would then depend on Infrastructure in all but its imports.
+Moving the belt-promotion flags and the note-picker flag into subviews; left in `DrillView`
+because their lifetime would change. Only the animation phases that one view both sets and reads
+(`ComboBadge`, `DrillSuccessStatus`) became local state. Deliberately left alone: the announcement
+choice (`DrillAnnouncement`, presentation copy), the fixed 12- and 15-fret counts in the two
+fretboard views, `ChordFretboardView`'s own inlay height and colours, settings keys, and
+`ContentView`.
+**Prompted by:** The owner's worry that the third round's features would bloat the app and make
+it fragile.
+**Touches:** `audio_listen/Presentation/Drill/` (`DrillView`, `DrillViewModel`, six new view
+files, `FretboardGeometry`, `FretboardView`, `FocusedDrill`),
+`audio_listen/Presentation/Chords/ChordFretboardView.swift`,
+`audio_listen/Domain/UseCases/RecordAnswerUseCase.swift`,
+`audio_listen/Domain/Protocols/AnswerRecordKeeping.swift`,
+`audio_listen/Domain/Models/SessionProgress.swift`, the two stores' conformances,
+`AppDependencyContainer`, `audio_listenTests/RecordAnswerUseCaseTests.swift`.

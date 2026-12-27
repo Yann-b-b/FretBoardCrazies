@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-struct PlayerRecordStore {
+struct PlayerRecordStore: PlayerRecordKeeping {
     static let userDefaultsKey = "audio_listen_player_record"
     static let legacyAchievementKeyPrefix = "audio_listen_achievements."
 

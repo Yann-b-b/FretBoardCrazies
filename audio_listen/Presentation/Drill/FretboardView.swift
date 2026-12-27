@@ -74,7 +74,7 @@ struct FretboardView: View {
     private func fretLines(_ geo: FretboardGeometry) -> some View {
         ForEach(0...fretCount, id: \.self) { fret in
             let isNut = fret == 0
-            let x = geo.size.width / CGFloat(fretCount + 1) * CGFloat(fret + 1)
+            let x = geo.fretWireX(fret)
             Path { p in
                 p.move(to: CGPoint(x: x, y: geo.stringY(1)))
                 p.addLine(to: CGPoint(x: x, y: geo.stringY(lastStringCrossing(fret: fret))))
@@ -98,8 +98,8 @@ struct FretboardView: View {
 
     private func stringPath(_ geo: FretboardGeometry, string: Int) -> Path {
         Path { p in
-            p.move(to: CGPoint(x: stringStartX(geo, string: string), y: geo.stringY(string)))
-            p.addLine(to: CGPoint(x: geo.size.width, y: geo.stringY(string)))
+            p.move(to: CGPoint(x: geo.stringStartX(startFret: instrument.strings[string - 1].startFret), y: geo.stringY(string)))
+            p.addLine(to: CGPoint(x: geo.bodyEdgeX, y: geo.stringY(string)))
         }
     }
 
@@ -110,11 +110,6 @@ struct FretboardView: View {
     private func higherPitchedStringCount(than string: Int) -> Int {
         let pitch = instrument.strings[string - 1].openNote.midiNumber
         return instrument.strings.count { $0.openNote.midiNumber > pitch }
-    }
-
-    private func stringStartX(_ geo: FretboardGeometry, string: Int) -> CGFloat {
-        let startFret = instrument.strings[string - 1].startFret
-        return geo.size.width / CGFloat(fretCount + 1) * CGFloat(startFret)
     }
 
     private func inlayDots(_ geo: FretboardGeometry) -> some View {

@@ -125,13 +125,10 @@ final class AppDependencyContainer {
             microphonePermission: microphonePermission,
             touchSubmit: touchSubmit,
             selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: nameNoteProbability, instrument: instrument),
-            updateStats: UpdateItemStatsUseCase(),
             validateNote: ValidateNoteUseCase(),
             stateMachine: DrillStateMachine(),
             progressRepository: drillProgressRepository,
-            dailyHistoryStore: dailyHistoryStore,
-            playerRecordStore: playerRecordStore,
-            questsForDay: overrides.questsForDay,
+            recordAnswer: makeRecordAnswerUseCase(instrument: instrument, session: focusedDrill?.session),
             clock: overrides.clock,
             scheduler: overrides.scheduler,
             allowedStrings: { isFocused ? Set(1...instrument.stringCount) : strings.allowedStrings },
@@ -141,8 +138,19 @@ final class AppDependencyContainer {
             randomUnit: overrides.randomUnit,
             startingCombo: overrides.startingCombo,
             instrument: instrument,
-            focusItems: focusItems,
-            session: focusedDrill?.session
+            focusItems: focusItems
+        )
+    }
+
+    func makeRecordAnswerUseCase(instrument: Instrument, session: SessionProgress?) -> RecordAnswerUseCase {
+        RecordAnswerUseCase(
+            instrument: instrument,
+            updateStats: UpdateItemStatsUseCase(),
+            progressRepository: drillProgressRepository,
+            dailyHistory: dailyHistoryStore,
+            playerRecord: playerRecordStore,
+            questsForDay: overrides.questsForDay,
+            session: session
         )
     }
 

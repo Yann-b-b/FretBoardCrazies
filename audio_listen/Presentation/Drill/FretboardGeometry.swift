@@ -26,19 +26,30 @@ struct FretboardGeometry {
         return [inlayCentreY - stringSpacing, inlayCentreY + stringSpacing]
     }
 
+    var headEdgeX: CGFloat { 0 }
+    var bodyEdgeX: CGFloat { size.width }
+
+    func fretWireX(_ fret: Int) -> CGFloat {
+        cellWidth * CGFloat(fret + 1)
+    }
+
+    func stringStartX(startFret: Int) -> CGFloat {
+        cellWidth * CGFloat(startFret)
+    }
+
     func point(string: Int, fret: Int) -> CGPoint {
-        let cellWidth = size.width / CGFloat(fretCount + 1)
         let x = cellWidth * (CGFloat(fret) + 0.5)
         return CGPoint(x: x, y: stringY(string))
     }
 
     func hitTest(point: CGPoint) -> FretPosition? {
         let inset = size.height / CGFloat(stringCount + 1)
-        let cellWidth = size.width / CGFloat(fretCount + 1)
         guard inset > 0, cellWidth > 0 else { return nil }
         let string = Int((point.y / inset).rounded())
         let fret = Int((point.x / cellWidth).rounded(.down))
         guard string >= 1, string <= stringCount, fret >= 0, fret <= fretCount else { return nil }
         return FretPosition(string: string, fret: fret)
     }
+
+    private var cellWidth: CGFloat { size.width / CGFloat(fretCount + 1) }
 }

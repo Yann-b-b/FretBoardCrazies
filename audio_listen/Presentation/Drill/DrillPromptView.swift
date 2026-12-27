@@ -1,0 +1,96 @@
+import SwiftUI
+
+struct DrillPromptView: View {
+    let prompt: DrillPrompt
+    let reveal: Bool
+    let upcomingPrompt: DrillPrompt?
+    let wrongPosition: FretPosition?
+    let instrument: Instrument
+    let fretboardMinHeight: CGFloat
+    let fretboardMaxHeight: CGFloat
+    let onTap: ((FretPosition) -> Void)?
+
+    @EnvironmentObject private var notation: NotationSettings
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var compact: Bool { verticalSizeClass == .compact }
+    private var promptHeight: CGFloat { compact ? 44 : 72 }
+    private var promptNoteSize: CGFloat { compact ? 40 : 64 }
+
+    private var targetNoteName: String {
+        prompt.targetNote.name.displayName(style: notation.style)
+    }
+
+    private var targetPosition: FretPosition? {
+        instrument.positions(for: prompt.targetNote, maxFretInclusive: instrument.fretCount)
+            .first { $0.string == prompt.string }
+    }
+
+    var body: some View {
+        VStack(spacing: compact ? Spacing.small : Spacing.medium) {
+            switch prompt.direction {
+            case .findPosition:
+                promptRow(HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
+                    Text(targetNoteName)
+                        .font(Typeface.display(promptNoteSize))
+                        .foregroundStyle(Palette.accent)
+                    Text("on string \(prompt.string)")
+                        .font(Typeface.screenTitle)
+                        .foregroundStyle(Palette.ink)
+                }
+                .accessibilityElement(children: .combine))
+                FretboardView(
+                    highlightedString: prompt.string,
+                    highlightedPosition: reveal ? targetPosition : nil,
+                    revealLabel: reveal ? targetNoteName : nil,
+                    onTap: reveal ? nil : onTap,
+                    wrongPosition: reveal ? nil : wrongPosition,
+                    minHeight: fretboardMinHeight,
+                    instrument: instrument
+                )
+                .frame(maxHeight: fretboardMaxHeight)
+            case .nameNote:
+                promptRow(Text(reveal ? targetNoteName : "Name this note")
+                    .font(reveal ? Typeface.display(promptNoteSize) : Typeface.screenTitle)
+                    .foregroundStyle(reveal ? Palette.accent : Palette.ink))
+                FretboardView(
+                    highlightedPosition: targetPosition,
+                    revealLabel: reveal ? targetNoteName : nil,
+                    minHeight: fretboardMinHeight,
+                    instrument: instrument
+                )
+                .frame(maxHeight: fretboardMaxHeight)
+            }
+        }
+    }
+
+    private func promptRow(_ prompt: some View) -> some View {
+        prompt
+            .frame(maxWidth: .infinity)
+            .frame(height: promptHeight)
+            .overlay(alignment: .trailing) { upcomingPromptPreview }
+    }
+
+    @ViewBuilder
+    private var upcomingPromptPreview: some View {
+        if let upcomingPrompt {
+            VStack(alignment: .trailing, spacing: Spacing.hairline) {
+                Text("Next")
+                    .eyebrowStyle()
+                Text(summary(ofUpcoming: upcomingPrompt))
+                    .font(Typeface.sectionTitle)
+                    .foregroundStyle(Palette.inkSoft)
+            }
+            .padding(.trailing, Spacing.small)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("upcoming-prompt")
+        }
+    }
+
+    private func summary(ofUpcoming upcoming: DrillPrompt) -> String {
+        switch upcoming.direction {
+        case .findPosition: "\(upcoming.targetNote.name.displayName(style: notation.style)) · string \(upcoming.string)"
+        case .nameNote: "Name a note"
+        }
+    }
+}

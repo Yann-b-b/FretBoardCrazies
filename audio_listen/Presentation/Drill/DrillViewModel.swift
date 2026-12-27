@@ -20,13 +20,10 @@ final class DrillViewModel: ObservableObject {
     private let microphonePermission: MicrophonePermissionRequesting?
     private let touchSubmit: ((FretPosition) -> Void)?
     private let selectNextPrompt: SelectNextPromptUseCase
-    private let updateStats: UpdateItemStatsUseCase
     private let validateNote: ValidateNoteUseCase
     private let stateMachine: DrillStateMachine
     private let progressRepository: DrillProgressRepositoryProtocol
-    private let dailyHistoryStore: DailyHistoryStore
-    private let playerRecordStore: PlayerRecordStore
-    private let questsForDay: (Date) -> [Quest]
+    private let recordAnswer: RecordAnswerUseCase
     private let clock: Clock
     private let scheduler: DrillScheduler
     private let allowedStrings: () -> Set<Int>
@@ -38,7 +35,6 @@ final class DrillViewModel: ObservableObject {
     private let successHoldSeconds: TimeInterval
     private let instrument: Instrument
     private let focusItems: Set<DrillItemKey>?
-    private let session: SessionProgress?
 
     private var inputSubscription: AnyCancellable?
     private var countdownToken: AnyCancellable?
@@ -51,13 +47,10 @@ final class DrillViewModel: ObservableObject {
         microphonePermission: MicrophonePermissionRequesting? = nil,
         touchSubmit: ((FretPosition) -> Void)? = nil,
         selectNextPrompt: SelectNextPromptUseCase,
-        updateStats: UpdateItemStatsUseCase,
         validateNote: ValidateNoteUseCase,
         stateMachine: DrillStateMachine,
         progressRepository: DrillProgressRepositoryProtocol,
-        dailyHistoryStore: DailyHistoryStore,
-        playerRecordStore: PlayerRecordStore,
-        questsForDay: @escaping (Date) -> [Quest],
+        recordAnswer: RecordAnswerUseCase,
         clock: Clock,
         scheduler: DrillScheduler,
         allowedStrings: @escaping () -> Set<Int>,
@@ -68,20 +61,16 @@ final class DrillViewModel: ObservableObject {
         startingCombo: Int = 0,
         successHoldSeconds: TimeInterval = 1.0,
         instrument: Instrument = Instruments.guitar,
-        focusItems: Set<DrillItemKey>? = nil,
-        session: SessionProgress? = nil
+        focusItems: Set<DrillItemKey>? = nil
     ) {
         self.input = input
         self.microphonePermission = microphonePermission
         self.touchSubmit = touchSubmit
         self.selectNextPrompt = selectNextPrompt
-        self.updateStats = updateStats
         self.validateNote = validateNote
         self.stateMachine = stateMachine
         self.progressRepository = progressRepository
-        self.dailyHistoryStore = dailyHistoryStore
-        self.playerRecordStore = playerRecordStore
-        self.questsForDay = questsForDay
+        self.recordAnswer = recordAnswer
         self.clock = clock
         self.scheduler = scheduler
         self.allowedStrings = allowedStrings
@@ -93,11 +82,11 @@ final class DrillViewModel: ObservableObject {
         self.successHoldSeconds = successHoldSeconds
         self.instrument = instrument
         self.focusItems = focusItems
-        self.session = session
-        self.sessionTally = session?.tally
-        self.questBoard = playerRecordStore.questBoard(quests: questsForDay(clock.now()), now: clock.now())
-        self.todayCount = playerRecordStore.todayCount(now: clock.now())
-        self.beltRank = BeltRank.from(stats: progressRepository.loadAll(for: instrument), maxBox: DrillTuning.maxBox, universeSize: DrillTuning.universeSize(for: instrument))
+        let standing = recordAnswer.standing(now: clock.now())
+        self.sessionTally = standing.sessionTally
+        self.questBoard = standing.questBoard
+        self.todayCount = standing.todayCount
+        self.beltRank = standing.beltRank
 
         stateMachine.onStateChange = { [weak self] newState in
             self?.state = newState
@@ -152,7 +141,7 @@ final class DrillViewModel: ObservableObject {
     func skip() {
         comboCount = 0
         if case .playing(_, let prompt) = state {
-            recordMiss(for: prompt)
+            recordAnswer.recordMiss(for: prompt, now: clock.now())
         }
         advance()
     }
@@ -252,42 +241,20 @@ final class DrillViewModel: ObservableObject {
         }
         lastWrongPosition = nil
         stopListening()
-        let reaction = clock.now().timeIntervalSince(startTime)
-        let isFast = reaction <= DrillTuning.fastReactionSeconds
-        comboCount = isFast ? comboCount + 1 : 0
-        recordCorrect(for: prompt, reactionTime: reaction, isFast: isFast)
+        let now = clock.now()
+        let reaction = now.timeIntervalSince(startTime)
+        show(recordAnswer.recordCorrect(for: prompt, reactionTime: reaction, comboBefore: comboCount, now: now))
         stateMachine.transition(to: .success(reactionTime: reaction, prompt: prompt))
         let holdSeconds = announcement == nil ? successHoldSeconds : DrillTuning.announcementHoldSeconds
         autoAdvanceToken = scheduler.scheduleAfter(holdSeconds) { [weak self] in self?.advance() }
     }
 
-    private func recordCorrect(for prompt: DrillPrompt, reactionTime: TimeInterval, isFast: Bool) {
-        var all = progressRepository.loadAll(for: instrument)
-        let current = all[prompt.itemKey] ?? ItemStats.unseen(at: clock.now())
-        all[prompt.itemKey] = updateStats.applyCorrect(to: current, reactionTime: reactionTime, now: clock.now())
-        progressRepository.save(all, for: instrument)
-        let mastered = all.values.count { $0.box >= DrillTuning.maxBox }
-        dailyHistoryStore.recordCorrect(for: instrument, now: clock.now(), reactionTime: reactionTime, masteredCount: mastered)
-        beltRank = BeltRank.from(stats: all, maxBox: DrillTuning.maxBox, universeSize: DrillTuning.universeSize(for: instrument))
-        let answer = CorrectAnswer(
-            key: prompt.itemKey,
-            combo: comboCount,
-            isFast: isFast,
-            standing: InstrumentStanding.from(stats: all, instrument: instrument)
-        )
-        let quests = questsForDay(clock.now())
-        let recorded = playerRecordStore.recordCorrect(answer, quests: quests, now: clock.now())
-        let reachedSessionGoal = session.flatMap { $0.recordCorrect() ? $0.tally.goal : nil }
-        sessionTally = session?.tally
-        todayCount = recorded.record.todayCount(on: clock.now(), calendar: .current)
-        announcement = DrillAnnouncement.mostImportant(reachedSessionGoal: reachedSessionGoal, recorded: recorded)
-        questBoard = playerRecordStore.questBoard(quests: quests, now: clock.now())
-    }
-
-    private func recordMiss(for prompt: DrillPrompt) {
-        var all = progressRepository.loadAll(for: instrument)
-        let current = all[prompt.itemKey] ?? ItemStats.unseen(at: clock.now())
-        all[prompt.itemKey] = updateStats.applyMiss(to: current, now: clock.now())
-        progressRepository.save(all, for: instrument)
+    private func show(_ outcome: CorrectAnswerOutcome) {
+        comboCount = outcome.combo
+        beltRank = outcome.standing.beltRank
+        sessionTally = outcome.standing.sessionTally
+        todayCount = outcome.standing.todayCount
+        announcement = DrillAnnouncement.mostImportant(reachedSessionGoal: outcome.reachedSessionGoal, recorded: outcome.recorded)
+        questBoard = outcome.standing.questBoard
     }
 }

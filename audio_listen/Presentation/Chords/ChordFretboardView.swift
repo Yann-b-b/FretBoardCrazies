@@ -28,7 +28,7 @@ struct ChordFretboardView: View {
 
     private func fretLines(_ geo: FretboardGeometry) -> some View {
         ForEach(0...fretCount, id: \.self) { fret in
-            let x = geo.size.width / CGFloat(fretCount + 1) * CGFloat(fret + 1)
+            let x = geo.fretWireX(fret)
             Path { p in
                 p.move(to: CGPoint(x: x, y: geo.stringY(1)))
                 p.addLine(to: CGPoint(x: x, y: geo.stringY(stringCount)))
@@ -40,8 +40,8 @@ struct ChordFretboardView: View {
     private func strings(_ geo: FretboardGeometry) -> some View {
         ForEach(1...stringCount, id: \.self) { string in
             Path { p in
-                p.move(to: CGPoint(x: 0, y: geo.stringY(string)))
-                p.addLine(to: CGPoint(x: geo.size.width, y: geo.stringY(string)))
+                p.move(to: CGPoint(x: geo.headEdgeX, y: geo.stringY(string)))
+                p.addLine(to: CGPoint(x: geo.bodyEdgeX, y: geo.stringY(string)))
             }
             .stroke(Color.gray.opacity(0.6), lineWidth: 1 + CGFloat(string - 1) * 0.15)
         }

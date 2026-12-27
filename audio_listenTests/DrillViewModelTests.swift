@@ -62,13 +62,18 @@ private func makeViewModel(
     let vm = DrillViewModel(
         input: source,
         selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: 0.0),
-        updateStats: UpdateItemStatsUseCase(),
         validateNote: ValidateNoteUseCase(),
         stateMachine: DrillStateMachine(),
         progressRepository: repo,
-        dailyHistoryStore: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
-        playerRecordStore: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
-        questsForDay: { _ in [] },
+        recordAnswer: RecordAnswerUseCase(
+            instrument: Instruments.guitar,
+            updateStats: UpdateItemStatsUseCase(),
+            progressRepository: repo,
+            dailyHistory: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
+            playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
+            questsForDay: { _ in [] },
+            session: nil
+        ),
         clock: clock,
         scheduler: scheduler,
         allowedStrings: { Set([6]) },
@@ -94,13 +99,18 @@ private func makeTouchViewModel() -> (DrillViewModel, TouchSubmitSpy) {
         input: StubNoteInputSource(),
         touchSubmit: { spy.submitted.append($0) },
         selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: 0.0),
-        updateStats: UpdateItemStatsUseCase(),
         validateNote: ValidateNoteUseCase(),
         stateMachine: DrillStateMachine(),
         progressRepository: repo,
-        dailyHistoryStore: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
-        playerRecordStore: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
-        questsForDay: { _ in [] },
+        recordAnswer: RecordAnswerUseCase(
+            instrument: Instruments.guitar,
+            updateStats: UpdateItemStatsUseCase(),
+            progressRepository: repo,
+            dailyHistory: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
+            playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
+            questsForDay: { _ in [] },
+            session: nil
+        ),
         clock: FakeClock(),
         scheduler: FakeScheduler(),
         allowedStrings: { Set([6]) },
@@ -133,13 +143,18 @@ struct DrillViewModelTests {
         let vm = DrillViewModel(
             input: source,
             selectNextPrompt: SelectNextPromptUseCase(),
-            updateStats: UpdateItemStatsUseCase(),
             validateNote: ValidateNoteUseCase(),
             stateMachine: DrillStateMachine(),
             progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
-            dailyHistoryStore: DailyHistoryStore(defaults: defaults),
-            playerRecordStore: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
-            questsForDay: { _ in [] },
+            recordAnswer: RecordAnswerUseCase(
+                instrument: Instruments.guitar,
+                updateStats: UpdateItemStatsUseCase(),
+                progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
+                dailyHistory: DailyHistoryStore(defaults: defaults),
+                playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
+                questsForDay: { _ in [] },
+                session: nil
+            ),
             clock: FakeClock(),
             scheduler: FakeScheduler(),
             allowedStrings: { [] },
@@ -246,13 +261,18 @@ struct DrillViewModelTests {
         let vm = DrillViewModel(
             input: source,
             selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: 0.0),
-            updateStats: UpdateItemStatsUseCase(),
             validateNote: ValidateNoteUseCase(),
             stateMachine: DrillStateMachine(),
             progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
-            dailyHistoryStore: history,
-            playerRecordStore: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
-            questsForDay: { _ in [] },
+            recordAnswer: RecordAnswerUseCase(
+                instrument: Instruments.guitar,
+                updateStats: UpdateItemStatsUseCase(),
+                progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
+                dailyHistory: history,
+                playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
+                questsForDay: { _ in [] },
+                session: nil
+            ),
             clock: clock,
             scheduler: FakeScheduler(),
             allowedStrings: { Set([6]) },
@@ -396,13 +416,18 @@ struct DrillViewModelUpcomingPromptTests {
         return DrillViewModel(
             input: source,
             selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: 0.0),
-            updateStats: UpdateItemStatsUseCase(),
             validateNote: ValidateNoteUseCase(),
             stateMachine: DrillStateMachine(),
             progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
-            dailyHistoryStore: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
-            playerRecordStore: playerRecordStore,
-            questsForDay: { _ in quests },
+            recordAnswer: RecordAnswerUseCase(
+                instrument: Instruments.guitar,
+                updateStats: UpdateItemStatsUseCase(),
+                progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
+                dailyHistory: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
+                playerRecord: playerRecordStore,
+                questsForDay: { _ in quests },
+                session: session
+            ),
             clock: clock,
             scheduler: scheduler,
             allowedStrings: { Set([6]) },
@@ -411,8 +436,7 @@ struct DrillViewModelUpcomingPromptTests {
             countdownEnabled: false,
             randomUnit: randomUnit,
             startingCombo: startingCombo,
-            focusItems: focusItems,
-            session: session
+            focusItems: focusItems
         )
     }
 
