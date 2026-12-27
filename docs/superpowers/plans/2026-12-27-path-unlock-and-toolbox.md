@@ -144,10 +144,9 @@ struct ToolboxToolView: View { init(tool: ToolboxTool) }  // the only entry poin
 |---|---|---|---|
 | 0 | Drill refactor | one worker | `combined` |
 | 1 | P1, P2, P3, P7 | four workers in parallel, one worktree each | step 0 committed |
-| 2 | Merge P1, P2, P3, P7 into `next-core`; full tests and full frame run | lead | step 1 |
-| 3 | P4 | one worker | step 2 |
-| 4 | P5, P6 | two workers in parallel | P4 merged |
-| 5 | Merge; full tests and full frame run | lead | step 4 |
+| 1b | P4 | one worker, alongside step 1 | step 0 committed |
+| 4 | P5, P6 | two workers in parallel, branched from P4 | P4 reported |
+| 5 | Merge all seven into `next-core`; full tests and one full frame run | lead | steps 1 and 4 |
 | 6 | V-A, V-B, V-C | three workers in parallel | step 5 |
 | 7 | Walkthrough videos, comparison page | lead | step 6 |
 
@@ -326,14 +325,14 @@ Each variant worker starts from `next-core` after step 5, changes Presentation o
 | Toolbox | New `toolbox` tab listing the four tools | Tools are Path stops that unlock, then listed in a `toolbox` tab | Explorers behind a button on the drill; progression and backing track in the `chords` tab, now shipping |
 | Hands-free | `HandsFreeToggle` on the drill setup row | "Play it by ear" on each completed region | Third block of the plan, and the toggle on the drill |
 | Day streak | `DayStreakBadge` beside Riff on the Path | In the drill header | Seven day-dots across the plan |
-| Reach sketch | Chord drill: name shown, tap each note of the shape | Interval drill: root shown, tap the interval | Ear drill: note played, tap it |
+| Reach sketch | Cut by the owner on 2026-12-27 | Cut | Cut |
 
 For each variant:
 
 - [ ] Build the row above. Catalogue entries and approved frames for every new state.
 - [ ] Walkthroughs in `WalkthroughCatalogue.swift`: `first-unlock`, `sprint-speed-bar`, `boss`,
-      `hands-free`, `left-handed-and-tuning`, `explorers`, `progression-backing-track`,
-      `reminder`. Record with `python3 scripts/walkthroughs.py`.
+      `hands-free`, `explorers` (five, by the owner's choice on 2026-12-27; left-handed,
+      tunings, progression, backing track and the reminder are shown as frames). Record with `python3 scripts/walkthroughs.py`.
 - [ ] Unit tests, scripts tests, full frame run. Commit. Report what was not done.
 
 ## Finish
