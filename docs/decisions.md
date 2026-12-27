@@ -1258,3 +1258,21 @@ stage 5.
 **Touches:** `Presentation/Coach/CoachCards.swift`, `TotalsCard.swift`,
 `Presentation/Drill/MasteryView.swift`, `Presentation/Path/PathView.swift`,
 `DI/FrameFixture+Sprint.swift`, `DI/FrameFixture.swift`, `FrameCatalogue.swift`.
+
+## 2026-12-27 — Three variants built from `next-core`; captures narrowed and videos given their own slot
+**Choice:** `next-trail`, `next-neck` and `next-daily` were cut from `next-core` before its last
+baseline fixes and each merged those fixes afterwards. Each variant recaptured only the scenarios
+it changes rather than the whole catalogue, and video recording got a lock of its own
+(`video.lock`) beside the frame-capture lock, both taken with an atomic `mkdir`. The comparison
+page for the owner is https://claude.ai/artifact/BdhSVxUg1HMqMjWEzLKD3e (private).
+**Why:** Waiting for the base to be fully approved would have cost about forty minutes of idle
+variant work, and the queue for one simulator slot, not the size of a capture, was what slowed
+the run. A recording uses one simulator, so frames plus one recording stays at three, far under
+the ten that froze the machine. The `pgrep` guard used earlier could match its own waiter.
+**Considered:** Full catalogue runs per variant (three more 25-minute runs for a rail that gains
+one icon); relying on unit tests for unchanged screens (every defect found this round was
+visual and passed the unit tests).
+**Prompted by:** The owner asking on 2026-12-27 whether capturing could be kept local to the
+change.
+**Touches:** The three variant branches; scenarios outside each variant's representative set
+still carry six-icon baselines and will show as changed on a full run.
