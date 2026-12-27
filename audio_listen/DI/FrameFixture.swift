@@ -4,7 +4,7 @@ import Foundation
 
 struct FrameFixture: Decodable {
     enum Progress: String, Decodable {
-        case empty, nearYellowBelt, pathStarted, pathAhead, pathPastFirstBoss, midway, complete
+        case empty, nearYellowBelt, pathFirstStageNearlyLearned, pathStarted, pathAhead, pathPastFirstBoss, midway, complete
     }
 
     enum Collection: String, Decodable {
@@ -202,6 +202,8 @@ struct FrameFixture: Decodable {
         case .nearYellowBelt:
             let yellowPoints = Belt.thresholds[Belt.yellow.rawValue] * Double(keys.count * DrillTuning.maxBox)
             boxes = Array(repeating: 1, count: Int(yellowPoints.rounded(.up)) - 1)
+        case .pathFirstStageNearlyLearned:
+            return seededFirstStageStats(for: instrument, notesStillToLearn: 2)
         case .pathStarted:
             return seededPathStats(for: instrument, learnedStageNumbers: [1, 2], attemptedStageNumber: 3)
         case .pathAhead:
@@ -240,6 +242,16 @@ struct FrameFixture: Decodable {
             }
         }
         return stats
+    }
+
+    private func seededFirstStageStats(for instrument: Instrument, notesStillToLearn: Int) -> [DrillItemKey: ItemStats] {
+        guard let firstStage = GuidedPath.stages(for: instrument).first else { return [:] }
+        let learned = ItemStats(box: 3, attempts: 6, correct: 5, lastReactionTime: 1.4, lastSeenAt: Self.referenceDate)
+        let oneAnswerShort = ItemStats(box: 1, attempts: 3, correct: 1, lastReactionTime: 2.6, lastSeenAt: Self.referenceDate)
+        let learnedCount = firstStage.items.count - notesStillToLearn
+        return Dictionary(uniqueKeysWithValues: firstStage.items.enumerated().map { index, key in
+            (key, index < learnedCount ? learned : oneAnswerShort)
+        })
     }
 
     var hasPractisedOnEarlierDays: Bool { progress == .midway || progress == .complete }

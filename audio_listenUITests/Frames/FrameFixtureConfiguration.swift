@@ -3,7 +3,7 @@ import Foundation
 
 struct FrameFixtureConfiguration: Encodable {
     enum Progress: String, Encodable {
-        case empty, nearYellowBelt, pathStarted, pathAhead, pathPastFirstBoss, midway, complete
+        case empty, nearYellowBelt, pathFirstStageNearlyLearned, pathStarted, pathAhead, pathPastFirstBoss, midway, complete
     }
 
     enum Collection: String, Encodable {

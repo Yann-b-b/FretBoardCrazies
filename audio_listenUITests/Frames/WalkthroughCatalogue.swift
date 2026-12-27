@@ -24,8 +24,14 @@ enum WalkthroughCatalogue {
     private static let sessionGoal = 30
     private static let answersBeforeTheGoal = 4
     private static let answersPastTheGoal = 2
-    private static let answersThatLearnTheFirstStage = 10
-    private static let answersThatEarnOneStar = 21
+    private static let answersThatFinishTheFirstStage = 4
+    private static let oneAnswerShortOfTheFirstStar = 19
+    private static let sprintOneAnswerFromItsFirstStar = FrameFixtureConfiguration.Sprint(
+        secondsLeft: 50,
+        correctCount: oneAnswerShortOfTheFirstStar,
+        best: 0
+    )
+    private static let answersInTheRecordedSprint = 4
     private static let bossStage = "Stage 4"
     private static let silence = FrameFixtureConfiguration.ScriptedPitch(midiNumber: -1, centsOffset: 0, amplitude: 0)
     private static let playedA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
@@ -39,7 +45,8 @@ enum WalkthroughCatalogue {
         startingTab: FrameFixtureConfiguration.Tab? = .drill,
         pitches: [FrameFixtureConfiguration.ScriptedPitch] = [],
         habit: FrameFixtureConfiguration.Habit? = nil,
-        path: FrameFixtureConfiguration.PathOptions? = nil
+        path: FrameFixtureConfiguration.PathOptions? = nil,
+        sprint: FrameFixtureConfiguration.Sprint? = nil
     ) -> FrameFixtureConfiguration {
         FrameFixtureConfiguration(
             progress: progress,
@@ -50,6 +57,7 @@ enum WalkthroughCatalogue {
             showsTouches: true,
             pitches: pitches,
             habit: habit,
+            sprint: sprint,
             path: path
         )
     }
@@ -57,7 +65,11 @@ enum WalkthroughCatalogue {
     static let walkthroughs: [Walkthrough] = [
         Walkthrough(
             name: "first-unlock",
-            fixture: recorded(startingTab: nil, path: FrameFixtureConfiguration.PathOptions(unseenLessons: true)),
+            fixture: recorded(
+                progress: .pathFirstStageNearlyLearned,
+                startingTab: nil,
+                path: FrameFixtureConfiguration.PathOptions(unseenLessons: true)
+            ),
             steps: [
                 .pause(glance),
                 .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
@@ -67,7 +79,7 @@ enum WalkthroughCatalogue {
                 .tap("Start session", effect: .shows("Start")),
                 .pause(glance),
                 .tap("Start", effect: .shows("End")),
-                .answerCorrectly(times: answersThatLearnTheFirstStage),
+                .answerCorrectly(times: answersThatFinishTheFirstStage),
                 .tap("End", effect: .shows("Continue")),
                 .tap("Back to the Path", effect: .shows("Got it")),
                 .pause(read),
@@ -83,7 +95,8 @@ enum WalkthroughCatalogue {
                 progress: .pathStarted,
                 startingTab: .path,
                 habit: FrameFixtureConfiguration.Habit(streakDays: 3),
-                path: FrameFixtureConfiguration.PathOptions(sprintBestsFromStageOne: [60, 45])
+                path: FrameFixtureConfiguration.PathOptions(sprintBestsFromStageOne: [60, 45]),
+                sprint: sprintOneAnswerFromItsFirstStar
             ),
             steps: [
                 .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
@@ -91,7 +104,7 @@ enum WalkthroughCatalogue {
                 .tap("Sprint", effect: .shows("Start")),
                 .pause(glance),
                 .tap("Start", effect: .shows("End")),
-                .answerCorrectly(times: answersThatEarnOneStar),
+                .answerCorrectly(times: answersInTheRecordedSprint),
                 .pause(glance),
                 .tap("End", effect: .shows("Again")),
                 .pause(read),
@@ -101,7 +114,12 @@ enum WalkthroughCatalogue {
         ),
         Walkthrough(
             name: "boss",
-            fixture: recorded(progress: .pathPastFirstBoss, startingTab: .path, habit: FrameFixtureConfiguration.Habit(streakDays: 3)),
+            fixture: recorded(
+                progress: .pathPastFirstBoss,
+                startingTab: .path,
+                habit: FrameFixtureConfiguration.Habit(streakDays: 3),
+                sprint: sprintOneAnswerFromItsFirstStar
+            ),
             steps: [
                 .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
                 .pause(glance),
@@ -110,7 +128,7 @@ enum WalkthroughCatalogue {
                 .tap("Sprint", effect: .shows("Start")),
                 .pause(read),
                 .tap("Start", effect: .shows("End")),
-                .answerCorrectly(times: answersThatEarnOneStar),
+                .answerCorrectly(times: answersInTheRecordedSprint),
                 .tap("End", effect: .shows("Again")),
                 .pause(read),
                 .tap("Back to the Path", effect: .shows("Start session")),
@@ -145,12 +163,9 @@ enum WalkthroughCatalogue {
         ),
         Walkthrough(name: "explorers", fixture: recorded(startingTab: .path), steps: [
             .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
-            .pause(glance),
             .tap("Toolbox", effect: .selectsTheButton),
             .pause(read),
             .tap("Chord chart", effect: .shows("Back to the Toolbox")),
-            .pause(read),
-            .tap("A root", effect: .selectsTheButton),
             .pause(glance),
             .tap("Type", effect: .shows("Minor 7")),
             .tap("Minor 7", effect: .hides("Minor 7")),
@@ -160,15 +175,13 @@ enum WalkthroughCatalogue {
             .pause(glance),
             .tap("Scale explorer", effect: .shows("Back to the Toolbox")),
             .pause(glance),
-            .tap("Root", effect: .shows("A#")),
-            .tap("A", effect: .hides("A#")),
             .tap("Scale", effect: .shows("Minor pentatonic")),
             .tap("Minor pentatonic", effect: .hides("Blues")),
-            .pause(read),
+            .pause(glance),
             .tap("One position", effect: .selectsTheButton),
             .pause(glance),
             .tapWithoutWaiting("Next position"),
-            .pause(read),
+            .pause(glance),
             .tap("Back to the Toolbox", effect: .shows("Backing track")),
             .pause(glance)
         ]),

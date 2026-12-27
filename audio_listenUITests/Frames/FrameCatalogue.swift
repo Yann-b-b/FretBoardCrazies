@@ -335,7 +335,7 @@ enum FrameCatalogue {
             try walker.tapButton("End", effect: .shows("Again"))
             try walker.capture("result", expect: "Header pill '0:00' and '17 / 60', result card headed 'Sprint ended' with 17 'right answers', one filled star and two outlines (the stage's best, 24, still earns one), 'Best for this stage: 24' in a quiet colour, 'Next star at 40, target 60', both buttons")
             try walker.tapButton("Back to the Path", effect: .shows("Start session"))
-            try walker.capture("path-after", expect: "Path selected. The sprint's right answers taught stage 3 and with it the first boss, so the trail reads 4 of 25 stages, stage 3 carries one filled star and a medal, the boss badge is cleared, and Riff stands at stage 5 whose card is open with three star outlines")
+            try walker.capture("path-after", expect: "Path selected. The sprint's right answers taught stage 3 and with it the first boss, so the trail reads 4 of 25 stages, every stop carries one filled star because the sprint fixture seeds its best on every stage, stage 3 and the boss badge carry medals, and Riff stands at stage 5 whose card is open, tagged 'Best 23' with one filled star, a flame tag with 1 above him")
         },
         FrameScenario(
             name: "sprint-target",
