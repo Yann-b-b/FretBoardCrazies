@@ -31,7 +31,6 @@ struct FrameFixtureConfiguration: Encodable {
     struct Habit: Encodable {
         var streakDays = 0
         var notificationsDenied = false
-        var seededTotals = false
     }
 
     struct Sprint: Encodable {

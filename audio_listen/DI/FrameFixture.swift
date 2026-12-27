@@ -117,7 +117,7 @@ struct FrameFixture: Decodable {
     private func seedCollection(standing: InstrumentStanding) {
         let defaults = UserDefaults.standard
         defaults.set(subscribed, forKey: SimulatedSubscriptionService.userDefaultsKey)
-        let record = withHabit(seededRecord()).recordingStanding(standing)
+        let record = withPracticeTotals(withHabit(seededRecord())).recordingStanding(standing)
         PlayerRecordStore().save(record)
         if !unseenUnlocks {
             SeenUnlocksStore().markSeen(CollectionAccess(record: record, isPro: subscribed).earnedIDs())
@@ -238,8 +238,10 @@ struct FrameFixture: Decodable {
         return stats
     }
 
+    var hasPractisedOnEarlierDays: Bool { progress == .midway || progress == .complete }
+
     private func seededHistory() -> [DailyRecord] {
-        guard progress == .midway || progress == .complete else { return [] }
+        guard hasPractisedOnEarlierDays else { return [] }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Self.referenceDate)
         return (1...Self.seededHistoryDays).compactMap { daysAgo in

@@ -63,7 +63,7 @@ extension FrameCatalogue {
             try walker.capture("reordered", expect: "Timeline G Em D C with Em selected in second place and the Em shape at fret 12 on the neck")
             try walker.tapButton("Sevenths", effect: .selectsTheButton)
             try walker.tapButton("Add D7", effect: .shows("Chord 5"))
-            try walker.capture("seventh-added", expect: "Add row showing the seventh chords of G major, timeline ending in a selected D7, D7 on the neck")
+            try walker.capture("seventh-added", expect: "Add row showing the seventh chords of G major from Gmaj7; the row scrolls, so the last chip in view fades out before the Triads/Sevenths switch and no chip is cut by a hard edge; timeline ending in a selected D7, D7 on the neck")
             try walker.tapButton("Remove chord", effect: .hides("Chord 5"))
             try walker.tapButton("Suggest one", effect: .changesThePicture)
             try walker.capture("suggested", expect: "Timeline replaced by a suggested progression in G major: G D Em C")

@@ -9,12 +9,12 @@ struct ComboBadge: View {
     @Environment(\.ambientMotionEnabled) private var ambientMotionEnabled
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
+    static let firstShownCombo = 2
     private static let maxScale = 1.25
 
     private var flameHeight: CGFloat { verticalSizeClass == .compact ? 34 : 60 }
 
     var body: some View {
-        let showing = comboCount >= 2
         let visual = ComboEscalation.visual(for: comboCount)
         let scale = min(1.0 + Double(comboCount) * 0.05, Self.maxScale)
         return HStack(spacing: Spacing.xSmall) {
@@ -36,8 +36,6 @@ struct ComboBadge: View {
         .frame(height: flameHeight)
         .paperPanel(cornerRadius: flameHeight / 2)
         .scaleEffect(scale)
-        .opacity(showing ? 1 : 0)
-        .frame(height: flameHeight)
         .animation(.spring(response: 0.25, dampingFraction: 0.5), value: comboCount)
         .onAppear {
             guard ambientMotionEnabled else { return }

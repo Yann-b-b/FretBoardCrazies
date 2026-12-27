@@ -45,6 +45,7 @@ enum FrameCatalogue {
     private static let sharpA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 22, amplitude: 0.24)
     private static let flatD2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 38, centsOffset: -15, amplitude: 0.2)
     private static let dropD = "drop-d"
+    private static let openLowDSemitone = 2
     private static let openCTuning = [64, 60, 55, 48, 43, 36]
 
     static let scenarios: [FrameScenario] = [
@@ -79,10 +80,10 @@ enum FrameCatalogue {
             try walker.capture("counting", after: 0.2, expect: "Countdown number in the control row, about the size of the prompt letter, with the upcoming prompt above a fully visible fretboard")
         },
         comboScenario(name: "combo-small-flame", startingCombo: 1, expect: "Small flame and '2 combo' badge in the header, fretboard not shifted"),
-        comboScenario(name: "combo-tier-one-peak", startingCombo: 13, expect: "Small flame held at the left end of its widest wiggle with '14 combo', gap between flame and number"),
+        comboScenario(name: "combo-tier-one-peak", startingCombo: 13, expect: "Small flame held at the left end of its widest wiggle with '14 combo' in full, gap between flame and number, title in full; the belt tag makes room by reading 'White' without the word 'belt', then Today 1 and the day flame"),
         comboScenario(name: "combo-large-flame", startingCombo: 14, expect: "Large calm flame with '15 combo'"),
         comboScenario(name: "combo-re-energised", startingCombo: 24, expect: "Large flame with '25 combo', held still where its wiggle starts again"),
-        comboScenario(name: "combo-rainbow", startingCombo: 49, expect: "Rainbow number and a flame held at the left end of its wiggle with '50 combo', header not overflowing"),
+        comboScenario(name: "combo-rainbow", startingCombo: 49, expect: "Rainbow number and a flame held at the left end of its wiggle with '50 combo' in full, title in full; the belt tag makes room by reading 'White' without the word 'belt', nothing in the header touching"),
         FrameScenario(name: "belt-promotion", fixture: FrameFixtureConfiguration(progress: .nearYellowBelt)) { walker in
             try walker.capture("before", expect: "White belt in the header tag")
             try walker.tapButton("Start", effect: .shows("End"))
@@ -213,15 +214,15 @@ enum FrameCatalogue {
             try walker.scrollToEnd()
             try walker.capture("notice", expect: "'Daily reminder' switch still off, under it a sentence saying notifications are turned off with an 'Open Settings' button in full, no time row, Pro row at the end")
         },
-        FrameScenario(name: "progress-pro", fixture: FrameFixtureConfiguration(progress: .midway, subscribed: true, habit: FrameFixtureConfiguration.Habit(seededTotals: true))) { walker in
+        FrameScenario(name: "progress-pro", fixture: FrameFixtureConfiguration(progress: .midway, subscribed: true)) { walker in
             try walker.tapButton("Progress", effect: .selectsTheButton)
             try walker.scrollToEnd()
             try walker.capture("totals", expect: "A 'Totals' card above the Trend panel with five sharp figures in one row: time practised 5 h 7 min, right 1840, wrong 212, success rate 90%, average time 1.70 s, no lock badge, nothing truncated")
         },
-        FrameScenario(name: "progress-free", fixture: FrameFixtureConfiguration(progress: .midway, habit: FrameFixtureConfiguration.Habit(seededTotals: true))) { walker in
+        FrameScenario(name: "progress-free", fixture: FrameFixtureConfiguration(progress: .midway)) { walker in
             try walker.tapButton("Progress", effect: .selectsTheButton)
             try walker.scrollToEnd()
-            try walker.capture("totals-locked", expect: "The 'Totals' card above the Trend panel with a quiet Pro lock badge beside its title and its five figures blurred so no number can be read")
+            try walker.capture("totals-locked", expect: "The 'Totals' card above the Trend panel with a quiet Pro lock badge beside its title and five blurred grey bars where its figures would be: no number and no label can be read, because a free player's figures are not drawn at all")
         },
         FrameScenario(name: "drill-streak", fixture: FrameFixtureConfiguration(habit: FrameFixtureConfiguration.Habit(streakDays: 4))) { walker in
             try walker.capture("setup", expect: "Belt tag reading Today 0 followed by an amber flame and the number 4, tag not wider than the header allows, title and setup row untouched")
@@ -326,11 +327,11 @@ enum FrameCatalogue {
             }
             try walker.capture("blazing", expect: "Pill '0:42' and '24 / 60', the speed bar full in a rainbow with small stars held still along its edges, stars inside the bar's own row and off the header text and the prompt, the next prompt already showing with no 'Correct!' hold")
             try walker.tapButton("End", effect: .shows("Again"))
-            try walker.capture("new-best", expect: "No speed bar, result card: Riff cheering, 'Time is up', a large 24 'right answers' on one line, 'New best for this stage' in jade with a trophy, '36 short of the target of 60', 'Again' and 'Back to the Path' buttons in full, no fretboard")
+            try walker.capture("new-best", expect: "The player tapped End: header pill '0:00' in the accent colour and '24 / 60', no speed bar, result card: Riff cheering, 'Sprint ended', a large 24 'right answers' on one line, 'New best for this stage' in jade with a trophy, '36 short of the target of 60', 'Again' and 'Back to the Path' buttons in full, no fretboard")
             try walker.tapButton("Again", effect: .shows("Continue"))
             try walker.tapButton("Continue", effect: .shows("End"))
             try walker.tapButton("End", effect: .shows("Again"))
-            try walker.capture("result", expect: "Result card with 17 'right answers', 'Best for this stage: 24' in a quiet colour, '43 short of the target of 60', both buttons")
+            try walker.capture("result", expect: "Header pill '0:00' and '17 / 60', result card headed 'Sprint ended' with 17 'right answers', 'Best for this stage: 24' in a quiet colour, '43 short of the target of 60', both buttons")
             try walker.tapButton("Back to the Path", effect: .shows("Start session"))
             try walker.capture("path-after", expect: "Path selected, stage 3 card now tagged 'Sprint best 24 / 60'")
         },
@@ -343,7 +344,7 @@ enum FrameCatalogue {
             )
         ) { walker in
             try walker.tapButton("Sprint", effect: .shows("Again"))
-            try walker.capture("reached", expect: "A sprint whose minute ran out: header pill '0:00' in the accent colour and '61 / 60' in jade with a tick, no speed bar, result card with 61 'right answers', 'New best for this stage' and 'Target of 60 reached' both in jade, 'Again' and 'Back to the Path'")
+            try walker.capture("reached", expect: "A sprint whose minute ran out: header pill '0:00' in the accent colour and '61 / 60' in jade with a tick, no speed bar, result card headed 'Time is up' with 61 'right answers', 'New best for this stage' and 'Target of 60 reached' both in jade, 'Again' and 'Back to the Path'")
         },
         FrameScenario(name: "sprint-first", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.tapButton("Sprint", effect: .shows("Start"))
@@ -353,7 +354,7 @@ enum FrameCatalogue {
             try walker.tapWrongFret()
             try walker.capture("wrong-tap", expect: "A miss marker on the tapped fret, count still '0 / 60', the same prompt")
             try walker.tapButton("End", effect: .shows("Again"))
-            try walker.capture("ended-early", expect: "Result card with 0, 'Best for this stage: 0', '60 short of the target of 60'")
+            try walker.capture("ended-early", expect: "The player tapped End straight away: header pill '0:00' and '0 / 60', result card headed 'Sprint ended' (not 'Time is up') with 0, 'Best for this stage: 0', '60 short of the target of 60'")
         },
         FrameScenario(name: "sprint-mic", mode: .instrument, fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.tapButton("Sprint", effect: .shows("Start"))
@@ -579,23 +580,24 @@ enum FrameCatalogue {
             try walker.scrollToEnd()
             try walker.capture("row", expect: "An 'Advanced' row under a 'More' heading, above the Pro row, reading 'Tuning: Drop D' with a chevron, nothing cut off")
             try walker.tapButton("Advanced", effect: .shows("Add tuning"))
-            try walker.capture("tunings", expect: "Full-screen 'Advanced' page with 'Add tuning' and 'Done' in the header, 'Guitar tuning' heading, eight tunings in two columns (Standard, Drop D, D standard, DADGAD, Open G, Open D, Half step down, and the custom 'C G C G C E') each with its open notes from the lowest string, a check mark on Drop D only, a bin only on the custom tuning, names not truncated")
+            try walker.capture("tunings", expect: "Full-screen 'Advanced' page with 'Add tuning' and 'Done' in the header, 'Guitar tuning' heading, eight tunings in two columns (Standard, Drop D, D standard, DADGAD, Open G, Open D, Half step down, and the custom 'C G C G C E') each with its open notes from the lowest string, a check mark on Drop D only, a bin only on the custom tuning, names not truncated, the sentence about each tuning keeping its own progress in full at the right of the heading")
             try walker.tapButton("Add tuning", effect: .shows("Save tuning"))
             try walker.capture("editor", expect: "'New tuning' with Cancel and a disabled 'Save tuning', six string panels from string 6 at the left to string 1, each with plus, the note with its octave (E2 A2 D3 G3 B3 E4), 'standard' and minus, and a line saying it is already in the list as Standard")
             try walker.tapButton("Lower string 6", effect: .changesThePicture)
             try walker.capture("editor-changed", expect: "String 6 reads D#2 with '-1' in the accent colour, the other strings unchanged, 'Save tuning' enabled, the line now gives the one-octave rule")
             try walker.tapButton("Save tuning", effect: .shows("Add tuning"))
-            try walker.capture("added", expect: "Back on the tuning list with nine tunings, the new 'D# A D G B E' checked and carrying a bin, Drop D no longer checked")
+            try walker.capture("added", expect: "Back on the tuning list with nine tunings, the new 'D# A D G B E' checked and carrying a bin, Drop D no longer checked, all nine rows whole and the sentence 'Each tuning keeps its own progress, belt and Path. Switching resets nothing.' in full on the heading's line")
             try walker.tapButton("Delete D# A D G B E", effect: .hides("Delete D# A D G B E"))
             try walker.capture("deleted", expect: "Eight tunings again, the deleted one gone, the check mark back on Standard")
             try walker.tapButton("Done", effect: .hides("Add tuning"))
             try walker.capture("closed", expect: "Settings again, scrolled to the end, the Advanced row now reading 'Tuning: Standard'")
         },
         FrameScenario(name: "drill-drop-d", fixture: FrameFixtureConfiguration(tuning: dropD), instrument: .guitarInDropD) { walker in
-            try walker.capture("setup", expect: "A 'Drop D' tag with a tuning fork beside the title 'Fretboard Drill', the Strings chip reading 'Low D', header not crowded, whole fretboard and Start button visible")
+            try walker.capture("setup", expect: "A 'Drop D' tag with a tuning fork beside the title 'Fretboard Drill' in full, the Strings chip reading 'Low D', header not crowded, whole fretboard and Start button visible")
             try walker.tapButton("Start", effect: .shows("End"))
+            try walker.skipUntilPromptIsNot(semitone: openLowDSemitone)
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "The marker for the asked note on string 6 sits two frets higher than in standard tuning (E on fret 2, F on fret 3, G on fret 5), 'Correct!', the 'Drop D' tag still in the header")
+            try walker.captureWhileCorrect("correct", expect: "A fretted note is asked, never the open D: the marker for the asked note on string 6 sits two frets higher than in standard tuning (E on fret 2, F on fret 3, G on fret 5, C# on fret 11), 'Correct!', the title 'Fretboard Drill' and the 'Drop D' tag both in full in the header")
         },
         FrameScenario(name: "tuner-drop-d", fixture: FrameFixtureConfiguration(pitches: [flatD2], tuning: dropD)) { walker in
             try walker.tapButton("Tuner", effect: .selectsTheButton)

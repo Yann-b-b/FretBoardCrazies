@@ -1081,3 +1081,56 @@ count as mistakes). Demoting the note on a wrong tap (changes how notes are lear
 nobody asked for).
 **Prompted by:** The package reports of 2026-12-27 and the stalled run.
 **Touches:** `DrillViewModel`, `RecordAnswerUseCase`, `ToolboxBoardView`, the merge.
+
+## 2026-12-27 — The drill header gives way in steps; a finished sprint reads 0:00; locked totals are never drawn
+**Choice:** Five direction choices from the frame review of the merged packages.
+(1) `DrillHeader` lays itself out with `ViewThatFits` over three densities: the belt tag reads
+"White belt", then "White", then shows the belt picture alone with the tuning tag reduced to its
+fork and the title allowed to scale. The combo badge and the title are never the ones to
+shrink before that last step, the badge is only in the row from a combo of 2, and it reserves
+the room its growth to 1.25× needs.
+(2) `SprintResult` carries `endedEarly`; the card is headed "Sprint ended" after a tap on End
+and "Time is up" only when the minute ran out. A finished sprint shows 0:00 in the pill either
+way.
+(3) A free player's Totals card is given placeholder text, redacted and blurred; the real
+figures never reach the view.
+(4) The Advanced page's sentence about each tuning keeping its own progress sits on the
+heading's line instead of under the grid.
+(5) The Toolbox chord rows fade out over their last 24 points instead of ending on a hard edge.
+Also: `scripts/frames.py` finds the home indicator by its shape (five rows all lighter or all
+darker than every row around them, in at least half of the indicator's columns, not running
+past either end) instead of by a 25-level contrast; fixtures with a practice history (`midway`,
+`complete`) always seed the practice totals, and the `seededTotals` fixture switch is gone.
+**Why:** (1) The belt tag was the only fixed-size, top-priority item, so when the day flame
+widened it the combo badge lost letters, and an invisible "0 combo" badge took the room the
+title needed beside a tuning tag. The belt's name is the least needed text while a combo is
+running: its picture stays. (2) Under a fixture the clock stands still, so the catalogue can
+only end a sprint with End; the frames then showed "Time is up" beside a pill frozen at 0:42.
+The two endings are different facts, and once the result card is up there is no time left to
+play. (3) A 5-point blur left 1840 and 212 readable. (4) With nine tunings the sentence was cut
+by the bottom edge; on the heading's line it is always whole and ten tunings fit without
+scrolling. (5) Seven seventh chords need about 600 px and the row has about 475, so the row has
+to scroll in most keys; a fade says so, a slice looks broken. The dark-mode indicator differs
+from dark paper by as little as 5 levels and turns from lighter to darker over artwork, which no
+single contrast floor can catch without also catching card shadows.
+**Considered:** Dropping the word "belt" everywhere (changes every drill frame for a problem
+that only shows with a combo). Letting the title truncate (the reviewer's defect 4). Keeping
+the frozen remaining time on an early end (truthful, but reads as a paused sprint beside a
+result card). A stronger blur over the real totals (still draws them; a later change to the
+blur would leak them again). `scrollToEnd()` in the catalogue for the tuning sentence (shows it
+in the frame, leaves it cut for the player). Narrowing the Triads/Sevenths switch or the chips
+(saves about 50 px of the 125 needed, and nothing in keys with sharps). Making the fixture
+script the first prompt for the Drop D frame (the walker's existing `skipUntilPromptIsNot`
+already reaches a fretted note). Lowering the detector's contrast floor alone (flags the shadow
+under the collection cards).
+**Prompted by:** The reviewer's list of 2026-12-27 on the frames of the five merged packages:
+truncated combo badge and title, readable locked totals, cut caption, sliced chip, zero totals
+beside a full weekly report, "Time is up" after End, and fourteen dark frames carrying the home
+indicator that the detector passed.
+**Touches:** `Presentation/Drill/DrillHeader.swift`, `ComboBadge.swift`, `SprintResultCard.swift`,
+`DrillViewModel.swift`, `Domain/Models/SprintRun.swift`, `SprintProgress.swift`,
+`Presentation/Settings/TuningTag.swift`, `AdvancedSettingsView.swift`,
+`Presentation/Coach/TotalsCard.swift`, `Presentation/Toolbox/ToolboxControls.swift`,
+`ProgressionEditorView.swift`, `DI/FrameFixture.swift`, `DI/FrameFixture+Habit.swift`,
+`FrameCatalogue.swift`, `FrameCatalogue+Toolbox.swift`, `FrameFixtureConfiguration.swift`,
+`scripts/frames.py`, `scripts/test_frames.py`.

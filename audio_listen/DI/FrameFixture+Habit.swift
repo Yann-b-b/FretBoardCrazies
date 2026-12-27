@@ -5,13 +5,19 @@ extension FrameFixture {
     struct Habit: Decodable {
         let streakDays: Int
         let notificationsDenied: Bool
-        let seededTotals: Bool
     }
 
     private static let seededTally = PracticeTally(correct: 1840, wrong: 212, secondsPractised: 18_420, answerSeconds: 3_128, lastAnswerAt: nil)
 
     var reminderScheduler: PracticeReminderScheduling {
         HeldReminderScheduler(grantsPermission: habit?.notificationsDenied != true)
+    }
+
+    func withPracticeTotals(_ record: PlayerRecord) -> PlayerRecord {
+        guard hasPractisedOnEarlierDays else { return record }
+        var seeded = record
+        seeded.practice = Self.seededTally
+        return seeded
     }
 
     func withHabit(_ record: PlayerRecord) -> PlayerRecord {
@@ -23,9 +29,6 @@ extension FrameFixture {
             .compactMap { calendar.date(byAdding: .day, value: -($0 + 1), to: today) }
             .sorted()
         seeded.practiceDayCount = max(record.practiceDayCount, habit.streakDays)
-        if habit.seededTotals {
-            seeded.practice = Self.seededTally
-        }
         return seeded
     }
 }

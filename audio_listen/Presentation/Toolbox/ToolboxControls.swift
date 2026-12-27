@@ -206,6 +206,30 @@ struct ToolboxIconButton: View {
     }
 }
 
+struct ChordChipStrip<Chips: View>: View {
+    @ViewBuilder let chips: Chips
+
+    private static var fadeWidth: CGFloat { Spacing.xLarge }
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: Spacing.small) {
+                chips
+            }
+            .padding(.vertical, Sizing.cutDepth)
+            .padding(.trailing, Self.fadeWidth)
+        }
+        .scrollIndicators(.hidden)
+        .mask {
+            HStack(spacing: 0) {
+                Rectangle()
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: Self.fadeWidth)
+            }
+        }
+    }
+}
+
 struct ChordChip: View {
     enum Emphasis {
         case plain, selected, sounding

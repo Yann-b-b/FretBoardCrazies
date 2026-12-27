@@ -8,18 +8,24 @@ struct TotalsCard: View {
     private static let secondsPerMinute = 60
     private static let minutesPerHour = 60
     private static let noAnswersYet = "—"
+    private static let figureHiddenFromFreePlayers = "000"
 
     var body: some View {
         CoachCard(title: "Totals", isLocked: !isSubscribed, lockedLabel: "Totals", onUnlock: onUnlock) {
             HStack(alignment: .top, spacing: Spacing.medium) {
-                CoachFigure(title: "Time practised", value: timePractised, detail: nil)
-                CoachFigure(title: "Right", value: "\(totals.correct)", detail: nil)
-                CoachFigure(title: "Wrong", value: "\(totals.wrong)", detail: nil)
-                CoachFigure(title: "Success rate", value: successRate, detail: nil)
-                CoachFigure(title: "Average time", value: averageTime, detail: nil)
+                figure("Time practised", timePractised)
+                figure("Right", "\(totals.correct)")
+                figure("Wrong", "\(totals.wrong)")
+                figure("Success rate", successRate)
+                figure("Average time", averageTime)
             }
+            .redacted(reason: isSubscribed ? [] : .placeholder)
             .coachContentLocked(!isSubscribed)
         }
+    }
+
+    private func figure(_ title: String, _ value: String) -> CoachFigure {
+        CoachFigure(title: title, value: isSubscribed ? value : Self.figureHiddenFromFreePlayers, detail: nil)
     }
 
     private var timePractised: String {

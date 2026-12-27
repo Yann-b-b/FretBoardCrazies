@@ -56,9 +56,21 @@ struct AdvancedSettingsView: View {
                         .buttonStyle(.sticker)
                 }
                 VStack(alignment: .leading, spacing: Spacing.small) {
-                    Text("\(instrument.name) tuning")
-                        .eyebrowStyle()
-                        .padding(.leading, Spacing.large)
+                    HStack(spacing: Spacing.medium) {
+                        Text("\(instrument.name) tuning")
+                            .eyebrowStyle()
+                            .fixedSize()
+                            .padding(.leading, Spacing.large)
+                        Spacer(minLength: 0)
+                        Text("Each tuning keeps its own progress, belt and Path. Switching resets nothing.")
+                            .font(Typeface.caption)
+                            .foregroundStyle(Palette.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(Typeface.tightFitScale)
+                            .padding(.horizontal, Spacing.medium)
+                            .padding(.vertical, Spacing.xSmall)
+                            .background(Palette.paper, in: .capsule)
+                    }
                     LazyVGrid(columns: Self.tuningColumns, spacing: Spacing.small) {
                         ForEach(tunings) { tuning in
                             TuningRow(
@@ -70,12 +82,6 @@ struct AdvancedSettingsView: View {
                             )
                         }
                     }
-                    Text("Each tuning keeps its own progress, belt and Path. Switching resets nothing.")
-                        .font(Typeface.caption)
-                        .foregroundStyle(Palette.ink)
-                        .padding(.horizontal, Spacing.medium)
-                        .padding(.vertical, Spacing.xSmall)
-                        .background(Palette.paper, in: .capsule)
                 }
             }
             .padding(.horizontal, Spacing.large)

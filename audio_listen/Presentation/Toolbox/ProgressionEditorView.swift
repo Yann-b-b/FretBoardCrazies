@@ -83,25 +83,21 @@ struct ProgressionEditorView: View {
 
     private var timelineRow: some View {
         HStack(spacing: Spacing.small) {
-            ScrollView(.horizontal) {
-                HStack(spacing: Spacing.small) {
-                    if draft.steps.isEmpty {
-                        ToolboxCaption(text: "Add a chord below, or tap Suggest one.")
-                    }
-                    ForEach(Array(draft.chordNames.enumerated()), id: \.offset) { index, name in
-                        Button {
-                            select(index)
-                        } label: {
-                            ChordChip(name: name, emphasis: emphasis(at: index))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Chord \(index + 1), \(name)")
-                        .accessibilityAddTraits(index == shownIndex ? .isSelected : [])
-                    }
+            ChordChipStrip {
+                if draft.steps.isEmpty {
+                    ToolboxCaption(text: "Add a chord below, or tap Suggest one.")
                 }
-                .padding(.vertical, Sizing.cutDepth)
+                ForEach(Array(draft.chordNames.enumerated()), id: \.offset) { index, name in
+                    Button {
+                        select(index)
+                    } label: {
+                        ChordChip(name: name, emphasis: emphasis(at: index))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Chord \(index + 1), \(name)")
+                    .accessibilityAddTraits(index == shownIndex ? .isSelected : [])
+                }
             }
-            .scrollIndicators(.hidden)
             ToolboxIconButton(systemImage: "arrow.left", label: "Move earlier") { edit { $0.moveSelected(by: -1) } }
                 .disabled(!draft.canMoveSelectedEarlier)
             ToolboxIconButton(systemImage: "arrow.right", label: "Move later") { edit { $0.moveSelected(by: 1) } }
@@ -119,22 +115,18 @@ struct ProgressionEditorView: View {
         HStack(spacing: Spacing.small) {
             Text("Add")
                 .eyebrowStyle()
-            ScrollView(.horizontal) {
-                HStack(spacing: Spacing.small) {
-                    ForEach(keyChords, id: \.self) { step in
-                        let name = ChordNaming.displayName(step: step, tonic: draft.key.tonic)
-                        Button {
-                            edit { $0.add(step) }
-                        } label: {
-                            ChordChip(name: name, emphasis: .plain)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Add \(name)")
+            ChordChipStrip {
+                ForEach(keyChords, id: \.self) { step in
+                    let name = ChordNaming.displayName(step: step, tonic: draft.key.tonic)
+                    Button {
+                        edit { $0.add(step) }
+                    } label: {
+                        ChordChip(name: name, emphasis: .plain)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Add \(name)")
                 }
-                .padding(.vertical, Sizing.cutDepth)
             }
-            .scrollIndicators(.hidden)
             .disabled(draft.isFull)
             ChoiceChips(
                 options: [ChoiceChips.Option(value: false, title: "Triads"), ChoiceChips.Option(value: true, title: "Sevenths")],

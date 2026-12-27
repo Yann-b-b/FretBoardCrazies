@@ -14,14 +14,28 @@ struct DrillHeader: View {
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
+    private static let roomForTheComboBadgeToGrow = Spacing.large
+
     private var headerHeight: CGFloat { verticalSizeClass == .compact ? 44 : 72 }
+    private var showsCombo: Bool { sprint == nil && comboCount >= ComboBadge.firstShownCombo }
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(HeaderDensity.allCases, id: \.self) { density in
+                row(density)
+            }
+        }
+        .frame(height: headerHeight)
+        .animation(.spring(response: 0.25, dampingFraction: 0.5), value: showsCombo)
+    }
+
+    private func row(_ density: HeaderDensity) -> some View {
         HStack(spacing: Spacing.medium) {
             Text(title)
                 .screenTitleStyle()
+                .minimumScaleFactor(density == .tight ? Typeface.tightFitScale : 1)
             if let tuningName {
-                TuningTag(name: tuningName)
+                TuningTag(name: tuningName, showsName: density != .tight)
             }
             if let sessionTally {
                 SessionTallyTag(tally: sessionTally)
@@ -30,20 +44,45 @@ struct DrillHeader: View {
                 SprintHeaderView(secondsLeft: sprint.secondsLeft, correctCount: sprint.correctCount)
             }
             Spacer(minLength: 0)
-            if sprint == nil {
+            if showsCombo {
                 ComboBadge(comboCount: comboCount)
+                    .fixedSize()
+                    .padding(.horizontal, Self.roomForTheComboBadgeToGrow)
+                    .transition(.scale.combined(with: .opacity))
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
-            RankTag(beltRank: beltRank, todayCount: todayCount, dayStreak: dayStreak, beltPulse: beltPulse, beltBurst: beltBurst)
-                .fixedSize()
-                .layoutPriority(1)
+            RankTag(
+                beltRank: beltRank,
+                beltNaming: density.beltNaming,
+                todayCount: todayCount,
+                dayStreak: dayStreak,
+                beltPulse: beltPulse,
+                beltBurst: beltBurst
+            )
+            .fixedSize()
         }
-        .frame(height: headerHeight)
     }
+}
+
+private enum HeaderDensity: CaseIterable {
+    case roomy, snug, tight
+
+    var beltNaming: BeltNaming {
+        switch self {
+        case .roomy: .colourAndBelt
+        case .snug: .colourOnly
+        case .tight: .pictureOnly
+        }
+    }
+}
+
+private enum BeltNaming {
+    case colourAndBelt, colourOnly, pictureOnly
 }
 
 private struct RankTag: View {
     let beltRank: BeltRank
+    let beltNaming: BeltNaming
     let todayCount: Int
     let dayStreak: Int
     let beltPulse: Bool
@@ -54,14 +93,17 @@ private struct RankTag: View {
     private var compact: Bool { verticalSizeClass == .compact }
     private var beltHeight: CGFloat { compact ? 36 : 60 }
     private var burstHeight: CGFloat { compact ? 80 : 160 }
+    private var spokenBeltName: String { "\(beltRank.belt.displayName) belt" }
 
     var body: some View {
         HStack(spacing: Spacing.small) {
-            Image(decorative: beltRank.belt.assetName)
+            Image(beltRank.belt.assetName)
                 .resizable()
                 .scaledToFit()
                 .frame(height: beltHeight)
                 .scaleEffect(beltPulse ? 1.3 : 1.0)
+                .accessibilityLabel(spokenBeltName)
+                .accessibilityHidden(beltNaming != .pictureOnly)
                 .overlay {
                     Image(decorative: "combo-burst")
                         .resizable()
@@ -71,9 +113,12 @@ private struct RankTag: View {
                         .scaleEffect(beltBurst ? 1.2 : 0.6)
                         .allowsHitTesting(false)
                 }
-            Text("\(beltRank.belt.displayName) belt")
-                .font(Typeface.sectionTitle)
-                .foregroundStyle(Palette.ink)
+            if beltNaming != .pictureOnly {
+                Text(beltNaming == .colourAndBelt ? spokenBeltName : beltRank.belt.displayName)
+                    .font(Typeface.sectionTitle)
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityLabel(spokenBeltName)
+            }
             Capsule()
                 .fill(Palette.inkFaint)
                 .frame(width: Spacing.hairline, height: Spacing.large)

@@ -2,9 +2,10 @@ import SwiftUI
 
 struct TuningTag: View {
     let name: String
+    var showsName = true
 
     var body: some View {
-        Label(name, systemImage: "tuningfork")
+        mark
             .font(Typeface.caption)
             .foregroundStyle(Palette.ink)
             .lineLimit(1)
@@ -15,6 +16,15 @@ struct TuningTag: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Tuning")
             .accessibilityValue(name)
+    }
+
+    @ViewBuilder
+    private var mark: some View {
+        if showsName {
+            Label(name, systemImage: "tuningfork")
+        } else {
+            Image(systemName: "tuningfork")
+        }
     }
 }
 
