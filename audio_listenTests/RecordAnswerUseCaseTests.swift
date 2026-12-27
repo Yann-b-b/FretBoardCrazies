@@ -79,6 +79,15 @@ struct RecordAnswerUseCaseTests {
         #expect(outcome.reachedSessionGoal == nil)
     }
 
+    @Test func wrongTapCountsAsWrongAndLeavesTheNoteAlone() {
+        let useCase = makeUseCase()
+        _ = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, now: now)
+        let statsBefore = repository.loadAll(for: instrument)[prompt.itemKey]
+        useCase.recordWrongTap(now: now)
+        #expect(repository.loadAll(for: instrument)[prompt.itemKey] == statsBefore)
+        #expect(playerRecord.load().practice.wrong == 1)
+    }
+
     @Test func missDemotesTheNoteCountsAsWrongAndLeavesTheDayAlone() {
         let useCase = makeUseCase()
         _ = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, now: now)

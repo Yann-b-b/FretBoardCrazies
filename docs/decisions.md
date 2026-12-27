@@ -1064,3 +1064,20 @@ because every "correct" frame of the app would then carry one or two stray stars
 `DrillHeader`, `DrillControlRow`, `DrillPromptView`, `SprintHeaderView`, `SprintResultCard`,
 `SpeedBarView`, `ComboSparksBackdrop`, `SparkCanvas`), `Presentation/Path/PathView.swift`,
 `ContentView.swift`, `FrameCatalogue.swift`, `FrameWalker.swift`.
+
+## 2026-12-27 — Five packages merged; captures run one at a time; a wrong tap counts toward the totals
+**Choice:** Left-handed mode, tunings, the habit package, the Toolbox and the sprint are merged
+into `next-core` (557 unit tests, 106 script tests). The Toolbox board takes the player's
+handedness. A wrong tap in tap mode counts as one wrong answer per prompt in the Pro totals
+and does not touch the note's learning state; in microphone mode only skips count, because
+stray detections are not answers. From here on only one frame capture runs at a time and
+simulators are shut down between runs.
+**Why:** Five packages capturing at once took the Mac to its per-user process limit (about
+2,666; each booted simulator holds about 220) and no shell could start, so four packages
+finished without approved frames. The totals card showed "wrong" as skips only, which made the
+success rate meaningless.
+**Considered:** Counting every wrong microphone detection (overtones and room noise would
+count as mistakes). Demoting the note on a wrong tap (changes how notes are learned, which
+nobody asked for).
+**Prompted by:** The package reports of 2026-12-27 and the stalled run.
+**Touches:** `DrillViewModel`, `RecordAnswerUseCase`, `ToolboxBoardView`, the merge.

@@ -86,6 +86,10 @@ struct RecordAnswerUseCase {
         )
     }
 
+    func recordWrongTap(now: Date) {
+        playerRecord.recordMiss(now: now)
+    }
+
     func recordMiss(for prompt: DrillPrompt, now: Date) {
         var all = progressRepository.loadAll(for: instrument)
         let current = all[prompt.itemKey] ?? ItemStats.unseen(at: now)

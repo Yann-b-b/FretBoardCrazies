@@ -14,6 +14,7 @@ struct ToolboxBoardView: View {
     var onTap: (() -> Void)? = nil
 
     @Environment(\.activeStyle) private var activeStyle
+    @Environment(\.handedness) private var handedness
 
     private enum Style {
         static let longestNeckInFrets = 15
@@ -68,7 +69,7 @@ struct ToolboxBoardView: View {
     }
 
     private func geometry(in size: CGSize) -> FretboardGeometry {
-        FretboardGeometry(size: size, stringCount: instrument.stringCount, fretCount: fretCount)
+        FretboardGeometry(size: size, stringCount: instrument.stringCount, fretCount: fretCount, handedness: handedness)
     }
 
     private func dotSize(_ geo: FretboardGeometry) -> CGFloat {

@@ -20,6 +20,7 @@ final class DrillViewModel: ObservableObject {
     private let input: NoteInputSource
     private let microphonePermission: MicrophonePermissionRequesting?
     private let touchSubmit: ((FretPosition) -> Void)?
+    private var hasCountedWrongTap = false
     private let selectNextPrompt: SelectNextPromptUseCase
     private let validateNote: ValidateNoteUseCase
     private let stateMachine: DrillStateMachine
@@ -226,6 +227,7 @@ final class DrillViewModel: ObservableObject {
         countdownToken = nil
         autoAdvanceToken = nil
         lastWrongPosition = nil
+        hasCountedWrongTap = false
         announcement = nil
         guard let prompt = upcomingPrompt ?? nextPrompt(excluding: promptOnScreen?.itemKey) else {
             stop()
@@ -261,11 +263,18 @@ final class DrillViewModel: ObservableObject {
         inputSubscription = nil
     }
 
+    private func countWrongTapOncePerPrompt() {
+        guard touchSubmit != nil, !hasCountedWrongTap else { return }
+        hasCountedWrongTap = true
+        recordAnswer.recordWrongTap(now: clock.now())
+    }
+
     private func handle(_ note: Note) {
         detectedNote = note
         guard case .playing(let startTime, let prompt) = state, !endSprintIfOver() else { return }
         guard validateNote.execute(detected: note, target: prompt.targetNote) else {
             lastWrongPosition = instrument.positions(for: note, maxFretInclusive: 12).first { $0.string == prompt.string }
+            countWrongTapOncePerPrompt()
             return
         }
         lastWrongPosition = nil
