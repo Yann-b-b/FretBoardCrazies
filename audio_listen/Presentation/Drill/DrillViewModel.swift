@@ -6,6 +6,7 @@ final class DrillViewModel: ObservableObject {
     @Published private(set) var state: DrillState = .idle
     @Published private(set) var detectedNote: Note?
     @Published private(set) var todayCount: Int = 0
+    @Published private(set) var dayStreak: Int = 0
     @Published private(set) var comboCount: Int = 0
     @Published private(set) var beltRank: BeltRank
     @Published var errorMessage: String?
@@ -86,6 +87,7 @@ final class DrillViewModel: ObservableObject {
         self.sessionTally = standing.sessionTally
         self.questBoard = standing.questBoard
         self.todayCount = standing.todayCount
+        self.dayStreak = standing.dayStreak
         self.beltRank = standing.beltRank
 
         stateMachine.onStateChange = { [weak self] newState in
@@ -254,6 +256,7 @@ final class DrillViewModel: ObservableObject {
         beltRank = outcome.standing.beltRank
         sessionTally = outcome.standing.sessionTally
         todayCount = outcome.standing.todayCount
+        dayStreak = outcome.standing.dayStreak
         announcement = DrillAnnouncement.mostImportant(reachedSessionGoal: outcome.reachedSessionGoal, recorded: outcome.recorded)
         questBoard = outcome.standing.questBoard
     }

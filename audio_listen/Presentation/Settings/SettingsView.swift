@@ -61,6 +61,14 @@ struct SettingsView: View {
                 section("More") {
                     AdvancedSettingsRow(instrument: SelectedInstrumentStore().selectedInstrument) { isShowingAdvanced = true }
                 }
+                section("Practice reminder") {
+                    ReminderSettingsRow(reminder: AppDependencyContainer.shared.practiceReminder) { isOn in
+                        settingToggle("Daily reminder", detail: "One nudge a day, skipped once you have practised", isOn: isOn)
+                    }
+                    .padding(Spacing.medium)
+                    .frame(maxWidth: .infinity)
+                    .paperPanel()
+                }
                 section("Pro") {
                     proRow
                         .padding(Spacing.medium)

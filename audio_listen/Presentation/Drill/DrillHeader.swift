@@ -7,6 +7,7 @@ struct DrillHeader: View {
     let comboCount: Int
     let beltRank: BeltRank
     let todayCount: Int
+    let dayStreak: Int
     let beltPulse: Bool
     let beltBurst: Bool
 
@@ -27,7 +28,7 @@ struct DrillHeader: View {
             Spacer(minLength: 0)
             ComboBadge(comboCount: comboCount)
             Spacer(minLength: 0)
-            RankTag(beltRank: beltRank, todayCount: todayCount, beltPulse: beltPulse, beltBurst: beltBurst)
+            RankTag(beltRank: beltRank, todayCount: todayCount, dayStreak: dayStreak, beltPulse: beltPulse, beltBurst: beltBurst)
                 .fixedSize()
                 .layoutPriority(1)
         }
@@ -38,6 +39,7 @@ struct DrillHeader: View {
 private struct RankTag: View {
     let beltRank: BeltRank
     let todayCount: Int
+    let dayStreak: Int
     let beltPulse: Bool
     let beltBurst: Bool
 
@@ -77,6 +79,9 @@ private struct RankTag: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .animation(Motion.bouncy, value: todayCount)
+            if dayStreak > 0 {
+                DayStreakBadge(count: dayStreak)
+            }
         }
         .padding(.leading, Spacing.small)
         .padding(.trailing, Spacing.large)

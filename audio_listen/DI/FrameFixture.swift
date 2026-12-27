@@ -64,6 +64,7 @@ struct FrameFixture: Decodable {
     let leftHanded: Bool
     let tuning: String?
     let customTuning: [Int]?
+    let habit: Habit?
 
     var overrides: LaunchOverrides {
         let scriptedPitches = pitches
@@ -83,6 +84,7 @@ struct FrameFixture: Decodable {
             homeIndicatorHidden: true,
             scrollRestGrid: motion ? nil : Self.scrollRestGrid,
             microphonePermission: FixedMicrophonePermission(status: microphone == .granted ? .granted : .denied),
+            reminderScheduler: reminderScheduler,
             makePitchDetector: { ScriptedPitchDetector(pitches: scriptedPitches) }
         )
     }
@@ -112,7 +114,7 @@ struct FrameFixture: Decodable {
     private func seedCollection(standing: InstrumentStanding) {
         let defaults = UserDefaults.standard
         defaults.set(subscribed, forKey: SimulatedSubscriptionService.userDefaultsKey)
-        let record = seededRecord().recordingStanding(standing)
+        let record = withHabit(seededRecord()).recordingStanding(standing)
         PlayerRecordStore().save(record)
         if !unseenUnlocks {
             SeenUnlocksStore().markSeen(CollectionAccess(record: record, isPro: subscribed).earnedIDs())

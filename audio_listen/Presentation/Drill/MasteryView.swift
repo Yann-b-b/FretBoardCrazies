@@ -6,6 +6,7 @@ struct MasteryView: View {
     private let masteredBox: Int
     private let instrument: Instrument
     private let clock: Clock
+    private let loadPracticeTotals: () -> PracticeTotals
     private let onStartFocusedDrill: (FocusedDrill) -> Void
 
     @EnvironmentObject private var subscription: SubscriptionState
@@ -20,13 +21,15 @@ struct MasteryView: View {
     @State private var totals: (unseen: Int, learning: Int, mastered: Int) = (0, 0, 0)
     @State private var beltRank: BeltRank
     @State private var history: [DailyRecord] = []
+    @State private var practiceTotals = PracticeTotals(tally: PracticeTally())
 
-    init(progressRepository: DrillProgressRepositoryProtocol, dailyHistoryStore: DailyHistoryStore, instrument: Instrument, clock: Clock, masteredBox: Int = DrillTuning.maxBox, onStartFocusedDrill: @escaping (FocusedDrill) -> Void) {
+    init(progressRepository: DrillProgressRepositoryProtocol, dailyHistoryStore: DailyHistoryStore, instrument: Instrument, clock: Clock, practiceTotals: @escaping () -> PracticeTotals, masteredBox: Int = DrillTuning.maxBox, onStartFocusedDrill: @escaping (FocusedDrill) -> Void) {
         self.onStartFocusedDrill = onStartFocusedDrill
         self.progressRepository = progressRepository
         self.dailyHistoryStore = dailyHistoryStore
         self.instrument = instrument
         self.clock = clock
+        self.loadPracticeTotals = practiceTotals
         self.masteredBox = masteredBox
         _beltRank = State(initialValue: BeltRank.from(stats: [:], maxBox: masteredBox, universeSize: DrillTuning.universeSize(for: instrument)))
     }
@@ -112,6 +115,7 @@ struct MasteryView: View {
             )
         }
         .fixedSize(horizontal: false, vertical: true)
+        TotalsCard(totals: practiceTotals, isSubscribed: subscription.isSubscribed, onUnlock: showPaywall)
     }
 
     private var weakSpotsFinding: String {
@@ -250,5 +254,6 @@ struct MasteryView: View {
         stringShares = MasteryBreakdown.byString(stats: stats, universe: universe, stringCount: instrument.stringCount, maxBox: masteredBox)
         noteShares = MasteryBreakdown.byNote(stats: stats, universe: universe, maxBox: masteredBox)
         coachTip = CoachTip.tip(stats: stats, strings: stringShares)
+        practiceTotals = loadPracticeTotals()
     }
 }

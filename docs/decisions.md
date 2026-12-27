@@ -967,3 +967,58 @@ floor applies to custom tunings only, as the plan lists that tuning by name.
 `Presentation/Tuner/`, `Presentation/Path/PathView.swift` (header names the tuning),
 `ContentView.swift`, `AppDependencyContainer.swift`, `DI/FrameFixture.swift`,
 `DI/FrameFixture+Tunings.swift`, the frame catalogue, `audio_listenTests/TuningTests.swift`.
+## 2026-12-27 — Day streak, daily reminder and Pro totals count from the player record, on the store's calendar
+
+**Choice:** Package 3 of `docs/superpowers/plans/2026-12-27-path-unlock-and-toolbox.md`
+(spec: `docs/superpowers/specs/2026-12-26-path-unlock-and-toolbox-design.md`).
+`PlayerRecord` gains two fields with defaults, so records saved earlier still decode:
+`practisedDayStarts` (the last 400 day starts with a right answer) and `practice`, a
+`PracticeTally` of right answers, wrong answers, seconds practised and summed answer time.
+- A practised day is a day with at least one right answer, the same rule `practiceDayCount`
+  already uses. The streak (`DayStreak.length`) counts back from today, or from yesterday when
+  today has no answer yet, and is 0 after a missed day.
+- The streak is always computed on the calendar `PlayerRecordStore` was built with, both when
+  the drill opens and after an answer (`PlayerRecordKeeping.dayStreak(now:)`). Today's count
+  still has its two sources; that was left alone.
+- Seconds practised: each answer adds the time since the previous answer when that is 60
+  seconds or less; otherwise it starts a new sitting and adds only its own reaction time (a
+  skipped prompt that starts a sitting adds nothing). Time spent reading the screen between
+  answers therefore counts, a break does not.
+- All five totals come from the tally, so they count from this version on. Right answers in the
+  card are not `totalCorrect`: mixing lifetime right answers with wrong answers counted only
+  from now would inflate the success rate.
+- "Wrong" is what `RecordAnswerUseCase.recordMiss` records, which today is a skipped prompt. A
+  wrong tap or a wrong note heard is still not recorded anywhere.
+- The reminder is one repeating notification. iOS cannot start a repeating notification
+  tomorrow, so when today is already practised and today's reminder time is still ahead, the
+  repeating one is replaced by fourteen single notifications starting tomorrow; the next launch
+  on a day not yet practised puts the repeating one back. Only the first right answer of a day
+  reschedules. The decision of what to schedule is a pure function
+  (`LocalNotificationReminder.fireTimes`).
+- The first answer of the day reaches the reminder through `ReminderRefreshingPlayerRecord`, a
+  wrapper round the record store, so `RecordAnswerUseCase` did not gain a dependency.
+- Under a frame fixture the scheduler is `HeldReminderScheduler`, which schedules nothing and
+  answers the permission question from the fixture, so the system prompt cannot appear.
+- The streak badge is hidden at a streak of 0. Fixtures seed no practised days unless a
+  scenario sets `habit.streakDays`.
+**Why:** One record already holds everything about the player across instruments, is saved
+with logged errors, and is what the drill reads after every answer. Keeping the reminder
+behind a Domain protocol keeps UserNotifications out of Domain and Presentation.
+**Considered:** Deriving the streak from each instrument's daily history; rejected because the
+history is per instrument and its store drops read and write failures silently. Backfilling
+practised days from that history for existing players; rejected because seeded fixtures with
+thirty days of history would then show a streak in every existing drill frame, and totals
+start from now anyway (a record rebuilt from history on first launch does keep its days).
+Counting reaction times only for time practised; rejected because it leaves out the time the
+answer stays on screen and reads far lower than the time actually spent. Passing the reminder
+into `RecordAnswerUseCase`; rejected to keep that file's change to the two lines the sprint
+package will merge with.
+**Prompted by:** Package 3 of the third round; the owner asked for a habit loop and Pro totals.
+**Touches:** `audio_listen/Domain/UseCases/DayStreak.swift`, `PracticeTotals.swift`,
+`Domain/Protocols/PracticeReminderScheduling.swift`, `AnswerRecordKeeping.swift`,
+`Domain/Models/PlayerRecord.swift`, `RecordAnswerUseCase.swift`,
+`Infrastructure/Notifications/`, `Infrastructure/Game/ReminderSettingsStore.swift`,
+`PlayerRecordStore.swift`, `Presentation/Settings/ReminderSettingsRow.swift`,
+`Presentation/Coach/TotalsCard.swift`, `CoachCards.swift`, `Presentation/Root/DayStreakBadge.swift`,
+the drill header and view model, `MasteryView`, `SettingsView`, `AppDependencyContainer`,
+`LaunchOverrides`, `DI/FrameFixture+Habit.swift`, the frame catalogue and walker.

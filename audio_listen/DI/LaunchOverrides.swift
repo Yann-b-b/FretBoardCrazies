@@ -15,6 +15,7 @@ struct LaunchOverrides {
     var homeIndicatorHidden = false
     var scrollRestGrid: Double?
     var microphonePermission: MicrophonePermissionRequesting = SystemMicrophonePermission()
+    var reminderScheduler: PracticeReminderScheduling = LocalNotificationReminder(clock: SystemClock(), calendar: .current)
     var makePitchDetector: () -> PitchDetectorProtocol = {
         DebouncedPitchDetector(wrapping: AudioKitPitchAdapter(), stabilityDuration: 0.10)
     }

@@ -196,9 +196,35 @@ enum FrameCatalogue {
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("top", expect: "Six icons in the nav rail, instrument tiles with sprites (guitar included) and the first options, labels not truncated")
             try walker.scrollToEnd()
-            try walker.capture("scrolled", expect: "Remaining options down to the Pro row at the end, including 'Path session goal' with 30 notes and 60 notes, nothing hidden under the nav rail")
+            try walker.capture("scrolled", expect: "Remaining options down to the Pro row at the end, including 'Path session goal' with 30 notes and 60 notes and a 'Practice reminder' panel whose 'Daily reminder' switch is off and shows no time, nothing hidden under the nav rail")
             try walker.turnOnSwitch("Left-handed")
             try walker.capture("left-handed", expect: "Game section with a 'Left-handed' row under Touch mode, its switch on, its caption on one line, the Pro row still on screen")
+            try walker.tapSwitch("Daily reminder", effect: .changesThePicture)
+            try walker.scrollToEnd()
+            try walker.capture("reminder-on", expect: "'Daily reminder' switch on, a 'Remind me at' row under it with a time of 7:00 PM, no permission notice, Pro row still at the end, nothing cut off")
+        },
+        FrameScenario(name: "settings-reminder-denied", fixture: FrameFixtureConfiguration(habit: FrameFixtureConfiguration.Habit(notificationsDenied: true))) { walker in
+            try walker.tapButton("Settings", effect: .selectsTheButton)
+            try walker.scrollToEnd()
+            try walker.tapSwitch("Daily reminder", effect: .shows("Open Settings"))
+            try walker.scrollToEnd()
+            try walker.capture("notice", expect: "'Daily reminder' switch still off, under it a sentence saying notifications are turned off with an 'Open Settings' button in full, no time row, Pro row at the end")
+        },
+        FrameScenario(name: "progress-pro", fixture: FrameFixtureConfiguration(progress: .midway, subscribed: true, habit: FrameFixtureConfiguration.Habit(seededTotals: true))) { walker in
+            try walker.tapButton("Progress", effect: .selectsTheButton)
+            try walker.scrollToEnd()
+            try walker.capture("totals", expect: "A 'Totals' card above the Trend panel with five sharp figures in one row: time practised 5 h 7 min, right 1840, wrong 212, success rate 90%, average time 1.70 s, no lock badge, nothing truncated")
+        },
+        FrameScenario(name: "progress-free", fixture: FrameFixtureConfiguration(progress: .midway, habit: FrameFixtureConfiguration.Habit(seededTotals: true))) { walker in
+            try walker.tapButton("Progress", effect: .selectsTheButton)
+            try walker.scrollToEnd()
+            try walker.capture("totals-locked", expect: "The 'Totals' card above the Trend panel with a quiet Pro lock badge beside its title and its five figures blurred so no number can be read")
+        },
+        FrameScenario(name: "drill-streak", fixture: FrameFixtureConfiguration(habit: FrameFixtureConfiguration.Habit(streakDays: 4))) { walker in
+            try walker.capture("setup", expect: "Belt tag reading Today 0 followed by an amber flame and the number 4, tag not wider than the header allows, title and setup row untouched")
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "Today 1 and the flame now beside 5, 'Correct!' below the board, nothing in the header overlapping")
         },
         FrameScenario(name: "drill-left-handed", fixture: FrameFixtureConfiguration(leftHanded: true)) { walker in
             try walker.tapButton("Start", effect: .shows("End"))
