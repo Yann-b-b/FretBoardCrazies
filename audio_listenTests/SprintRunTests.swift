@@ -80,7 +80,7 @@ struct SprintProgressTests {
     @Test func timeUpStoresAndReportsANewBest() {
         let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 41))
         #expect(progress.finishIfOver(now: start.addingTimeInterval(60)))
-        #expect(progress.result == SprintResult(score: 41, best: 41, isNewBest: true, reachedTarget: false))
+        #expect(progress.result == SprintResult(score: 41, best: 41, isNewBest: true, reachedTarget: false, endedEarly: false))
         #expect(progress.secondsLeft == 0)
         #expect(bests.best(forStage: 2, instrument: Instruments.guitar) == 41)
     }
@@ -88,22 +88,43 @@ struct SprintProgressTests {
     @Test func lowerScoreKeepsTheEarlierBest() {
         _ = bests.record(score: 50, forStage: 2, instrument: Instruments.guitar)
         let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 41))
-        progress.finish()
-        #expect(progress.result == SprintResult(score: 41, best: 50, isNewBest: false, reachedTarget: false))
+        progress.finish(now: start)
+        #expect(progress.result == SprintResult(score: 41, best: 50, isNewBest: false, reachedTarget: false, endedEarly: true))
         #expect(progress.best == 50)
     }
 
     @Test func finishingTwiceKeepsTheFirstResult() {
         let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 60))
-        progress.finish()
-        progress.finish()
-        #expect(progress.result == SprintResult(score: 60, best: 60, isNewBest: true, reachedTarget: true))
+        progress.finish(now: start)
+        progress.finish(now: start)
+        #expect(progress.result == SprintResult(score: 60, best: 60, isNewBest: true, reachedTarget: true, endedEarly: true))
         #expect(!progress.recordCorrect(now: start))
+    }
+
+    @Test func endingBeforeTheMinuteIsOverIsReportedAsEndedEarlyWithNoTimeLeftToPlay() {
+        let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 7))
+        progress.finish(now: start.addingTimeInterval(18))
+        #expect(progress.result?.endedEarly == true)
+        #expect(progress.secondsLeft == 0)
+    }
+
+    @Test func aLaterTimeCheckLeavesAnEndedSprintAtNoTimeLeft() {
+        let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 7))
+        progress.finish(now: start.addingTimeInterval(18))
+        #expect(progress.finishIfOver(now: start.addingTimeInterval(18)))
+        #expect(progress.secondsLeft == 0)
+        #expect(progress.result?.endedEarly == true)
+    }
+
+    @Test func endingOnceTheMinuteIsOverIsNotEndedEarly() {
+        let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 7))
+        progress.finish(now: start.addingTimeInterval(60))
+        #expect(progress.result?.endedEarly == false)
     }
 
     @Test func aSprintThatNeverStartedHasNoResult() {
         let progress = makeProgress()
-        progress.finish()
+        progress.finish(now: start)
         #expect(progress.result == nil)
     }
 }

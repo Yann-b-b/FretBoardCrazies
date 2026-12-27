@@ -153,7 +153,7 @@ final class DrillViewModel: ObservableObject {
     }
 
     func stop() {
-        sprint?.finish()
+        sprint?.finish(now: clock.now())
         halt()
     }
 

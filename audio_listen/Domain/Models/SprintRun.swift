@@ -32,6 +32,7 @@ struct SprintResult: Equatable {
     let best: Int
     let isNewBest: Bool
     let reachedTarget: Bool
+    let endedEarly: Bool
 }
 
 enum DrillSession {

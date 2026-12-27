@@ -41,24 +41,27 @@ final class SprintProgress: ObservableObject {
     @discardableResult
     func finishIfOver(now: Date) -> Bool {
         guard let run else { return false }
+        guard !isFinished else { return true }
         let wholeSecondsLeft = Int(run.remaining(now: now).rounded(.up))
         if secondsLeft != wholeSecondsLeft {
             secondsLeft = wholeSecondsLeft
         }
         guard run.isOver(now: now) else { return false }
-        finish()
+        finish(now: now)
         return true
     }
 
-    func finish() {
+    func finish(now: Date) {
         guard let run, !isFinished else { return }
+        secondsLeft = 0
         let earlierBest = best
         let isNewBest = bests.record(score: run.correctCount, forStage: stageID, instrument: instrument)
         result = SprintResult(
             score: run.correctCount,
             best: max(earlierBest, run.correctCount),
             isNewBest: isNewBest,
-            reachedTarget: run.hasReachedTarget
+            reachedTarget: run.hasReachedTarget,
+            endedEarly: !run.isOver(now: now)
         )
     }
 }

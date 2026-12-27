@@ -140,7 +140,7 @@ struct SprintDrillViewModelTests {
         drill.clock.advance(by: 30)
         drill.scheduler.fireRepeatingTick()
         #expect(drill.viewModel.state == .idle)
-        #expect(drill.sprint.result == SprintResult(score: 2, best: 2, isNewBest: true, reachedTarget: false))
+        #expect(drill.sprint.result == SprintResult(score: 2, best: 2, isNewBest: true, reachedTarget: false, endedEarly: false))
         #expect(drill.bests.recorded == [2])
     }
 
@@ -161,6 +161,7 @@ struct SprintDrillViewModelTests {
         drill.viewModel.stop()
         #expect(drill.viewModel.state == .idle)
         #expect(drill.sprint.result?.score == 1)
+        #expect(drill.sprint.result?.endedEarly == true)
         drill.viewModel.start()
         #expect(drill.viewModel.state == .idle)
     }

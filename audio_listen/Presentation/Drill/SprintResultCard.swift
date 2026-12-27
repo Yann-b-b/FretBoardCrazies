@@ -15,6 +15,10 @@ struct SprintResultCard: View {
     private var companionHeight: CGFloat { compact ? 96 : 140 }
     private var scoreSize: CGFloat { compact ? 64 : 88 }
 
+    private var heading: String {
+        result.endedEarly ? "Sprint ended" : "Time is up"
+    }
+
     private var bestText: String {
         result.isNewBest ? "New best for this stage" : "Best for this stage: \(result.best)"
     }
@@ -30,7 +34,7 @@ struct SprintResultCard: View {
             CompanionView(look: activeStyle.companion, expression: .cheer)
                 .frame(height: companionHeight)
             VStack(alignment: .leading, spacing: Spacing.small) {
-                Text("Time is up")
+                Text(heading)
                     .eyebrowStyle()
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
                     Text("\(result.score)")
