@@ -51,9 +51,15 @@ struct DrillCountdownStatus: View {
     }
 }
 
+enum HandsFreePhase {
+    case speaking
+    case listening
+}
+
 struct DrillListeningStatus: View {
     let touchMode: Bool
     let detectedNote: Note?
+    var handsFreePhase: HandsFreePhase?
 
     @EnvironmentObject private var notation: NotationSettings
     @Environment(\.ambientMotionEnabled) private var ambientMotionEnabled
@@ -64,12 +70,16 @@ struct DrillListeningStatus: View {
                 Label("Tap the note on the fretboard", systemImage: "hand.tap.fill")
                     .font(Typeface.body)
                     .foregroundStyle(Palette.inkSoft)
+            } else if handsFreePhase == .speaking {
+                Label("Saying the note", systemImage: "speaker.wave.2.fill")
+                    .font(Typeface.body)
+                    .foregroundStyle(Palette.inkSoft)
             } else {
-                Image(systemName: "waveform")
+                Image(systemName: handsFreePhase == nil ? "waveform" : "ear.fill")
                     .font(Typeface.sectionTitle)
                     .foregroundStyle(Palette.accent)
                     .symbolEffect(.variableColor.iterative, isActive: ambientMotionEnabled)
-                Text("Detected")
+                Text(handsFreePhase == nil ? "Detected" : "Hands-free · heard")
                     .eyebrowStyle()
                 Text(detectedNote?.displayName(style: notation.style) ?? "—")
                     .font(Typeface.stat)

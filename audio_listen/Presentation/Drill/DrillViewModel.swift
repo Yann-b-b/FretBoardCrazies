@@ -16,6 +16,7 @@ final class DrillViewModel: ObservableObject {
     @Published private(set) var announcement: DrillAnnouncement?
     @Published private(set) var sessionTally: SessionTally?
     @Published private(set) var questBoard: DailyQuestBoard
+    @Published private(set) var isSpeaking = false
 
     private let input: NoteInputSource
     private let microphonePermission: MicrophonePermissionRequesting?
@@ -37,6 +38,7 @@ final class DrillViewModel: ObservableObject {
     private let instrument: Instrument
     private let focusItems: Set<DrillItemKey>?
     let sprint: SprintProgress?
+    private let handsFree: HandsFreeCoordinator?
 
     private var inputSubscription: AnyCancellable?
     private var countdownToken: AnyCancellable?
@@ -65,7 +67,8 @@ final class DrillViewModel: ObservableObject {
         startingCombo: Int = 0,
         instrument: Instrument = Instruments.guitar,
         focusItems: Set<DrillItemKey>? = nil,
-        sprint: SprintProgress? = nil
+        sprint: SprintProgress? = nil,
+        handsFree: HandsFreeCoordinator? = nil
     ) {
         self.input = input
         self.microphonePermission = microphonePermission
@@ -86,6 +89,7 @@ final class DrillViewModel: ObservableObject {
         self.instrument = instrument
         self.focusItems = focusItems
         self.sprint = sprint
+        self.handsFree = handsFree
         sprint?.finishIfOver(now: clock.now())
         let standing = recordAnswer.standing(now: clock.now())
         self.sessionTally = standing.sessionTally
@@ -98,10 +102,14 @@ final class DrillViewModel: ObservableObject {
             self?.state = newState
         }
         sprintChanges = sprint?.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        handsFree?.onSpeakingChange = { [weak self] isSpeaking in self?.isSpeaking = isSpeaking }
     }
+
+    var isHandsFree: Bool { handsFree?.isOn == true }
 
     func start() {
         guard sprint?.isFinished != true else { return }
+        handsFree?.stop()
         countdownToken = nil
         autoAdvanceToken = nil
         comboCount = startingCombo
@@ -157,7 +165,23 @@ final class DrillViewModel: ObservableObject {
         halt()
     }
 
+    func handsFreeWasSwitched() {
+        guard let handsFree, !handsFree.isOn, handsFree.isSpeaking else { return }
+        handsFree.stop()
+        switch state {
+        case .playing(_, let prompt): listen(afterSaying: prompt)
+        case .success: advance()
+        case .idle, .countdown: break
+        }
+    }
+
+    func leaveHandsFreeDrill() {
+        guard isHandsFree, state != .idle else { return }
+        halt()
+    }
+
     private func halt() {
+        handsFree?.stop()
         countdownToken = nil
         autoAdvanceToken = nil
         sprintTickToken = nil
@@ -184,7 +208,7 @@ final class DrillViewModel: ObservableObject {
 
     private func nextPrompt(excluding excludedKey: DrillItemKey? = nil) -> DrillPrompt? {
         let frets = fretRange()
-        return selectNextPrompt.next(
+        let prompt = selectNextPrompt.next(
             allowedStrings: allowedStrings(),
             allowedNoteNames: allowedNoteNames(),
             maxFretInclusive: frets.upperBound,
@@ -195,6 +219,8 @@ final class DrillViewModel: ObservableObject {
             now: clock.now(),
             randomUnit: randomUnit
         )
+        guard let handsFree, handsFree.isOn else { return prompt }
+        return prompt.map(handsFree.askedAloud)
     }
 
     private func beginCountdown(prompt: DrillPrompt) {
@@ -215,7 +241,30 @@ final class DrillViewModel: ObservableObject {
     private func beginPlaying(prompt: DrillPrompt) {
         stateMachine.transition(to: .playing(startTime: clock.now(), prompt: prompt))
         prepareUpcomingPrompt(after: prompt)
+        guard let handsFree, handsFree.isOn else {
+            startListening()
+            return
+        }
+        stopListening()
+        guard startInput() else { return }
+        handsFree.sayPrompt(prompt) { [weak self] in self?.listen(afterSaying: prompt) }
+    }
+
+    private func listen(afterSaying prompt: DrillPrompt) {
+        guard case .playing(_, prompt) = state else { return }
+        stateMachine.transition(to: .playing(startTime: clock.now(), prompt: prompt))
         startListening()
+    }
+
+    private func resumeListening(to prompt: DrillPrompt) {
+        guard case .playing(_, prompt) = state else { return }
+        startListening()
+    }
+
+    private func sayWrongNoteOncePerPrompt(_ note: Note, prompt: DrillPrompt) {
+        guard let handsFree, handsFree.isOn, !handsFree.hasSaidWrongNoteForPrompt else { return }
+        stopListening()
+        handsFree.sayWrongNote(note) { [weak self] in self?.resumeListening(to: prompt) }
     }
 
     private func prepareUpcomingPrompt(after prompt: DrillPrompt) {
@@ -224,6 +273,7 @@ final class DrillViewModel: ObservableObject {
     }
 
     private func advance() {
+        handsFree?.stop()
         countdownToken = nil
         autoAdvanceToken = nil
         lastWrongPosition = nil
@@ -245,16 +295,21 @@ final class DrillViewModel: ObservableObject {
 
     private func startListening() {
         detectedNote = nil
+        guard startInput() else { return }
+        inputSubscription = input.notes
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] note in self?.handle(note) }
+    }
+
+    private func startInput() -> Bool {
+        guard !engineStarted else { return true }
         do {
-            if !engineStarted {
-                try input.start()
-                engineStarted = true
-            }
-            inputSubscription = input.notes
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] note in self?.handle(note) }
+            try input.start()
+            engineStarted = true
+            return true
         } catch {
             errorMessage = "Could not start input: \(error.localizedDescription)"
+            return false
         }
     }
 
@@ -275,6 +330,7 @@ final class DrillViewModel: ObservableObject {
         guard validateNote.execute(detected: note, target: prompt.targetNote) else {
             lastWrongPosition = instrument.positions(for: note, maxFretInclusive: 12).first { $0.string == prompt.string }
             countWrongTapOncePerPrompt()
+            sayWrongNoteOncePerPrompt(note, prompt: prompt)
             return
         }
         lastWrongPosition = nil
@@ -286,6 +342,10 @@ final class DrillViewModel: ObservableObject {
         let holdSeconds = pacing.holdSeconds(showingAnnouncement: announcement != nil)
         guard holdSeconds > 0 else {
             advance()
+            return
+        }
+        if let handsFree, handsFree.isOn {
+            handsFree.sayRight(announcement: announcement) { [weak self] in self?.advance() }
             return
         }
         autoAdvanceToken = scheduler.scheduleAfter(holdSeconds) { [weak self] in self?.advance() }

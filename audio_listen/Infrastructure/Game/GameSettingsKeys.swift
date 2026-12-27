@@ -17,4 +17,6 @@ enum GameSettingsKeys {
     static let practiceReminder = "practiceReminder"
     static let sprintBestPrefix = "sprintBest"
     static let seenPathLessons = "seenPathLessons"
+    static let handsFree = "handsFree"
+    static let speechRate = "speechRate"
 }

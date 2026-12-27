@@ -14,6 +14,8 @@ struct DrillView: View {
     @State private var beltPulse = false
     @State private var isChoosingNote = false
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
+    @AppStorage(GameSettingsKeys.handsFree) private var handsFreeEnabled = false
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.ambientMotionEnabled) private var ambientMotionEnabled
     @Environment(\.soundEffectsEnabled) private var soundEffectsEnabled
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -83,6 +85,11 @@ struct DrillView: View {
             guard newBelt.outranks(oldBelt) else { return }
             celebrateBeltPromotion()
         }
+        .onChange(of: handsFreeEnabled) { _, _ in viewModel.handsFreeWasSwitched() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { viewModel.leaveHandsFreeDrill() }
+        }
+        .onDisappear { viewModel.leaveHandsFreeDrill() }
         .sensoryFeedback(trigger: viewModel.state, stateFeedback)
         .sensoryFeedback(trigger: viewModel.lastWrongPosition) { _, wrongPosition in
             wrongPosition == nil ? nil : .error
@@ -141,7 +148,7 @@ struct DrillView: View {
             controlRow { DrillCountdownStatus(remaining: remaining) }
         case .playing(_, let prompt):
             promptView(prompt, reveal: false)
-            controlRow { DrillListeningStatus(touchMode: touchMode, detectedNote: viewModel.detectedNote) }
+            controlRow { DrillListeningStatus(touchMode: touchMode, detectedNote: viewModel.detectedNote, handsFreePhase: handsFreePhase) }
         case .success(let time, let prompt):
             promptView(prompt, reveal: true)
             controlRow { DrillSuccessStatus(reactionTime: time, announcement: viewModel.announcement) }
@@ -177,6 +184,11 @@ struct DrillView: View {
         .buttonStyle(.sticker)
         .keyboardShortcut(.space, modifiers: [])
         .disabled(focus == nil && allowedStrings.isEmpty)
+    }
+
+    private var handsFreePhase: HandsFreePhase? {
+        guard viewModel.isHandsFree else { return nil }
+        return viewModel.isSpeaking ? .speaking : .listening
     }
 
     private var sessionIsUnderWay: Bool {

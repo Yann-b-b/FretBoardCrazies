@@ -12,6 +12,7 @@ struct FocusedDrill: Identifiable {
     let detail: String
     let items: [DrillItemKey]
     let session: DrillSession?
+    var playsByEar = false
 }
 
 enum DrillAnnouncement: Equatable {
