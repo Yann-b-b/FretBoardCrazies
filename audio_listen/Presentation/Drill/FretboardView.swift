@@ -11,6 +11,7 @@ struct FretboardView: View {
     var instrument: Instrument = Instruments.guitar
 
     @Environment(\.activeStyle) private var activeStyle
+    @Environment(\.handedness) private var handedness
 
     private enum Style {
         static let nutWidth: CGFloat = 5
@@ -34,7 +35,7 @@ struct FretboardView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let geo = FretboardGeometry(size: proxy.size, stringCount: stringCount, fretCount: fretCount)
+            let geo = FretboardGeometry(size: proxy.size, stringCount: stringCount, fretCount: fretCount, handedness: handedness)
             ZStack {
                 inlayDots(geo)
                 fretLines(geo)

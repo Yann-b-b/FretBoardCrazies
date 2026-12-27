@@ -7,9 +7,11 @@ struct ChordFretboardView: View {
     private let fretCount = 15
     private let stringCount = 6
 
+    @Environment(\.handedness) private var handedness
+
     var body: some View {
         GeometryReader { proxy in
-            let geo = FretboardGeometry(size: proxy.size, stringCount: stringCount, fretCount: fretCount)
+            let geo = FretboardGeometry(size: proxy.size, stringCount: stringCount, fretCount: fretCount, handedness: handedness)
             ZStack {
                 fretLines(geo)
                 strings(geo)

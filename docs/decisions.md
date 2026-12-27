@@ -833,3 +833,41 @@ files, `FretboardGeometry`, `FretboardView`, `FocusedDrill`),
 `audio_listen/Domain/Protocols/AnswerRecordKeeping.swift`,
 `audio_listen/Domain/Models/SessionProgress.swift`, the two stores' conformances,
 `AppDependencyContainer`, `audio_listenTests/RecordAnswerUseCaseTests.swift`.
+
+## 2026-12-27 — Mirror every neck inside FretboardGeometry, switched by one stored flag
+**Choice:** Left-handed mode is a `Handedness` value (`Domain/Models/Handedness.swift`) that
+`FretboardGeometry` takes at construction. Every x it hands out (`point`, `fretWireX`,
+`stringStartX`, `headEdgeX`, `bodyEdgeX`) and the x it reads in `hitTest` pass through one
+private mirror, so the nut, fret wires, inlays, markers, the heatmap, the banjo's short string
+and taps all flip together and y is untouched. The setting is a Bool under
+`GameSettingsKeys.leftHanded`, written by the Settings switch and by `HandednessStore`; the
+`handednessFromSettings()` modifier on the root view turns it into the `handedness` environment
+value that `FretboardView` and `ChordFretboardView` read. Long form:
+`docs/superpowers/specs/2026-12-26-path-unlock-and-toolbox-design.md`, item 8, and Package 1 of
+`docs/superpowers/plans/2026-12-27-path-unlock-and-toolbox.md`.
+**Why:** The drill refactor left the geometry as the only place that knows an x-coordinate, so a
+mirror there cannot miss a layer of the drawing or let the drawing and the hit test disagree.
+An environment value set once at the root reaches every neck, including ones inside sheets,
+without threading a parameter through `MasteryView`, `DrillPromptView` and the chord screens.
+**Considered:** Flipping the finished view with `scaleEffect(x: -1)`; rejected because it also
+mirrors the note letter inside a marker and leaves taps to be un-mirrored separately. Storing
+the raw value of `Handedness` as a string; rejected because the control is a switch and a Bool
+key binds to it directly, the same shape as `touchMode`. Reading the stored flag in each
+fretboard view; rejected because the plan's shared interface names an environment value and the
+Toolbox package's necks pick it up for free. A fixture field was needed in `FrameFixture` itself
+(a Decodable struct cannot gain a stored property in an extension); only the seeding lives in
+`DI/FrameFixture+LeftHanded.swift`. The frame walker gained `turnOnSwitch` and mirrors its own
+fret taps when the fixture is left-handed. Beyond the four frames the plan names, the catalogue
+also holds a left-handed wrong tap and a left-handed banjo, because those are the two places a
+partial mirror would show. No neck in the app draws fret numbers, so there was nothing to mirror
+there.
+**Prompted by:** Package 1 of the path-unlock round; the spec marks left-handed as very
+important.
+**Touches:** `audio_listen/Domain/Models/Handedness.swift`,
+`audio_listen/Infrastructure/Game/HandednessStore.swift`, `GameSettingsKeys.swift`,
+`audio_listen/Presentation/Drill/FretboardGeometry.swift`, `FretboardView.swift`,
+`audio_listen/Presentation/Chords/ChordFretboardView.swift`,
+`audio_listen/Presentation/Root/LaunchEnvironment.swift`, `audio_listenApp.swift`,
+`SettingsView.swift`, `DI/FrameFixture.swift`, `DI/FrameFixture+LeftHanded.swift`,
+`audio_listenUITests/Frames/` (catalogue, fixture configuration, walker),
+`audio_listenTests/HandednessTests.swift`.

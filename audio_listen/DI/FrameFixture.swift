@@ -60,6 +60,7 @@ struct FrameFixture: Decodable {
     let nameNoteOnly: Bool
     let microphone: Microphone
     let pitches: [ScriptedPitch]
+    let leftHanded: Bool
 
     var overrides: LaunchOverrides {
         let scriptedPitches = pitches
@@ -101,6 +102,7 @@ struct FrameFixture: Decodable {
             fatalError("Could not encode seeded history: \(error)")
         }
         seedCollection(standing: InstrumentStanding.from(stats: stats, instrument: instrument))
+        seedHandedness()
     }
 
     private func seedCollection(standing: InstrumentStanding) {

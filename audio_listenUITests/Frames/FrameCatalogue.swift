@@ -194,6 +194,28 @@ enum FrameCatalogue {
             try walker.capture("top", expect: "Six icons in the nav rail, instrument tiles with sprites (guitar included) and the first options, labels not truncated")
             try walker.scrollToEnd()
             try walker.capture("scrolled", expect: "Remaining options down to the Pro row at the end, including 'Path session goal' with 30 notes and 60 notes, nothing hidden under the nav rail")
+            try walker.turnOnSwitch("Left-handed")
+            try walker.capture("left-handed", expect: "Game section with a 'Left-handed' row under Touch mode, its switch on, its caption on one line, the Pro row still on screen")
+        },
+        FrameScenario(name: "drill-left-handed", fixture: FrameFixtureConfiguration(leftHanded: true)) { walker in
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.capture("prompt", expect: "Mirrored fretboard: the thick nut at the right edge, the double octave inlay near the left edge, single inlays between; low string still at the bottom and the asked string glowing across the whole width")
+            try walker.tapWrongFret()
+            try walker.capture("wrong-tap", expect: "A miss-coloured marker on the asked string at a fret other than the one the correct frame marks, nut still at the right edge")
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the asked string, counted from the nut at the right edge, 'Correct!' in the control row")
+        },
+        FrameScenario(name: "progress-left-handed", fixture: FrameFixtureConfiguration(progress: .midway, leftHanded: true)) { walker in
+            try walker.tapButton("Progress", effect: .selectsTheButton)
+            try walker.capture("top", expect: "Heatmap on a mirrored neck: nut at the right edge, octave inlays near the left edge, mastery dots in several colours on all six strings")
+        },
+        FrameScenario(
+            name: "banjo-left-handed",
+            fixture: FrameFixtureConfiguration(leftHanded: true),
+            launchArguments: ["-audio_listen_selected_instrument", "banjo"],
+            instrument: .banjo
+        ) { walker in
+            try walker.capture("setup", expect: "Five-string mirrored neck with the nut at the right edge; the fifth string runs from the left edge and stops at the fifth fret wire, short of the nut")
         },
         instrumentScenario(.bass, setupExpect: "Four-string fretboard filling the same panel, bass string names in the picker"),
         instrumentScenario(.ukulele, setupExpect: "Four-string fretboard, string picker showing C as the lowest string"),
