@@ -43,6 +43,14 @@ struct PlayerRecordStore: PlayerRecordKeeping {
         return recorded
     }
 
+    func recordMiss(now: Date) {
+        save(load().recordingMiss(now: now))
+    }
+
+    func dayStreak(now: Date) -> Int {
+        load().dayStreak(on: now, calendar: calendar)
+    }
+
     func todayCount(now: Date) -> Int {
         load().todayCount(on: now, calendar: calendar)
     }

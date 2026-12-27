@@ -84,6 +84,7 @@ struct ContentView: View {
                 dailyHistoryStore: container.dailyHistoryStore,
                 instrument: container.currentInstrument,
                 clock: container.clock,
+                practiceTotals: container.practiceTotals,
                 onStartFocusedDrill: startFocusedDrill
             )
             .id(selectedInstrumentId)

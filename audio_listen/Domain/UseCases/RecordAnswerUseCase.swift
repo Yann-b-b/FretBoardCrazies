@@ -3,6 +3,7 @@ import Foundation
 struct PlayerStanding: Equatable {
     let beltRank: BeltRank
     let todayCount: Int
+    let dayStreak: Int
     let questBoard: DailyQuestBoard
     let sessionTally: SessionTally?
 }
@@ -45,6 +46,7 @@ struct RecordAnswerUseCase {
         PlayerStanding(
             beltRank: beltRank(for: progressRepository.loadAll(for: instrument)),
             todayCount: playerRecord.todayCount(now: now),
+            dayStreak: playerRecord.dayStreak(now: now),
             questBoard: playerRecord.questBoard(quests: questsForDay(now), now: now),
             sessionTally: session?.tally
         )
@@ -63,7 +65,8 @@ struct RecordAnswerUseCase {
             key: prompt.itemKey,
             combo: combo,
             isFast: isFast,
-            standing: InstrumentStanding.from(stats: all, instrument: instrument)
+            standing: InstrumentStanding.from(stats: all, instrument: instrument),
+            reactionTime: reactionTime
         )
         let quests = questsForDay(now)
         let recorded = playerRecord.recordCorrect(answer, quests: quests, now: now)
@@ -73,6 +76,7 @@ struct RecordAnswerUseCase {
             standing: PlayerStanding(
                 beltRank: beltRank(for: all),
                 todayCount: recorded.record.todayCount(on: now, calendar: .current),
+                dayStreak: playerRecord.dayStreak(now: now),
                 questBoard: playerRecord.questBoard(quests: quests, now: now),
                 sessionTally: session?.tally
             ),
@@ -86,6 +90,7 @@ struct RecordAnswerUseCase {
         let current = all[prompt.itemKey] ?? ItemStats.unseen(at: now)
         all[prompt.itemKey] = updateStats.applyMiss(to: current, now: now)
         progressRepository.save(all, for: instrument)
+        playerRecord.recordMiss(now: now)
     }
 
     private func beltRank(for stats: [DrillItemKey: ItemStats]) -> BeltRank {

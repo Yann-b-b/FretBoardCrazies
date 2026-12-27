@@ -86,7 +86,6 @@ struct MasteryBreakdownCard: View {
     private static let countWidth: CGFloat = 44
     private static let reactionWidth: CGFloat = 44
     private static let groupingWidth: CGFloat = 150
-    private static let lockedBlur: CGFloat = 5
     private static let noteColumns = [GridItem(.flexible(), spacing: Spacing.large), GridItem(.flexible(), spacing: Spacing.large)]
 
     var body: some View {
@@ -99,8 +98,7 @@ struct MasteryBreakdownCard: View {
                 .frame(width: Self.groupingWidth)
             }
             rows
-                .blur(radius: isSubscribed ? 0 : Self.lockedBlur)
-                .accessibilityHidden(!isSubscribed)
+                .coachContentLocked(!isSubscribed)
         }
     }
 
@@ -174,15 +172,13 @@ struct WeeklyReportCard: View {
     let isSubscribed: Bool
     let onUnlock: () -> Void
 
-    private static let lockedBlur: CGFloat = 5
-
     var body: some View {
         CoachCard(title: "Weekly report and pace", isLocked: !isSubscribed, lockedLabel: "Weekly report and pace", onUnlock: onUnlock) {
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 HStack(alignment: .top, spacing: Spacing.medium) {
-                    figure("Notes", value: "\(report.thisWeek.notes)", change: signed(report.notesChange))
-                    figure("Days", value: "\(report.thisWeek.daysPractised) / \(WeeklyReport.daysPerWeek)", change: "last week \(report.lastWeek.daysPractised)")
-                    figure("Average", value: reaction(report.thisWeek.averageReaction), change: report.reactionChange.map(signedSeconds) ?? "no earlier week")
+                    CoachFigure(title: "Notes", value: "\(report.thisWeek.notes)", detail: signed(report.notesChange))
+                    CoachFigure(title: "Days", value: "\(report.thisWeek.daysPractised) / \(WeeklyReport.daysPerWeek)", detail: "last week \(report.lastWeek.daysPractised)")
+                    CoachFigure(title: "Average", value: reaction(report.thisWeek.averageReaction), detail: report.reactionChange.map(signedSeconds) ?? "no earlier week")
                 }
                 Text(summary)
                     .font(Typeface.body)
@@ -193,8 +189,7 @@ struct WeeklyReportCard: View {
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .blur(radius: isSubscribed ? 0 : Self.lockedBlur)
-            .accessibilityHidden(!isSubscribed)
+            .coachContentLocked(!isSubscribed)
         }
     }
 
@@ -215,24 +210,6 @@ struct WeeklyReportCard: View {
         }
     }
 
-    private func figure(_ title: String, value: String, change: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .eyebrowStyle()
-            Text(value)
-                .font(Typeface.stat)
-                .foregroundStyle(Palette.ink)
-                .monospacedDigit()
-            Text(change)
-                .font(Typeface.caption)
-                .foregroundStyle(Palette.inkSoft)
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(Typeface.tightFitScale)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
     private func signed(_ change: Int) -> String {
         "\(change >= 0 ? "+" : "−")\(abs(change)) on last week"
     }
@@ -243,6 +220,43 @@ struct WeeklyReportCard: View {
 
     private func reaction(_ seconds: TimeInterval?) -> String {
         seconds.map { "\($0.formatted(.number.precision(.fractionLength(2)))) s" } ?? "—"
+    }
+}
+
+struct CoachFigure: View {
+    let title: String
+    let value: String
+    let detail: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .eyebrowStyle()
+            Text(value)
+                .font(Typeface.stat)
+                .foregroundStyle(Palette.ink)
+                .monospacedDigit()
+            if let detail {
+                Text(detail)
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.inkSoft)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(Typeface.tightFitScale)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private enum CoachLock {
+    static let blur: CGFloat = 5
+}
+
+extension View {
+    func coachContentLocked(_ isLocked: Bool) -> some View {
+        blur(radius: isLocked ? CoachLock.blur : 0)
+            .accessibilityHidden(isLocked)
     }
 }
 

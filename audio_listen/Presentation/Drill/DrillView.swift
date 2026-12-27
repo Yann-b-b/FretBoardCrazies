@@ -44,6 +44,7 @@ struct DrillView: View {
                 comboCount: viewModel.comboCount,
                 beltRank: viewModel.beltRank,
                 todayCount: viewModel.todayCount,
+                dayStreak: viewModel.dayStreak,
                 beltPulse: beltPulse,
                 beltBurst: beltBurst
             )

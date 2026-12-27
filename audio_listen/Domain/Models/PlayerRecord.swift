@@ -5,6 +5,7 @@ struct CorrectAnswer: Equatable {
     let combo: Int
     let isFast: Bool
     let standing: InstrumentStanding
+    let reactionTime: TimeInterval
 }
 
 struct QuestDay: Codable, Equatable {
@@ -34,8 +35,11 @@ struct PlayerRecord: Codable, Equatable {
     var blackBeltInstrumentIDs: Set<String> = []
     var finishedPathInstrumentIDs: Set<String> = []
     var today: QuestDay?
+    var practisedDayStarts: [Date] = []
+    var practice = PracticeTally()
 
     static let none = PlayerRecord()
+    static let keptPractisedDays = 400
 
     var bestBelt: Belt { Belt(rawValue: bestBeltRank) ?? .white }
     var giftsOpened: Int { Gifts.opened(questsCompleted: questsCompleted) }
@@ -47,6 +51,16 @@ struct PlayerRecord: Codable, Equatable {
 
     func todayCount(on now: Date, calendar: Calendar) -> Int {
         activity(on: now, calendar: calendar).correctCount
+    }
+
+    func dayStreak(on now: Date, calendar: Calendar) -> Int {
+        DayStreak.length(practisedDayStarts: practisedDayStarts, today: now, calendar: calendar)
+    }
+
+    func recordingMiss(now: Date) -> PlayerRecord {
+        var next = self
+        next.practice = practice.recordingWrong(now: now)
+        return next
     }
 
     func recordingStanding(_ standing: InstrumentStanding) -> PlayerRecord {
@@ -79,6 +93,8 @@ struct PlayerRecord: Codable, Equatable {
         next.questsCompleted += completedNow.count
         next.perfectDayCount += finishedTheDay ? 1 : 0
         next.today = QuestDay(dayStart: calendar.startOfDay(for: now), activity: activity, completedQuestIDs: completedToday)
+        next.practisedDayStarts = Self.mostRecentDays(practisedDayStarts + [calendar.startOfDay(for: now)])
+        next.practice = practice.recordingCorrect(reactionTime: answer.reactionTime, now: now)
         return RecordedAnswer(
             record: next,
             completedQuests: completedNow,
@@ -102,8 +118,13 @@ struct PlayerRecord: Codable, Equatable {
             bestCombo: bestCombo,
             bestDayCount: repsByDay.values.max() ?? 0,
             practiceDayCount: repsByDay.count,
-            today: today
+            today: today,
+            practisedDayStarts: mostRecentDays(Array(repsByDay.keys))
         )
+    }
+
+    private static func mostRecentDays(_ dayStarts: [Date]) -> [Date] {
+        Array(Set(dayStarts).sorted().suffix(keptPractisedDays))
     }
 
     private func questDay(on now: Date, calendar: Calendar) -> QuestDay? {
@@ -130,7 +151,9 @@ extension PlayerRecord {
             perfectDayCount: try count(.perfectDayCount),
             blackBeltInstrumentIDs: try container.decodeIfPresent(Set<String>.self, forKey: .blackBeltInstrumentIDs) ?? [],
             finishedPathInstrumentIDs: try container.decodeIfPresent(Set<String>.self, forKey: .finishedPathInstrumentIDs) ?? [],
-            today: try container.decodeIfPresent(QuestDay.self, forKey: .today)
+            today: try container.decodeIfPresent(QuestDay.self, forKey: .today),
+            practisedDayStarts: try container.decodeIfPresent([Date].self, forKey: .practisedDayStarts) ?? [],
+            practice: try container.decodeIfPresent(PracticeTally.self, forKey: .practice) ?? PracticeTally()
         )
     }
 }

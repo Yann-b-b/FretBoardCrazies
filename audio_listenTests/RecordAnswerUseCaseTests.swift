@@ -79,7 +79,7 @@ struct RecordAnswerUseCaseTests {
         #expect(outcome.reachedSessionGoal == nil)
     }
 
-    @Test func missDemotesTheNoteAndLeavesTheDayAndPlayerRecordAlone() {
+    @Test func missDemotesTheNoteCountsAsWrongAndLeavesTheDayAlone() {
         let useCase = makeUseCase()
         _ = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, now: now)
         let recordBeforeMiss = playerRecord.load()
@@ -87,6 +87,16 @@ struct RecordAnswerUseCaseTests {
         let stats = repository.loadAll(for: instrument)[prompt.itemKey]
         #expect(stats == ItemStats(box: 0, attempts: 2, correct: 1, lastReactionTime: 1, lastSeenAt: now))
         #expect(history.todayReps(for: instrument, now: now) == 1)
-        #expect(playerRecord.load() == recordBeforeMiss)
+        #expect(playerRecord.load() == recordBeforeMiss.recordingMiss(now: now))
+        #expect(playerRecord.load().practice.wrong == 1)
+    }
+
+    @Test func correctAnswerStartsTheDayStreakAndTimesTheAnswer() {
+        let useCase = makeUseCase()
+        #expect(useCase.standing(now: now).dayStreak == 0)
+        let outcome = useCase.recordCorrect(for: prompt, reactionTime: 1.5, comboBefore: 0, now: now)
+        #expect(outcome.standing.dayStreak == 1)
+        #expect(useCase.standing(now: now).dayStreak == 1)
+        #expect(playerRecord.load().practice == PracticeTally(correct: 1, wrong: 0, secondsPractised: 1.5, answerSeconds: 1.5, lastAnswerAt: now))
     }
 }

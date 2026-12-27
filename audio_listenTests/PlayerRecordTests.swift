@@ -28,7 +28,7 @@ struct PlayerRecordTests {
     }
 
     private func answer(_ name: NoteName = .c, string: Int = 6, combo: Int = 1, isFast: Bool = true, belt: Belt = .white, masteredStrings: Int = 0) -> CorrectAnswer {
-        CorrectAnswer(key: DrillItemKey(noteName: name, string: string), combo: combo, isFast: isFast, standing: standing(belt: belt, masteredStrings: masteredStrings))
+        CorrectAnswer(key: DrillItemKey(noteName: name, string: string), combo: combo, isFast: isFast, standing: standing(belt: belt, masteredStrings: masteredStrings), reactionTime: 1)
     }
 
     private func emptyDefaults() -> UserDefaults {
@@ -135,7 +135,7 @@ struct PlayerRecordTests {
         record.totalCorrect = 9
         record.questsCompleted = 2
         let recorded = record.recording(
-            CorrectAnswer(key: DrillItemKey(noteName: .c, string: 6), combo: 1, isFast: true, standing: standing(hasFinishedPath: true)),
+            CorrectAnswer(key: DrillItemKey(noteName: .c, string: 6), combo: 1, isFast: true, standing: standing(hasFinishedPath: true), reactionTime: 1),
             quests: [Quest(id: "one", title: "One", detail: "", goal: 1, measure: .correctAnswers)],
             now: morning,
             calendar: calendar
@@ -320,7 +320,8 @@ struct QuestTests {
             key: DrillItemKey(noteName: .c, string: 1),
             combo: 1,
             isFast: true,
-            standing: InstrumentStanding(instrumentID: "guitar", belt: .white, masteredNoteCount: 0, masteredStringCount: 0, hasFinishedPath: false)
+            standing: InstrumentStanding(instrumentID: "guitar", belt: .white, masteredNoteCount: 0, masteredStringCount: 0, hasFinishedPath: false),
+            reactionTime: 1
         )
         record = record.recording(answer, quests: [quest], now: now, calendar: calendar).record
         let board = DailyQuestBoard(record: record, quests: [quest], now: now, calendar: calendar)

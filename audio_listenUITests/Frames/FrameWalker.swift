@@ -40,6 +40,7 @@ enum FrameWalkTiming {
 final class FrameWalker {
     private static let fretboardColumns = 13.0
     private static let dragStart = CGVector(dx: 0.55, dy: 0.86)
+    private static let switchKnob = CGVector(dx: 0.96, dy: 0.5)
     private static let semitonesByName: [String: Int] = [
         "C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5,
         "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11,
@@ -84,6 +85,17 @@ final class FrameWalker {
             throw FrameWalkError.missingElement("button '\(label)' in scenario \(scenario.name)")
         }
         try perform("Tapping '\(label)'", { tapped.tap() }, until: try arrival(of: effect, afterTapping: tapped))
+    }
+
+    func tapSwitch(_ label: String, effect: ExpectedEffect) throws {
+        let tapped = app.switches
+            .matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ","))
+            .firstMatch
+        guard tapped.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds), tapped.isHittable else {
+            throw FrameWalkError.missingElement("switch '\(label)' on screen in scenario \(scenario.name)")
+        }
+        let knob = tapped.coordinate(withNormalizedOffset: Self.switchKnob)
+        try perform("Switching '\(label)'", { knob.tap() }, until: try arrival(of: effect, afterTapping: tapped))
     }
 
     func scrollToEnd() throws {

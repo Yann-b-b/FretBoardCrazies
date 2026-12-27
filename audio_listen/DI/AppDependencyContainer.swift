@@ -23,6 +23,7 @@ final class AppDependencyContainer {
     let notationSettings = NotationSettings(store: NotationStyleStore())
     let subscriptionState = AppDependencyContainer.makeSubscriptionState()
     let progressionSelectionStore = ProgressionSelectionStore()
+    let practiceReminder: PracticeReminder
 
     private let selectedInstrumentStore = SelectedInstrumentStore()
     private let inputModeStore = InputModeStore()
@@ -51,6 +52,13 @@ final class AppDependencyContainer {
             progressRepository: drillProgressRepository,
             now: overrides.clock.now()
         )
+        practiceReminder = PracticeReminder(
+            settingsStore: ReminderSettingsStore(),
+            scheduler: overrides.reminderScheduler,
+            playerRecord: playerRecordStore,
+            clock: overrides.clock
+        )
+        practiceReminder.refresh()
         unlockNotices = UnlockNotices(
             playerRecordStore: playerRecordStore,
             seenStore: SeenUnlocksStore(),
@@ -81,6 +89,10 @@ final class AppDependencyContainer {
     func makePathSessionProgress() -> SessionProgress {
         let chosenGoal = SessionGoal(rawValue: UserDefaults.standard.integer(forKey: GameSettingsKeys.sessionGoal)) ?? .standard
         return SessionProgress(tally: SessionTally(goal: chosenGoal.correctAnswers, correctCount: overrides.startingSessionCount))
+    }
+
+    func practiceTotals() -> PracticeTotals {
+        PracticeTotals(tally: playerRecordStore.load().practice)
     }
 
     func dailyQuestBoard() -> DailyQuestBoard {
@@ -148,7 +160,7 @@ final class AppDependencyContainer {
             updateStats: UpdateItemStatsUseCase(),
             progressRepository: drillProgressRepository,
             dailyHistory: dailyHistoryStore,
-            playerRecord: playerRecordStore,
+            playerRecord: ReminderRefreshingPlayerRecord(playerRecord: playerRecordStore, reminder: practiceReminder),
             questsForDay: overrides.questsForDay,
             session: session
         )
