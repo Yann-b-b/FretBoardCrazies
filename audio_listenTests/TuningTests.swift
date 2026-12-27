@@ -206,7 +206,7 @@ final class TuningTests: XCTestCase {
         let stats = Dictionary(uniqueKeysWithValues: retunedBass.drillUniverse.map {
             ($0, ItemStats(box: DrillTuning.maxBox, attempts: 6, correct: 6, lastReactionTime: 1, lastSeenAt: Date(timeIntervalSince1970: 0)))
         })
-        let record = PlayerRecord.none.recordingStanding(InstrumentStanding.from(stats: stats, instrument: retunedBass))
+        let record = PlayerRecord.none.recordingStanding(InstrumentStanding.from(stats: stats, instrument: retunedBass, path: .learningOnly))
         XCTAssertEqual(record.blackBeltInstrumentIDs, ["bass"])
     }
 

@@ -15,31 +15,103 @@ struct GuidedPathTests {
     }
 
     private func stats(learning stages: ArraySlice<PathStage>, daysAgo: Double = 0) -> [DrillItemKey: ItemStats] {
-        Dictionary(uniqueKeysWithValues: stages.flatMap(\.items).map { ($0, learned(daysAgo: daysAgo)) })
+        Dictionary(stages.flatMap(\.items).map { ($0, learned(daysAgo: daysAgo)) }, uniquingKeysWith: { first, _ in first })
     }
 
-    private func session(_ instrument: Instrument, _ stats: [DrillItemKey: ItemStats]) -> PathSession {
-        let progress = PathProgress(stages: GuidedPath.stages(for: instrument), stats: stats)
-        return PathSessionBuilder.build(progress: progress, stats: stats, universe: instrument.drillUniverse, now: now)
+    private func pathProgress(
+        _ stages: [PathStage],
+        _ stats: [DrillItemKey: ItemStats],
+        sprintBests: [Int: Int] = [:],
+        rule: PathPassRule = .either
+    ) -> PathProgress {
+        PathProgress(stages: stages, stats: stats, sprintBests: sprintBests, rule: rule)
+    }
+
+    private func session(_ instrument: Instrument, _ stats: [DrillItemKey: ItemStats], rule: PathPassRule = .either) -> PathSession {
+        PathSessionBuilder.build(
+            progress: pathProgress(GuidedPath.stages(for: instrument), stats, rule: rule),
+            stats: stats,
+            universe: instrument.drillUniverse,
+            now: now
+        )
+    }
+
+    private func regions(of instrument: Instrument) -> [PathStage] {
+        GuidedPath.stages(for: instrument).filter { $0.kind == .region }
     }
 
     @Test(arguments: Instruments.all.map(\.id))
     func stagesCoverEveryDrillNoteExactlyOnce(instrumentID: String) throws {
         let instrument = try #require(Instruments.all.first { $0.id == instrumentID })
-        let items = GuidedPath.stages(for: instrument).flatMap(\.items)
+        let items = regions(of: instrument).flatMap(\.items)
         #expect(items.count == Set(items).count)
         #expect(Set(items) == Set(instrument.drillUniverse))
     }
 
     @Test(arguments: Instruments.all.map(\.id))
-    func everyStageIntroducesOnlyAFewNotesOnOneString(instrumentID: String) throws {
+    func everyRegionIntroducesOnlyAFewNotesOnOneString(instrumentID: String) throws {
         let instrument = try #require(Instruments.all.first { $0.id == instrumentID })
         let stages = GuidedPath.stages(for: instrument)
         #expect(stages.map(\.index) == Array(stages.indices))
-        for stage in stages {
+        for stage in stages where stage.kind == .region {
             #expect((GuidedPath.smallestStage...5).contains(stage.items.count), "\(instrumentID) stage \(stage.number) has \(stage.items.count)")
-            #expect(stage.items.allSatisfy { $0.string == stage.string })
+            #expect(stage.strings.count == 1)
+            #expect(stage.items.allSatisfy { stage.strings.contains($0.string) })
         }
+    }
+
+    @Test(arguments: Instruments.all.map(\.id))
+    func everyBossFollowsTwoOrThreeRegionsAndHoldsAllTheirNotes(instrumentID: String) throws {
+        let instrument = try #require(Instruments.all.first { $0.id == instrumentID })
+        let stages = GuidedPath.stages(for: instrument)
+        var regionsSinceTheLastBoss: [PathStage] = []
+        for stage in stages.dropLast() {
+            switch stage.kind {
+            case .region:
+                regionsSinceTheLastBoss.append(stage)
+            case .boss:
+                #expect((2...GuidedPath.mostRegionsBeforeABoss).contains(regionsSinceTheLastBoss.count), "\(instrumentID) stage \(stage.number)")
+                #expect(stage.items == regionsSinceTheLastBoss.flatMap(\.items))
+                #expect(stage.strings == regionsSinceTheLastBoss.flatMap(\.strings))
+                #expect(regionsSinceTheLastBoss.allSatisfy { $0.chapter == stage.chapter })
+                regionsSinceTheLastBoss = []
+            }
+        }
+        #expect(regionsSinceTheLastBoss.isEmpty, "\(instrumentID) ends a chapter on regions no boss covers")
+        #expect(stages.allSatisfy { $0.items.count >= GuidedPath.smallestStage })
+    }
+
+    @Test(arguments: Instruments.all.map(\.id))
+    func theLastStageIsABossOverTheWholeNeck(instrumentID: String) throws {
+        let instrument = try #require(Instruments.all.first { $0.id == instrumentID })
+        let last = try #require(GuidedPath.stages(for: instrument).last)
+        #expect(last.kind == .boss)
+        #expect(last.chapter == .wholeNeck)
+        #expect(Set(last.items) == Set(instrument.drillUniverse))
+        #expect(last.items.count == instrument.drillUniverse.count)
+        #expect(Set(last.strings) == Set(1...instrument.stringCount))
+    }
+
+    @Test(arguments: Instruments.all.map(\.id))
+    func aStageKeepsItsIdentityWhereverItStandsInThePath(instrumentID: String) throws {
+        let instrument = try #require(Instruments.all.first { $0.id == instrumentID })
+        let stages = GuidedPath.stages(for: instrument)
+        #expect(Set(stages.map(\.id)).count == stages.count)
+        for stage in stages where stage.kind == .region {
+            #expect(stage.id == PathStageIdentity.region(in: stage.chapter, string: stage.strings[0]))
+        }
+        for chapter in PathChapter.allCases {
+            let bosses = stages.filter { $0.kind == .boss && $0.chapter == chapter }
+            #expect(bosses.map(\.id) == bosses.indices.map { PathStageIdentity.boss(in: chapter, number: $0 + 1) })
+        }
+    }
+
+    @Test func aRetunedInstrumentGetsAPathOfItsOwnNotes() throws {
+        let dropD = try #require(Tunings.common(for: Instruments.guitar).first { $0.id != "standard" })
+        let retuned = Instruments.guitar.retuned(to: dropD)
+        let stages = GuidedPath.stages(for: retuned)
+        #expect(Set(stages.filter { $0.kind == .region }.flatMap(\.items)) == Set(retuned.drillUniverse))
+        #expect(stages.map(\.id) == GuidedPath.stages(for: Instruments.guitar).map(\.id))
     }
 
     @Test(arguments: Instruments.all.map(\.id))
@@ -47,7 +119,7 @@ struct GuidedPathTests {
         let instrument = try #require(Instruments.all.first { $0.id == instrumentID })
         let stages = GuidedPath.stages(for: instrument)
         #expect(stages.map(\.chapter.rawValue) == stages.map(\.chapter.rawValue).sorted())
-        for stage in stages {
+        for stage in stages where stage.kind == .region {
             let frets = stage.items.compactMap(instrument.lowestFret(of:))
             #expect(frets == frets.sorted())
             switch stage.chapter {
@@ -58,40 +130,54 @@ struct GuidedPathTests {
                 #expect(stage.items.allSatisfy { $0.noteName.isNatural })
             case .sharps:
                 #expect(stage.items.allSatisfy { !$0.noteName.isNatural })
+            case .wholeNeck:
+                Issue.record("\(instrumentID) has a region in the whole-neck chapter")
             }
         }
     }
 
     @Test func guitarPathStartsOnTheLowEStringWithItsOpenPositionNaturals() {
         let stages = GuidedPath.stages(for: Instruments.guitar)
-        #expect(stages.count == 18)
-        #expect(stages[0].string == 6)
+        #expect(stages.count == 25)
+        #expect(stages.map(\.kind).prefix(8) == [.region, .region, .region, .boss, .region, .region, .region, .boss])
+        #expect(stages[0].strings == [6])
         #expect(stages[0].items.map(\.noteName) == [.e, .f, .g, .a])
-        #expect(stages[1].string == 5)
-        #expect(stages[6].chapter == .highNaturals)
-        #expect(stages[6].items.map(\.noteName) == [.b, .c, .d])
-        #expect(stages[12].chapter == .sharps)
-        #expect(stages[12].items.count == 5)
+        #expect(stages[1].strings == [5])
+        #expect(stages[3].strings == [6, 5, 4])
+        #expect(stages[3].items == stages[0].items + stages[1].items + stages[2].items)
+        #expect(stages[7].strings == [3, 2, 1])
+        #expect(stages[8].chapter == .highNaturals)
+        #expect(stages[8].items.map(\.noteName) == [.b, .c, .d])
+        #expect(stages[16].chapter == .sharps)
+        #expect(stages[16].items.count == 5)
+        #expect(stages.filter { $0.kind == .boss }.count == 7)
+        #expect(stages[24].items.count == Instruments.guitar.drillUniverse.count)
+    }
+
+    @Test func fourStringInstrumentsGetABossAfterEachPairOfStrings() {
+        let stages = GuidedPath.stages(for: Instruments.bass)
+        #expect(stages.map(\.kind).prefix(6) == [.region, .region, .boss, .region, .region, .boss])
+        #expect(stages[2].strings == [4, 3])
     }
 
     @Test func banjoShortStringIsTaughtFromItsFifthFretAndLast() {
         let banjo = Instruments.banjo
         let stages = GuidedPath.stages(for: banjo)
         let shortString = 5
-        let shortStringStages = stages.filter { $0.string == shortString }
+        let shortStringStages = stages.filter { $0.strings == [shortString] }
         #expect(shortStringStages.map(\.chapter) == [.highNaturals, .sharps])
         #expect(shortStringStages[0].items.map(\.noteName) == [.g, .a, .b, .c])
         #expect(shortStringStages[1].items.map(\.noteName) == [.gSharp, .aSharp, .cSharp])
-        #expect(stages.last?.string == shortString)
+        #expect(stages.last { $0.kind == .region }?.strings == [shortString])
         for item in shortStringStages.flatMap(\.items) {
             #expect((banjo.lowestFret(of: item) ?? 0) >= Instruments.banjoDroneStartFret)
         }
-        #expect(stages.filter { $0.chapter == .lowNaturals }.map(\.string) == [4, 3, 2, 1])
+        #expect(stages.filter { $0.chapter == .lowNaturals && $0.kind == .region }.flatMap(\.strings) == [4, 3, 2, 1])
     }
 
     @Test func newPlayerStandsAtTheFirstStageWithEverythingElseLocked() {
         let stages = GuidedPath.stages(for: Instruments.guitar)
-        let progress = PathProgress(stages: stages, stats: [:])
+        let progress = pathProgress(stages, [:])
         #expect(progress.currentStage == stages[0])
         #expect(progress.completedCount == 0)
         #expect(progress.status(of: stages[0]) == .current)
@@ -105,55 +191,57 @@ struct GuidedPathTests {
         var stats: [DrillItemKey: ItemStats] = [:]
         for item in first.items.prefix(2) { stats[item] = learned() }
         stats[first.items[2]] = struggling(box: PathProgress.learnedBox - 1)
-        #expect(PathProgress(stages: stages, stats: stats).currentStage == first)
+        #expect(pathProgress(stages, stats).currentStage == first)
         stats[first.items[2]] = learned()
-        let moved = PathProgress(stages: stages, stats: stats)
+        let moved = pathProgress(stages, stats)
         #expect(moved.status(of: first) == .complete)
         #expect(moved.currentStage == stages[1])
         #expect(moved.learnedCounts[0] == 3)
-        #expect(PathProgress.learnedNeeded(in: stages[12]) == 4)
+        #expect(PathProgress.learnedNeeded(in: stages[16]) == 4)
     }
 
     @Test func forgettingAnEarlierStageBringsThePlayerBackToIt() {
         let stages = GuidedPath.stages(for: Instruments.guitar)
         var stats = stats(learning: stages.prefix(3))
         for item in stages[1].items.prefix(2) { stats[item] = struggling(box: 0) }
-        let progress = PathProgress(stages: stages, stats: stats)
+        let progress = pathProgress(stages, stats)
         #expect(progress.currentStage == stages[1])
         #expect(progress.status(of: stages[2]) == .complete)
-        #expect(progress.status(of: stages[3]) == .open)
-        #expect(progress.status(of: stages[4]) == .locked)
+        #expect(progress.status(of: stages[3]) == .complete)
+        #expect(progress.status(of: stages[4]) == .open)
+        #expect(progress.status(of: stages[5]) == .locked)
     }
 
     @Test func theFurthestStageIsNeverBehindAStageLearnedInFreePractice() {
         let stages = GuidedPath.stages(for: Instruments.guitar)
-        let newcomer = PathProgress(stages: stages, stats: [:])
+        let newcomer = pathProgress(stages, [:])
         #expect(newcomer.furthestStage == stages[0])
-        let inOrder = PathProgress(stages: stages, stats: stats(learning: stages.prefix(2)))
+        let inOrder = pathProgress(stages, stats(learning: stages.prefix(2)))
         #expect(inOrder.furthestStage == stages[2])
         #expect(inOrder.furthestStage == inOrder.currentStage)
 
-        let learnedAheadInFreePractice = PathProgress(stages: stages, stats: stats(learning: stages[4...6]))
+        let learnedAheadInFreePractice = pathProgress(stages, stats(learning: stages[4...6]))
         #expect(learnedAheadInFreePractice.currentStage == stages[0])
-        #expect(learnedAheadInFreePractice.furthestStage == stages[7])
+        #expect(learnedAheadInFreePractice.status(of: stages[7]) == .complete)
+        #expect(learnedAheadInFreePractice.furthestStage == stages[8])
         #expect(learnedAheadInFreePractice.status(of: stages[0]) == .current)
         #expect(learnedAheadInFreePractice.status(of: stages[2]) == .open)
         #expect(learnedAheadInFreePractice.status(of: stages[5]) == .complete)
-        #expect(learnedAheadInFreePractice.status(of: stages[7]) == .open)
-        #expect(learnedAheadInFreePractice.status(of: stages[8]) == .locked)
+        #expect(learnedAheadInFreePractice.status(of: stages[8]) == .open)
+        #expect(learnedAheadInFreePractice.status(of: stages[9]) == .locked)
         #expect(!learnedAheadInFreePractice.isFinished)
     }
 
     @Test func whenOnlyEarlierStagesAreLeftTheFurthestStageIsTheOneStillToLearn() {
         let stages = GuidedPath.stages(for: Instruments.ukulele)
-        let allButTheSecond = PathProgress(stages: stages, stats: stats(learning: stages[...]).filter { !stages[1].items.contains($0.key) })
+        let allButTheSecond = pathProgress(stages, stats(learning: stages[...]).filter { !stages[1].items.contains($0.key) })
         #expect(allButTheSecond.currentStage == stages[1])
         #expect(allButTheSecond.furthestStage == stages[1])
     }
 
     @Test func finishedPathHasNoCurrentStage() {
         let stages = GuidedPath.stages(for: Instruments.ukulele)
-        let progress = PathProgress(stages: stages, stats: stats(learning: stages[...]))
+        let progress = pathProgress(stages, stats(learning: stages[...]))
         #expect(progress.currentStage == nil)
         #expect(progress.furthestStage == nil)
         #expect(progress.isFinished)
@@ -202,7 +290,8 @@ struct GuidedPathTests {
                 stats[item] = ItemStats(box: box, attempts: Int.random(in: 0...6, using: &generator), correct: 1, lastReactionTime: 1.5,
                                         lastSeenAt: now.addingTimeInterval(-Double.random(in: 0...10, using: &generator) * secondsPerDay))
             }
-            let planned = session(instrument, stats)
+            let rule: PathPassRule = Bool.random(using: &generator) ? .either : .sprintOnly
+            let planned = session(instrument, stats, rule: rule)
             let unmet = planned.items.filter { (stats[$0]?.attempts ?? 0) == 0 }
             #expect(unmet.count <= PathSession.mostNewNotes)
             #expect(Set(unmet).isSubset(of: Set(planned.stage?.items ?? [])))
@@ -252,8 +341,8 @@ struct GuidedPathTests {
             stored[item] = itemStats
         }
         repository.save(stored, for: Instruments.mandolin)
-        let progress = PathProgress(stages: stages, stats: repository.loadAll(for: Instruments.mandolin))
+        let progress = pathProgress(stages, repository.loadAll(for: Instruments.mandolin))
         #expect(progress.currentStage == stages[1])
-        #expect(PathProgress(stages: GuidedPath.stages(for: Instruments.guitar), stats: repository.loadAll(for: Instruments.guitar)).completedCount == 0)
+        #expect(pathProgress(GuidedPath.stages(for: Instruments.guitar), repository.loadAll(for: Instruments.guitar)).completedCount == 0)
     }
 }

@@ -66,6 +66,7 @@ struct FrameFixture: Decodable {
     let customTuning: [Int]?
     let habit: Habit?
     let sprint: Sprint?
+    let path: PathOptions?
 
     var overrides: LaunchOverrides {
         let scriptedPitches = pitches
@@ -109,9 +110,10 @@ struct FrameFixture: Decodable {
         } catch {
             fatalError("Could not encode seeded history: \(error)")
         }
-        seedCollection(standing: InstrumentStanding.from(stats: stats, instrument: instrument))
-        seedHandedness()
         seedSprintBests(for: instrument)
+        seedPath(for: instrument)
+        seedCollection(standing: InstrumentStanding.from(stats: stats, instrument: instrument, path: pathProgressBuilder))
+        seedHandedness()
     }
 
     private func seedCollection(standing: InstrumentStanding) {

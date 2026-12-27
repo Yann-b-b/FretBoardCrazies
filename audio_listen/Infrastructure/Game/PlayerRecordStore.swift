@@ -63,6 +63,7 @@ struct PlayerRecordStore: PlayerRecordKeeping {
         instruments: [Instrument],
         dailyHistoryStore: DailyHistoryStore,
         progressRepository: DrillProgressRepositoryProtocol,
+        path: PathProgressBuilder,
         now: Date
     ) {
         let stored = hasStoredRecord
@@ -74,7 +75,7 @@ struct PlayerRecordStore: PlayerRecordKeeping {
                 calendar: calendar
             )
         let current = instruments.reduce(stored) { record, instrument in
-            record.recordingStanding(InstrumentStanding.from(stats: progressRepository.loadAll(for: instrument), instrument: instrument))
+            record.recordingStanding(InstrumentStanding.from(stats: progressRepository.loadAll(for: instrument), instrument: instrument, path: path))
         }
         if current != load() {
             save(current)

@@ -204,13 +204,13 @@ struct PlayerRecordTests {
             forKey: PlayerRecordStore.legacyAchievementKeyPrefix + "bass.tapping"
         )
         let store = PlayerRecordStore(defaults: defaults, calendar: calendar)
-        store.bringUpToDate(instruments: Instruments.all, dailyHistoryStore: history, progressRepository: repository, now: morning)
+        store.bringUpToDate(instruments: Instruments.all, dailyHistoryStore: history, progressRepository: repository, path: .learningOnly, now: morning)
         #expect(store.load().totalCorrect == 3)
         #expect(store.load().bestCombo == 17)
         #expect(store.load().practiceDayCount == 1)
         #expect(store.todayCount(now: morning) == 3)
         history.recordCorrect(for: Instruments.bass, now: morning, reactionTime: 1, masteredCount: 0)
-        store.bringUpToDate(instruments: Instruments.all, dailyHistoryStore: history, progressRepository: repository, now: morning)
+        store.bringUpToDate(instruments: Instruments.all, dailyHistoryStore: history, progressRepository: repository, path: .learningOnly, now: morning)
         #expect(store.load().totalCorrect == 3)
     }
 
@@ -226,6 +226,7 @@ struct PlayerRecordTests {
             instruments: Instruments.all,
             dailyHistoryStore: DailyHistoryStore(defaults: defaults, calendar: calendar),
             progressRepository: repository,
+            path: .learningOnly,
             now: morning
         )
         let record = store.load()
@@ -244,6 +245,7 @@ struct PlayerRecordTests {
             instruments: Instruments.all,
             dailyHistoryStore: DailyHistoryStore(defaults: defaults, calendar: calendar),
             progressRepository: UserDefaultsDrillProgressRepository(defaults: defaults),
+            path: .learningOnly,
             now: morning
         )
         #expect(!store.hasStoredRecord)

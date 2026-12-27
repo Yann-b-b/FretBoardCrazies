@@ -75,12 +75,8 @@ struct ContentView: View {
         switch tab {
         case .path:
             PathView(
-                progressRepository: container.drillProgressRepository,
-                instrument: container.currentInstrument,
+                makeViewModel: container.makePathViewModel,
                 sessionUnderWay: focusedDrill?.origin == .path ? focusedDrill?.session?.countProgress : nil,
-                sprintBests: container.sprintBestStore,
-                makeSprintProgress: container.makeSprintProgress,
-                makeSessionProgress: container.makePathSessionProgress,
                 onStartSession: startFocusedDrill,
                 onContinueSession: { selection = .drill },
                 onFreePractice: practiseFreely

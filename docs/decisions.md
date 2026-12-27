@@ -1081,3 +1081,51 @@ count as mistakes). Demoting the note on a wrong tap (changes how notes are lear
 nobody asked for).
 **Prompted by:** The package reports of 2026-12-27 and the stalled run.
 **Touches:** `DrillViewModel`, `RecordAnswerUseCase`, `ToolboxBoardView`, the merge.
+
+## 2026-12-27 — Path stages are regions and bosses with identities of their own; one pass rule is handed in; a view model carries the Path
+**Choice:** `GuidedPath.stages(for:)` now lays each chapter out as one-string regions in blocks of
+two or three, each block followed by a boss holding every note of the block (six strings: two
+bosses of three; five: three and two; four: two and two), and ends on one boss over the whole
+neck in a fourth chapter, `PathChapter.wholeNeck`. Guitar has 25 stages. A stage's `id` no longer
+is its position: a region is `chapter * 100 + string`, a boss `chapter * 100 + 50 + its number in
+the chapter` (`PathStageIdentity`), and sprint bests stay keyed by that `Int` through the
+unchanged `SprintBestKeeping`. `PathProgress.init(stages:stats:sprintBests:rule:)` takes a
+`PathPassRule`; a best sprint of 60 completes any stage under every rule, `.sprintOnly` accepts
+nothing else, and `.learnThenStars` and `.either` both also accept three quarters of the notes
+learned, so those two differ only in what a variant says and draws. The rule on this branch is
+the one line `ReleaseScope.pathPassRule = .either`. `PathProgressBuilder` (sprint bests plus the
+rule) builds the progress everywhere it is needed: the Path, `InstrumentStanding.hasFinishedPath`
+(so `RecordAnswerUseCase` and `PlayerRecordStore.bringUpToDate` take it) and the frame fixture.
+`PathViewModel` loads stats and bests, holds the selected stage and the lesson on show, and
+builds the three drills a stage can start (`sessionDrill()`, `sprintDrill(for:)`,
+`unlockedNotesDrill()`); `PathView` only draws. Six lessons (`PathLessons`) are attached when the
+stages are built: the first four regions carry reading a prompt, strings and frets, the sprint
+and hands-free; the first boss carries the boss; the first sharps region carries sharps. A lesson
+shows once, in place of the stage card, when the player selects or rests on a stage that is not
+locked; "Got it" records it in `PathLessonStore`; the stage card's "Lesson" button shows it again.
+**Why:** Inserting bosses moves every later stage, so a best keyed by position would have landed
+on another stage; an `Int` identity built from chapter and string survives any reordering and
+leaves the sprint package's protocol and store untouched. One rule value and one builder keep a
+variant's change to a line and keep the "Path finished" far goal honest under `.sprintOnly`.
+Because a boss needs three quarters of the same notes its regions need three quarters of, a boss
+is already complete when its regions were learned: a player of the previous build sees every
+learned stage and its boss done with nothing to replay, and Riff still stands past the last
+finished stage. The lesson replaces the stage card rather than covering the page, so nothing on
+the Path is ever blocked by it.
+**Considered:** A string identity ("lowNaturals.string6"); clearer to read but it changes
+`SprintBestKeeping`, `SprintProgress`, the container and `ContentView` while the hands-free
+package edits them. A boss that must be sprinted under every rule; it would put returning
+players behind a boss they never saw. Leaving `hasFinishedPath` on learned notes only; under
+`.sprintOnly` the far goal could then never be reached. A lesson as an overlay with a scrim; the
+palette has no scrim colour and it would cover "Start session" in every walkthrough. One boss
+per chapter on four-string instruments; rejected to keep "a boss follows two or three regions"
+true everywhere.
+**Prompted by:** Package 6 of `docs/superpowers/plans/2026-12-27-path-unlock-and-toolbox.md`
+(spec: `docs/superpowers/specs/2026-12-26-path-unlock-and-toolbox-design.md`, Tier 1 items 1, 2, 5, 6).
+**Touches:** `Domain/Models/GuidedPath.swift`, `PathLesson.swift`, `Domain/Protocols/PathLessonKeeping.swift`,
+`Domain/UseCases/PathSessionBuilder.swift`, `InstrumentStanding.swift`, `RecordAnswerUseCase.swift`,
+`Infrastructure/Game/PathLessonStore.swift`, `PlayerRecordStore.swift`, `GameSettingsKeys.swift`,
+`Presentation/Path/` (`PathViewModel`, `PathView`, `PathMapView`, `PathLessonCard`),
+`Presentation/Root/AppTab.swift`, `ContentView.swift`, `DI/AppDependencyContainer.swift`,
+`DI/FrameFixture.swift`, `DI/FrameFixture+Path.swift`, `FrameCatalogue.swift`, `FrameCatalogue+Path.swift`,
+`FrameFixtureConfiguration.swift`, the Path tests.

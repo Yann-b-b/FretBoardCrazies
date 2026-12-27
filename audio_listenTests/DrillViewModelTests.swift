@@ -72,7 +72,8 @@ private func makeViewModel(
             dailyHistory: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
             playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
             questsForDay: { _ in [] },
-            session: nil
+            session: nil,
+            path: .learningOnly
         ),
         clock: clock,
         scheduler: scheduler,
@@ -109,7 +110,8 @@ private func makeTouchViewModel() -> (DrillViewModel, TouchSubmitSpy) {
             dailyHistory: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
             playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
             questsForDay: { _ in [] },
-            session: nil
+            session: nil,
+            path: .learningOnly
         ),
         clock: FakeClock(),
         scheduler: FakeScheduler(),
@@ -153,7 +155,8 @@ struct DrillViewModelTests {
                 dailyHistory: DailyHistoryStore(defaults: defaults),
                 playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 questsForDay: { _ in [] },
-                session: nil
+                session: nil,
+                path: .learningOnly
             ),
             clock: FakeClock(),
             scheduler: FakeScheduler(),
@@ -271,7 +274,8 @@ struct DrillViewModelTests {
                 dailyHistory: history,
                 playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 questsForDay: { _ in [] },
-                session: nil
+                session: nil,
+                path: .learningOnly
             ),
             clock: clock,
             scheduler: FakeScheduler(),
@@ -426,7 +430,8 @@ struct DrillViewModelUpcomingPromptTests {
                 dailyHistory: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 playerRecord: playerRecordStore,
                 questsForDay: { _ in quests },
-                session: session.map(DrillSession.count)
+                session: session.map(DrillSession.count),
+                path: .learningOnly
             ),
             clock: clock,
             scheduler: scheduler,

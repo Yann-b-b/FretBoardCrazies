@@ -360,11 +360,14 @@ enum FrameCatalogue {
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("prompt", expect: "A sprint in microphone mode: pill '1:00' and '0 / 60', speed bar, a prompt, waveform with 'Detected —', Skip and End")
         },
-        FrameScenario(name: "first-launch", fixture: FrameFixtureConfiguration(startingTab: nil)) { walker in
-            try walker.capture("path", expect: "After the welcome choice a new player lands on the Path: Path selected first in the rail, a trail of stage signposts with Riff standing at stage 1, the stage card naming its notes, a 'Free practice' button in the header, and a 'Today's session' card with a 'Start session' button and a quiet 'Sprint' button side by side fully on screen, session goal of 30 named, the stage card tagged 'No sprint yet'")
+        FrameScenario(
+            name: "first-launch",
+            fixture: FrameFixtureConfiguration(startingTab: nil, path: FrameFixtureConfiguration.PathOptions(unseenLessons: true))
+        ) { walker in
+            try walker.capture("path", expect: "After the welcome choice a new player lands on the Path: Path selected first in the rail, '0 of 25 stages', a trail of stage signposts with Riff standing at stage 1 and a larger stop named 'Boss' fourth, a 'Free practice' button in the header, Riff's lesson card 'Reading a prompt' with two short sentences and a 'Got it' button where the stage card will be, and a 'Today's session' card with a 'Start session' button and a quiet 'Sprint' button side by side fully on screen, session goal of 30 named")
         },
         FrameScenario(name: "path-first-session", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
-            try walker.capture("map", expect: "0 of the stages done, Riff at stage 1 which carries the 'current' signpost, later stages locked, nothing clipped, no Pro lock anywhere")
+            try walker.capture("map", expect: "0 of 25 stages done, Riff at stage 1 which carries the 'current' signpost, later stages locked, the fourth stop larger and named 'Boss' with '0 / 12', the stage card naming its four notes with a 'Lesson' button under them and no lesson card, nothing clipped, no Pro lock anywhere")
             try walker.tapButton("Start session", effect: .shows("Start"))
             try walker.capture("setup", expect: "Drill selected in the rail, title 'Session' with a '0 / 30' session tag in the header, a sentence saying which stage and how many notes are new, 'Free practice' and 'Back to the Path' in full, dots only on the session's notes, Start button")
             try walker.tapButton("Start", effect: .shows("End"))
@@ -377,16 +380,16 @@ enum FrameCatalogue {
             try walker.capture("under-way", expect: "Path selected in the rail, session card titled 'Session under way' with '1 of 30 notes right so far', 'Continue' and 'Restart' buttons side by side, labels in full")
         },
         FrameScenario(name: "path-started", fixture: FrameFixtureConfiguration(progress: .pathStarted, startingTab: .path)) { walker in
-            try walker.capture("map", expect: "2 stages done with 'done' signposts, Riff standing at stage 3, the stage card for stage 3 with one note part-learned, session card listing new notes, notes from this stage and reviews above 'Start session' and 'Sprint', the stage card tagged 'No sprint yet' at the right of its title")
+            try walker.capture("map", expect: "2 stages done with 'done' signposts, Riff standing at stage 3, the stage card for stage 3 with one note part-learned and a line saying to learn 3 or score 60 in its sprint, a 'Lesson' button at the foot of the card, session card listing new notes, notes from this stage and reviews above 'Start session' and 'Sprint', the stage card tagged 'No sprint yet' at the right of its title")
             try walker.tapButton("Stage 1", effect: .changesThePicture)
-            try walker.capture("done-stage", expect: "Stage 1 selected, its card in jade saying its notes come back as reviews and that free practice counts")
+            try walker.capture("done-stage", expect: "Stage 1 selected, its card in jade saying its notes come back as reviews and that free practice counts, 'Practise these notes' and 'Lesson' buttons side by side at the foot of the card, labels in full")
             try walker.tapButton("Stage 5", effect: .changesThePicture)
-            try walker.capture("locked-stage", expect: "A locked stage's card saying it opens when stage 3 is mostly learned and that its notes can already be played in free practice")
+            try walker.capture("locked-stage", expect: "A locked stage's card saying it opens when stage 3 is finished, that scoring 60 in its sprint tests out of it now and that its notes can be played in free practice; the session card's quiet button now reads 'Test out'")
         },
         FrameScenario(name: "path-ahead", fixture: FrameFixtureConfiguration(progress: .pathAhead, startingTab: .path)) { walker in
-            try walker.capture("map", expect: "Stages 1 and 3 done (stage 3 through free practice), Riff standing at stage 4 and never behind a finished stage, stage 2 carrying the 'current' signpost that today's session teaches, stage 4 open")
+            try walker.capture("map", expect: "Stages 1 and 3 done (stage 3 through free practice), Riff standing at stage 4, the larger 'Boss' stop, and never behind a finished stage, stage 2 carrying the 'current' signpost that today's session teaches, the boss open with '8 / 12'")
             try walker.tapButton("Stage 4", effect: .changesThePicture)
-            try walker.capture("open-stage", expect: "Stage 4 card saying Riff comes back to it after stage 2")
+            try walker.capture("open-stage", expect: "Stage 4 card titled 'Boss · E, A, D strings' with no note chips, saying it holds every note of the stages before it, 8 of 12 learned, and that Riff comes back to it after stage 2; a 'Lesson' button at its foot")
         },
         FrameScenario(
             name: "path-session-goal",
@@ -415,14 +418,15 @@ enum FrameCatalogue {
             try walker.capture("setup", expect: "Session tag '0 / 60'")
         },
         FrameScenario(name: "path-finished", fixture: FrameFixtureConfiguration(progress: .complete, startingTab: .path)) { walker in
-            try walker.capture("map", expect: "Every stage done, Riff cheering at the last stage, the stage card's five sharp notes inside the card, session card saying nothing is due with Start session dimmed and Free practice in the header; the page as wide as the screen, rail in its usual place")
+            try walker.capture("map", expect: "25 of 25 stages done, Riff cheering at the last stop, a larger 'Boss' under a 'Whole neck' label with '72 / 72', the stage card 'Stage 25 · The whole neck', 'Boss · every string' in jade with a 'Practise these notes' button, session card saying nothing is due with Start session dimmed and Free practice in the header; the page as wide as the screen, rail in its usual place")
         },
         FrameScenario(
             name: "path-finished-solfege",
             fixture: FrameFixtureConfiguration(progress: .complete, startingTab: .path),
             launchArguments: solfegeArguments
         ) { walker in
-            try walker.capture("map", expect: "The finished Path with do ré mi names: the last stage's five sharp notes on two rows inside the stage card, nothing wider than the screen")
+            try walker.tapButton("Stage 23", effect: .changesThePicture)
+            try walker.capture("map", expect: "The finished Path with do ré mi names: stage 23, the last string's five sharp notes on two rows inside the stage card above 'Practise these notes', nothing wider than the screen")
         },
         FrameScenario(
             name: "path-bass",
@@ -430,7 +434,7 @@ enum FrameCatalogue {
             launchArguments: ["-audio_listen_selected_instrument", "bass"],
             instrument: .bass
         ) { walker in
-            try walker.capture("map", expect: "The bass's own, shorter trail of stages starting on its lowest string, header naming Bass")
+            try walker.capture("map", expect: "The bass's own, shorter trail of stages starting on its lowest string, a larger 'Boss' stop third after two strings, header naming Bass")
         },
         FrameScenario(name: "collection-empty") { walker in
             try walker.tapButton("Collection", effect: .selectsTheButton)
@@ -606,7 +610,7 @@ enum FrameCatalogue {
         FrameScenario(name: "path-drop-d", fixture: FrameFixtureConfiguration(startingTab: .path, tuning: dropD)) { walker in
             try walker.capture("map", expect: "Path header reading 'Guitar · Drop D' in full beside the title, 0 stages done even though nothing was reset, stage 1's notes are those of the D string (D, E, F or G), 'Free practice' and the stage count not clipped")
         }
-    ] + toolboxScenarios
+    ] + toolboxScenarios + pathScenarios
 
     static func scenarios(named commaSeparatedNames: String) throws -> [FrameScenario] {
         let names = Set(commaSeparatedNames.split(separator: ",").map(String.init))

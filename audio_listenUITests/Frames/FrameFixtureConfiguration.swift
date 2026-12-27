@@ -40,6 +40,11 @@ struct FrameFixtureConfiguration: Encodable {
         let best: Int
     }
 
+    struct PathOptions: Encodable {
+        var unseenLessons = false
+        var testedOutStageNumbers: [Int] = []
+    }
+
     static let environmentVariable = "FRAME_FIXTURE"
 
     var progress = Progress.empty
@@ -61,6 +66,7 @@ struct FrameFixtureConfiguration: Encodable {
     var customTuning: [Int]?
     var habit: Habit?
     var sprint: Sprint?
+    var path: PathOptions?
 
     func environmentValue() throws -> String {
         String(decoding: try JSONEncoder().encode(self), as: UTF8.self)

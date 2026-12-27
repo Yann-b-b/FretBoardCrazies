@@ -27,7 +27,10 @@ enum PathSessionBuilder {
         let stageItems = (stage?.items ?? []).filter(isAttempted)
         var chosen = Set(newItems + stageItems)
 
-        let earlierItems = progress.stages.prefix(stage?.index ?? progress.stages.count).flatMap(\.items)
+        var seenEarlier = Set<DrillItemKey>()
+        let earlierItems = progress.stages.prefix(stage?.index ?? progress.stages.count)
+            .flatMap(\.items)
+            .filter { seenEarlier.insert($0).inserted }
         let reviewItems = Array(
             ReviewSchedule.dueItems(stats: stats, universe: earlierItems, now: now)
                 .filter { !chosen.contains($0) }
