@@ -27,6 +27,11 @@ struct SprintRun: Equatable {
     }
 }
 
+struct SprintStanding: Equatable {
+    let secondsLeft: Int
+    let correctCount: Int
+}
+
 struct SprintResult: Equatable {
     let score: Int
     let best: Int

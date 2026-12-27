@@ -4,7 +4,7 @@ struct DrillHeader: View {
     let title: String
     let tuningName: String?
     let sessionTally: SessionTally?
-    let sprint: SprintProgress?
+    let sprint: SprintStanding?
     let comboCount: Int
     let beltRank: BeltRank
     let todayCount: Int

@@ -42,7 +42,7 @@ struct DrillView: View {
                 title: focus?.title ?? "Fretboard Drill",
                 tuningName: instrument.tuningName,
                 sessionTally: viewModel.sessionTally,
-                sprint: viewModel.sprint,
+                sprint: viewModel.sprint?.standing,
                 comboCount: viewModel.comboCount,
                 beltRank: viewModel.beltRank,
                 todayCount: viewModel.todayCount,

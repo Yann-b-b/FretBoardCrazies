@@ -20,6 +20,7 @@ final class SprintProgress: ObservableObject {
     }
 
     var correctCount: Int { run?.correctCount ?? 0 }
+    var standing: SprintStanding { SprintStanding(secondsLeft: secondsLeft, correctCount: correctCount) }
     var best: Int { bests.best(forStage: stageID, instrument: instrument) }
     var isFinished: Bool { result != nil }
 
