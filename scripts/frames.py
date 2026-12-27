@@ -42,13 +42,13 @@ BMP_WIDTH_FIELD = slice(18, 22)
 BMP_HEIGHT_FIELD = slice(22, 26)
 BMP_BITS_PER_PIXEL_FIELD = slice(28, 30)
 BMP_ROW_ALIGNMENT_BYTES = 4
-HOME_INDICATOR_ROWS = range(446, 450)
-HOME_INDICATOR_COLUMNS = range(385, 616, 5)
-ROW_ABOVE_HOME_INDICATOR = 440
-ROW_BELOW_HOME_INDICATOR = 455
-COLUMNS_BESIDE_HOME_INDICATOR = (350, 355, 645, 650)
-HOME_INDICATOR_CONTRAST = 25
-HOME_INDICATOR_COLUMN_SHARE = 0.9
+HOME_INDICATOR_ROWS = range(445, 450)
+ROWS_AROUND_HOME_INDICATOR = (440, 441, 442, 443, 452, 453, 454, 455)
+HOME_INDICATOR_COLUMNS = range(378, 623, 2)
+COLUMNS_LEFT_OF_HOME_INDICATOR = range(346, 367, 2)
+COLUMNS_RIGHT_OF_HOME_INDICATOR = range(634, 655, 2)
+HOME_INDICATOR_CONTRAST = 2
+HOME_INDICATOR_COLUMN_SHARE = 0.5
 
 
 def without_metadata_chunks(png_bytes):
@@ -88,16 +88,20 @@ def brightness_reader(bitmap):
 def shows_home_indicator(bitmap):
     brightness = brightness_reader(bitmap)
 
-    def stands_out_from_rows_around(column):
-        bar = sum(brightness(column, row) for row in HOME_INDICATOR_ROWS) / len(HOME_INDICATOR_ROWS)
-        above = bar - brightness(column, ROW_ABOVE_HOME_INDICATOR)
-        below = bar - brightness(column, ROW_BELOW_HOME_INDICATOR)
-        return min(abs(above), abs(below)) > HOME_INDICATOR_CONTRAST and (above > 0) == (below > 0)
+    def holds_a_bar(column):
+        bar = [brightness(column, row) for row in HOME_INDICATOR_ROWS]
+        around = [brightness(column, row) for row in ROWS_AROUND_HOME_INDICATOR]
+        lighter_than_all_around = min(bar) > max(around) + HOME_INDICATOR_CONTRAST
+        darker_than_all_around = max(bar) < min(around) - HOME_INDICATOR_CONTRAST
+        return lighter_than_all_around or darker_than_all_around
 
-    columns_with_a_bar = sum(1 for column in HOME_INDICATOR_COLUMNS if stands_out_from_rows_around(column))
-    bar_spans_the_indicator = columns_with_a_bar >= HOME_INDICATOR_COLUMN_SHARE * len(HOME_INDICATOR_COLUMNS)
-    bar_ends_where_the_indicator_ends = not any(stands_out_from_rows_around(column) for column in COLUMNS_BESIDE_HOME_INDICATOR)
-    return bar_spans_the_indicator and bar_ends_where_the_indicator_ends
+    def mostly_holds_a_bar(columns):
+        return sum(1 for column in columns if holds_a_bar(column)) >= HOME_INDICATOR_COLUMN_SHARE * len(columns)
+
+    bar_runs_past_the_indicator = mostly_holds_a_bar(COLUMNS_LEFT_OF_HOME_INDICATOR) or mostly_holds_a_bar(
+        COLUMNS_RIGHT_OF_HOME_INDICATOR
+    )
+    return mostly_holds_a_bar(HOME_INDICATOR_COLUMNS) and not bar_runs_past_the_indicator
 
 
 def jobs_that_captured(frame_names_by_appearance, shard_files_by_job):

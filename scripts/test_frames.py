@@ -183,6 +183,97 @@ def test_shows_home_indicator_ignores_a_panel_that_covers_the_rows_around_it():
     assert not frames.shows_home_indicator(frame_with_bar(range(371, 630), rows=range(430, 460)))
 
 
+DARK_PAPER = (37, 37, 37)
+DARK_INDICATOR_ON_DARK_PAPER = (58, 58, 58)
+TUNER_BACKDROP = (44, 44, 44)
+DARK_INDICATOR_ON_TUNER_BACKDROP = (62, 62, 62)
+SETTINGS_ROW = (66, 66, 66)
+DARK_INDICATOR_ON_SETTINGS_ROW = (61, 61, 61)
+SELECTED_PILL = (152, 152, 152)
+DARK_INDICATOR_ON_SELECTED_PILL = (75, 75, 75)
+GUITAR_ART = (117, 117, 117)
+DARK_INDICATOR_ON_GUITAR_ART = (70, 70, 70)
+CARD_SHADOW = (20, 20, 20)
+CARD_RIM = (62, 62, 62)
+INDICATOR_COLUMNS = range(372, 629)
+INDICATOR_ROWS = range(445, 451)
+
+
+def painted(picture, rows, columns, colour):
+    for row in rows:
+        for column in columns:
+            picture[row][column] = colour
+    return picture
+
+
+def plain_frame(colour):
+    return [[colour] * frames.FRAME_WIDTH for _ in range(FRAME_HEIGHT)]
+
+
+def test_shows_home_indicator_finds_the_faint_bar_on_the_dark_paywall_paper():
+    picture = painted(plain_frame(DARK_PAPER), INDICATOR_ROWS, INDICATOR_COLUMNS, DARK_INDICATOR_ON_DARK_PAPER)
+
+    assert frames.shows_home_indicator(bitmap_of(picture))
+
+
+def test_shows_home_indicator_finds_the_faint_bar_on_the_dark_tuner_backdrop():
+    picture = painted(plain_frame(TUNER_BACKDROP), INDICATOR_ROWS, INDICATOR_COLUMNS, DARK_INDICATOR_ON_TUNER_BACKDROP)
+
+    assert frames.shows_home_indicator(bitmap_of(picture))
+
+
+def test_shows_home_indicator_finds_a_bar_five_levels_darker_than_a_dark_settings_row():
+    picture = painted(plain_frame(SETTINGS_ROW), INDICATOR_ROWS, INDICATOR_COLUMNS, DARK_INDICATOR_ON_SETTINGS_ROW)
+
+    assert frames.shows_home_indicator(bitmap_of(picture))
+
+
+def test_shows_home_indicator_finds_a_bar_lighter_than_one_backdrop_and_darker_than_the_next():
+    picture = plain_frame(SETTINGS_ROW)
+    painted(picture, range(430, 456), range(0, 450), SELECTED_PILL)
+    painted(picture, INDICATOR_ROWS, range(372, 450), DARK_INDICATOR_ON_SELECTED_PILL)
+    painted(picture, INDICATOR_ROWS, range(450, 629), DARK_INDICATOR_ON_SETTINGS_ROW)
+
+    assert frames.shows_home_indicator(bitmap_of(picture))
+
+
+def test_shows_home_indicator_finds_a_bar_that_artwork_hides_for_a_third_of_its_length():
+    picture = plain_frame(DARK_PAPER)
+    painted(picture, range(400, FRAME_HEIGHT), range(500, frames.FRAME_WIDTH), GUITAR_ART)
+    painted(picture, INDICATOR_ROWS, range(372, 500), DARK_INDICATOR_ON_DARK_PAPER)
+    painted(picture, INDICATOR_ROWS, range(500, 629), DARK_INDICATOR_ON_GUITAR_ART)
+    painted(picture, range(440, 448), range(372, 410), GUITAR_ART)
+    painted(picture, range(447, 456), range(536, 568), DARK_PAPER)
+    painted(picture, range(441, 447), range(596, 610), SELECTED_PILL)
+
+    assert frames.shows_home_indicator(bitmap_of(picture))
+
+
+def test_shows_home_indicator_ignores_the_shadow_under_two_dark_cards():
+    picture = plain_frame((46, 46, 46))
+    for card_columns in (range(406, 505), range(540, 640)):
+        painted(picture, range(442, 444), card_columns, CARD_RIM)
+        painted(picture, range(444, 447), card_columns, CARD_SHADOW)
+        painted(picture, range(447, 448), card_columns, (35, 35, 35))
+        painted(picture, range(453, 455), card_columns, CARD_RIM)
+
+    assert not frames.shows_home_indicator(bitmap_of(picture))
+
+
+def test_shows_home_indicator_ignores_a_faint_rule_that_runs_past_one_end():
+    picture = painted(plain_frame(DARK_PAPER), INDICATOR_ROWS, range(372, 700), DARK_INDICATOR_ON_DARK_PAPER)
+
+    assert not frames.shows_home_indicator(bitmap_of(picture))
+
+
+def test_shows_home_indicator_ignores_a_line_of_text_on_its_rows():
+    picture = plain_frame(PAPER)
+    for stroke_start in range(300, 640, 9):
+        painted(picture, range(444, 452), range(stroke_start, stroke_start + 3), INDICATOR)
+
+    assert not frames.shows_home_indicator(bitmap_of(picture))
+
+
 def test_jobs_that_captured_picks_the_shards_holding_the_named_frames():
     shard_files = [("light", ["a.png", "b.png"]), ("light", ["c.png"]), ("dark", ["a.png"]), ("dark", ["c.png"])]
 
