@@ -46,8 +46,10 @@ final class WalkthroughUITests: XCTestCase {
             }
             button.tap()
         case .answerCorrectly(let times):
+            var asked = try walker.readPrompt()
             for _ in 0..<times {
-                try answerCorrectly(on: walkthrough.instrument, with: walker)
+                try walker.tapFret(walkthrough.instrument.fret(forSemitone: asked.semitone, onString: asked.string), onString: asked.string)
+                asked = try promptFollowing(asked, with: walker)
             }
         case .swipeUp:
             app.swipeUp()
@@ -55,13 +57,11 @@ final class WalkthroughUITests: XCTestCase {
     }
 
     @MainActor
-    private func answerCorrectly(on instrument: FrameInstrument, with walker: FrameWalker) throws {
-        let asked = try walker.readPrompt()
-        try walker.tapFret(instrument.fret(forSemitone: asked.semitone, onString: asked.string), onString: asked.string)
+    private func promptFollowing(_ asked: DrillPromptReading, with walker: FrameWalker) throws -> DrillPromptReading {
         let deadline = Date().addingTimeInterval(Self.nextPromptTimeoutSeconds)
         while Date() < deadline {
             let shown = try walker.readPrompt()
-            if shown.semitone != asked.semitone || shown.string != asked.string { return }
+            if shown.semitone != asked.semitone || shown.string != asked.string { return shown }
             Thread.sleep(forTimeInterval: Self.nextPromptPollSeconds)
         }
         throw FrameWalkError.actionHadNoEffect("Waiting for the next prompt after a correct answer")

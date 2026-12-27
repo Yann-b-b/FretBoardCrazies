@@ -32,6 +32,8 @@ enum WalkthroughCatalogue {
         best: 0
     )
     private static let answersInTheRecordedSprint = 4
+    private static let comboTwoShortOfAFullSpeedBar = 10
+    private static let answersThatFillTheSpeedBar = 6
     private static let bossStage = "Stage 4"
     private static let silence = FrameFixtureConfiguration.ScriptedPitch(midiNumber: -1, centsOffset: 0, amplitude: 0)
     private static let playedA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
@@ -41,6 +43,7 @@ enum WalkthroughCatalogue {
     private static func recorded(
         progress: FrameFixtureConfiguration.Progress = .empty,
         collection: FrameFixtureConfiguration.Collection = .none,
+        startingCombo: Int = 0,
         startingSessionCount: Int = 0,
         startingTab: FrameFixtureConfiguration.Tab? = .drill,
         pitches: [FrameFixtureConfiguration.ScriptedPitch] = [],
@@ -51,6 +54,7 @@ enum WalkthroughCatalogue {
         FrameFixtureConfiguration(
             progress: progress,
             collection: collection,
+            startingCombo: startingCombo,
             startingSessionCount: startingSessionCount,
             startingTab: startingTab,
             motion: true,
@@ -93,6 +97,7 @@ enum WalkthroughCatalogue {
             name: "sprint-speed-bar",
             fixture: recorded(
                 progress: .pathStarted,
+                startingCombo: comboTwoShortOfAFullSpeedBar,
                 startingTab: .path,
                 habit: FrameFixtureConfiguration.Habit(streakDays: 3),
                 path: FrameFixtureConfiguration.PathOptions(sprintBestsFromStageOne: [60, 45]),
@@ -101,10 +106,10 @@ enum WalkthroughCatalogue {
             steps: [
                 .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
                 .pause(read),
-                .tap("Sprint", effect: .shows("Start")),
+                .tap("Sprint", effect: .shows("Continue")),
                 .pause(glance),
-                .tap("Start", effect: .shows("End")),
-                .answerCorrectly(times: answersInTheRecordedSprint),
+                .tapWithoutWaiting("Continue"),
+                .answerCorrectly(times: answersThatFillTheSpeedBar),
                 .pause(glance),
                 .tap("End", effect: .shows("Again")),
                 .pause(read),
@@ -125,9 +130,9 @@ enum WalkthroughCatalogue {
                 .pause(glance),
                 .tapWithoutWaiting(bossStage),
                 .pause(read),
-                .tap("Sprint", effect: .shows("Start")),
+                .tap("Sprint", effect: .shows("Continue")),
                 .pause(read),
-                .tap("Start", effect: .shows("End")),
+                .tap("Continue", effect: .shows("End")),
                 .answerCorrectly(times: answersInTheRecordedSprint),
                 .tap("End", effect: .shows("Again")),
                 .pause(read),
