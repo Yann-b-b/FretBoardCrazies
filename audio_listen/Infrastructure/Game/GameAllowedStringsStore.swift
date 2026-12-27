@@ -16,7 +16,7 @@ struct GameAllowedStringsStore {
     }
 
     static func userDefaultsKey(for instrument: Instrument) -> String {
-        "audio_listen_allowed_strings.\(instrument.id)"
+        "audio_listen_allowed_strings.\(instrument.familyID)"
     }
 
     /// Missing key, decode failure, or only out-of-range values → the instrument's default choice.

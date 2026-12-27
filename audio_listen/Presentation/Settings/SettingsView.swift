@@ -9,6 +9,7 @@ struct SettingsView: View {
     @EnvironmentObject private var subscription: SubscriptionState
     @Environment(\.activeStyle) private var activeStyle
     @State private var isShowingPaywall = false
+    @State private var isShowingAdvanced = false
     @State private var fretRange = FretRangeStore().load()
 
     var body: some View {
@@ -54,6 +55,9 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity)
                     .paperPanel()
                 }
+                section("More") {
+                    AdvancedSettingsRow(instrument: SelectedInstrumentStore().selectedInstrument) { isShowingAdvanced = true }
+                }
                 section("Pro") {
                     proRow
                         .padding(Spacing.medium)
@@ -70,6 +74,7 @@ struct SettingsView: View {
         .background { PaperBackdrop(assetName: "bg-settings") }
         .navigationTitle("Settings")
         .paywall(isPresented: $isShowingPaywall)
+        .advancedSettings(isPresented: $isShowingAdvanced)
         .onChange(of: fretRange) { _, chosenRange in
             FretRangeStore().save(chosenRange)
         }

@@ -60,6 +60,8 @@ struct FrameFixture: Decodable {
     let nameNoteOnly: Bool
     let microphone: Microphone
     let pitches: [ScriptedPitch]
+    let tuning: String?
+    let customTuning: [Int]?
 
     var overrides: LaunchOverrides {
         let scriptedPitches = pitches
@@ -88,6 +90,7 @@ struct FrameFixture: Decodable {
         if let bundleIdentifier = Bundle.main.bundleIdentifier {
             defaults.removePersistentDomain(forName: bundleIdentifier)
         }
+        seedTuning()
         let instrument = SelectedInstrumentStore().selectedInstrument
         let stats = seededStats(for: instrument)
         UserDefaultsDrillProgressRepository().save(stats, for: instrument)

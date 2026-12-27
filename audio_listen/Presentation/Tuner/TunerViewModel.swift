@@ -17,14 +17,18 @@ final class TunerViewModel: ObservableObject {
     @Published private(set) var isListening = false
     @Published var errorMessage: String?
     @Published private(set) var isMicrophoneAccessDenied = false
+    @Published private(set) var targetString: Int?
+
+    let retunedInstrument: Instrument?
 
     private let pitchDetector: PitchDetectorProtocol
     private let microphonePermission: MicrophonePermissionRequesting
     private var cancellables = Set<AnyCancellable>()
 
-    init(pitchDetector: PitchDetectorProtocol, microphonePermission: MicrophonePermissionRequesting) {
+    init(pitchDetector: PitchDetectorProtocol, microphonePermission: MicrophonePermissionRequesting, retunedInstrument: Instrument?) {
         self.pitchDetector = pitchDetector
         self.microphonePermission = microphonePermission
+        self.retunedInstrument = retunedInstrument
     }
 
     func startListening() {
@@ -44,12 +48,7 @@ final class TunerViewModel: ObservableObject {
         do {
             pitchDetector.currentPitch
                 .receive(on: DispatchQueue.main)
-                .sink { [weak self] pitch in
-                    self?.currentNote = pitch.note
-                    self?.frequency = pitch.frequency
-                    self?.amplitude = pitch.amplitude
-                    self?.centsFromNote = pitch.centsFromNote
-                }
+                .sink { [weak self] pitch in self?.show(pitch) }
                 .store(in: &cancellables)
             try pitchDetector.start()
             isListening = true
@@ -58,12 +57,26 @@ final class TunerViewModel: ObservableObject {
         }
     }
 
+    private func show(_ pitch: DetectedPitch) {
+        frequency = pitch.frequency
+        amplitude = pitch.amplitude
+        guard let retunedInstrument, let reading = StringTuner.reading(frequency: pitch.frequency, instrument: retunedInstrument) else {
+            currentNote = pitch.note
+            centsFromNote = pitch.centsFromNote
+            return
+        }
+        currentNote = reading.note
+        centsFromNote = reading.cents
+        targetString = reading.string
+    }
+
     func stopListening() {
         guard isListening else { return }
         pitchDetector.stop()
         cancellables.removeAll()
         isListening = false
         currentNote = nil
+        targetString = nil
         frequency = 0
         amplitude = 0
         centsFromNote = 0

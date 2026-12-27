@@ -86,7 +86,7 @@ struct PathView: View {
         HStack(spacing: Spacing.medium) {
             Text("Path")
                 .screenTitleStyle()
-            Text(instrument.name)
+            Text(instrument.nameWithTuning)
                 .font(Typeface.sectionTitle)
                 .foregroundStyle(Palette.ink)
             Spacer(minLength: 0)

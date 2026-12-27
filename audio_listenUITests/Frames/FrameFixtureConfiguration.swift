@@ -39,6 +39,8 @@ struct FrameFixtureConfiguration: Encodable {
     var nameNoteOnly = false
     var microphone = Microphone.granted
     var pitches: [ScriptedPitch] = []
+    var tuning: String?
+    var customTuning: [Int]?
 
     func environmentValue() throws -> String {
         String(decoding: try JSONEncoder().encode(self), as: UTF8.self)
@@ -69,6 +71,7 @@ struct FrameInstrument {
     static let bass = FrameInstrument(identifier: "bass", openStringSemitones: [7, 2, 9, 4])
     static let ukulele = FrameInstrument(identifier: "ukulele", openStringSemitones: [9, 4, 0, 7])
     static let banjo = FrameInstrument(identifier: "banjo", openStringSemitones: [2, 11, 7, 2, 7], startFrets: [5: 5])
+    static let guitarInDropD = FrameInstrument(identifier: "guitar", openStringSemitones: [4, 11, 7, 2, 9, 2])
     static let mandolin = FrameInstrument(identifier: "mandolin", openStringSemitones: [4, 9, 2, 7])
 
     var stringCount: Int { openStringSemitones.count }

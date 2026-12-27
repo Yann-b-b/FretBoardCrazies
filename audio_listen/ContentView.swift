@@ -13,6 +13,7 @@ struct ContentView: View {
     @ObservedObject private var subscription = AppDependencyContainer.shared.subscriptionState
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
+    @AppStorage(TuningStore.selectionKey) private var selectedTunings = Data()
     @State private var selection = AppDependencyContainer.shared.startingTab
     @State private var focusedDrill: FocusedDrill?
 
@@ -27,6 +28,7 @@ struct ContentView: View {
             }
             .onChange(of: selection) { _, openTab in rememberOpenTab(openTab) }
             .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
+            .onChange(of: selectedTunings) { _, _ in focusedDrill = nil }
         #else
         TabView(selection: $selection) {
             ForEach(ReleaseScope.shippingTabs) { tab in
@@ -37,6 +39,7 @@ struct ContentView: View {
         }
         .onChange(of: selection) { _, openTab in rememberOpenTab(openTab) }
         .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
+        .onChange(of: selectedTunings) { _, _ in focusedDrill = nil }
         #endif
     }
 
@@ -67,7 +70,7 @@ struct ContentView: View {
                 onContinueSession: { selection = .drill },
                 onFreePractice: practiseFreely
             )
-            .id(selectedInstrumentId)
+            .id(container.currentInstrument.id)
         case .drill:
             drill
         case .chords:
@@ -86,7 +89,7 @@ struct ContentView: View {
                 clock: container.clock,
                 onStartFocusedDrill: startFocusedDrill
             )
-            .id(selectedInstrumentId)
+            .id(container.currentInstrument.id)
         case .achievements:
             CollectionView(
                 playerRecordStore: container.playerRecordStore,
@@ -95,6 +98,7 @@ struct ContentView: View {
             )
         case .tuner:
             TunerView(viewModel: container.makeTunerViewModel())
+                .id(container.currentInstrument.id)
         case .settings:
             SettingsView()
         }
@@ -108,7 +112,7 @@ struct ContentView: View {
             instrument: container.currentInstrument,
             focus: focusedDrill.map(focus)
         )
-        .id("\(touchMode)-\(selectedInstrumentId)-\(focusedDrill?.id.uuidString ?? "free")")
+        .id("\(touchMode)-\(container.currentInstrument.id)-\(focusedDrill?.id.uuidString ?? "free")")
     }
 
     private func focus(for drill: FocusedDrill) -> DrillFocus {

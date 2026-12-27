@@ -55,10 +55,10 @@ struct PlayerRecord: Codable, Equatable {
         next.masteredNoteCount = max(masteredNoteCount, standing.masteredNoteCount)
         next.masteredStringCount = max(masteredStringCount, standing.masteredStringCount)
         if standing.belt == .black {
-            next.blackBeltInstrumentIDs.insert(standing.instrumentID)
+            next.blackBeltInstrumentIDs.insert(Instrument.familyID(ofInstrumentID: standing.instrumentID))
         }
         if standing.hasFinishedPath {
-            next.finishedPathInstrumentIDs.insert(standing.instrumentID)
+            next.finishedPathInstrumentIDs.insert(Instrument.familyID(ofInstrumentID: standing.instrumentID))
         }
         return next
     }
