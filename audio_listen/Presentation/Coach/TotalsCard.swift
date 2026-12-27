@@ -19,7 +19,6 @@ struct TotalsCard: View {
                 figure("Success rate", successRate)
                 figure("Average time", averageTime)
             }
-            .redacted(reason: isSubscribed ? [] : .placeholder)
             .coachContentLocked(!isSubscribed)
         }
     }
