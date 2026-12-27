@@ -1,9 +1,9 @@
-enum Mode: Hashable {
+enum Mode: String, Hashable, Codable, CaseIterable {
     case major
     case minor
 }
 
-struct Key: Hashable {
+struct Key: Hashable, Codable {
     let tonic: NoteName
     let mode: Mode
 }

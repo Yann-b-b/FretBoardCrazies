@@ -1,4 +1,4 @@
-struct ProgressionStep: Hashable {
+struct ProgressionStep: Hashable, Codable {
     let degree: Int
     let qualityId: String
 }

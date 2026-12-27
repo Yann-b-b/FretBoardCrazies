@@ -15,17 +15,21 @@ struct ContentView: View {
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
     @State private var selection = AppDependencyContainer.shared.startingTab
     @State private var focusedDrill: FocusedDrill?
+    @State private var toolOpenedAtLaunch = AppDependencyContainer.shared.startingToolboxTool
 
     var body: some View {
         #if os(iOS)
-        screen(for: selection)
+        openScreen
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaInset(edge: .leading, spacing: 0) {
                 NavRail(selection: $selection)
                     .environmentObject(container.unlockNotices)
                     .padding(.leading, Spacing.hairline)
             }
-            .onChange(of: selection) { _, openTab in rememberOpenTab(openTab) }
+            .onChange(of: selection) { _, openTab in
+                toolOpenedAtLaunch = nil
+                rememberOpenTab(openTab)
+            }
             .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
         #else
         TabView(selection: $selection) {
@@ -38,6 +42,15 @@ struct ContentView: View {
         .onChange(of: selection) { _, openTab in rememberOpenTab(openTab) }
         .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
         #endif
+    }
+
+    @ViewBuilder
+    private var openScreen: some View {
+        if let toolOpenedAtLaunch {
+            ToolboxToolView(tool: toolOpenedAtLaunch)
+        } else {
+            screen(for: selection)
+        }
     }
 
     private func rememberOpenTab(_ tab: AppTab) {

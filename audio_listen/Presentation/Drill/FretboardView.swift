@@ -24,13 +24,13 @@ struct FretboardView: View {
         static let heatmapDotSize: CGFloat = 15
         static let markerSize: CGFloat = 26
         static let markerRing: CGFloat = 2.5
-        static let singleInlayFrets = [3, 5, 7, 9]
+        static let singleInlayFrets = [3, 5, 7, 9, 15]
         static let octaveFret = 12
     }
 
     private var look: FretboardLook { activeStyle.fretboard }
     private var stringCount: Int { instrument.stringCount }
-    private let fretCount = 12
+    var fretCount = 12
 
     var body: some View {
         GeometryReader { proxy in
@@ -114,7 +114,7 @@ struct FretboardView: View {
 
     private func inlayDots(_ geo: FretboardGeometry) -> some View {
         ZStack {
-            ForEach(Style.singleInlayFrets, id: \.self) { fret in
+            ForEach(Style.singleInlayFrets.filter { $0 <= fretCount }, id: \.self) { fret in
                 inlay.position(x: geo.point(string: 1, fret: fret).x, y: geo.inlayCentreY)
             }
             ForEach(geo.octaveInlayYs, id: \.self) { y in

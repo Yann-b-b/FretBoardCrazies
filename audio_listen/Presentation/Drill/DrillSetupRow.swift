@@ -118,7 +118,7 @@ struct DrillSetupRow: View {
     }
 }
 
-private struct SetupChip: View {
+struct SetupChip: View {
     let title: String
     let value: String
 
