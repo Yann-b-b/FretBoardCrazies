@@ -299,10 +299,8 @@ struct PathView: View {
                 .buttonStyle(.sticker(.primary, fillsWidth: true))
                 .disabled(session.isEmpty)
                 if let stage = viewModel.selectedStage {
-                    Button {
+                    Button(progress.status(of: stage) == .locked ? "Test out" : "Sprint") {
                         onStartSession(viewModel.sprintDrill(for: stage))
-                    } label: {
-                        Label(progress.status(of: stage) == .locked ? "Test out" : "Sprint", systemImage: "star.fill")
                     }
                     .accessibilityHint("One minute on this stage's notes for up to \(PathStars.scores.count) stars")
                     .buttonStyle(.sticker(.quiet))

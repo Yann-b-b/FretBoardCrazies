@@ -6,8 +6,8 @@ struct PathMapLayout {
     static let chapterLabelHeight: CGFloat = 20
     static let waveHeight: CGFloat = 12
     static let markerSize: CGFloat = 50
-    static let bossMarkerSize: CGFloat = 54
-    static let bossBadgeSize: CGFloat = 70
+    static let bossMarkerSize: CGFloat = 50
+    static let bossBadgeSize: CGFloat = 64
     static let starSize: CGFloat = 12
 
     let stageCount: Int
@@ -113,9 +113,11 @@ struct PathMapView: View {
     private var guide: some View {
         let standsAt = furthestIndex ?? progress.stages.count - 1
         let centre = layout.markerCentre(standsAt)
+        let standsAtBoss = progress.stages.indices.contains(standsAt) && progress.stages[standsAt].kind == .boss
+        let footprint = standsAtBoss ? PathMapLayout.bossBadgeSize : PathMapLayout.markerSize
         CompanionView(look: activeStyle.companion, expression: furthestIndex == nil ? .cheer : .idle)
             .frame(width: Self.guideSize, height: Self.guideSize)
-            .position(x: centre.x - PathMapLayout.markerSize * 0.8, y: centre.y + Spacing.xSmall)
+            .position(x: centre.x - footprint * 0.8, y: centre.y + Spacing.xSmall)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         if dayStreak > 0 {
@@ -123,7 +125,7 @@ struct PathMapView: View {
                 .padding(.horizontal, Spacing.small)
                 .padding(.vertical, Spacing.hairline)
                 .paperPanel(cornerRadius: Sizing.tapTarget / 2)
-                .position(x: centre.x - PathMapLayout.markerSize * 1.25, y: centre.y - Self.guideSize / 2)
+                .position(x: centre.x - PathMapLayout.markerSize * 1.25, y: centre.y - Self.guideSize / 2 - (standsAtBoss ? Spacing.small : 0))
                 .accessibilityIdentifier("path-day-streak")
         }
     }

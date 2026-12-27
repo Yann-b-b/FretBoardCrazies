@@ -1239,7 +1239,7 @@ trail map stays as it was and gains three things. Every stop carries `PathStarRo
 filled from the stage's best sprint by `PathStars` (20, 40, 60) with outlines for the ones not yet
 earned, and the stop's name and learned count share one line under them so the map keeps its
 150 points of height. A boss stop is drawn on a twelve-point amber sunburst (`BossBadgeShape`,
-70 points against a region's 50) with a crown before its name. `DayStreakBadge` sits in a small
+64 points against a region's 50) with a crown before its name. `DayStreakBadge` sits in a small
 paper tag at Riff's shoulder on the map whenever the streak is above zero; `ContentView` hands the
 count to `PathView` from the player record. The stage card shows the same stars beside "Sprint
 best N", says "Sprint for stars: next star at N" on an unfinished stage and "Next star at N" or
