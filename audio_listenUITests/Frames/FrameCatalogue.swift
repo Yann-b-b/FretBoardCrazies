@@ -98,7 +98,7 @@ enum FrameCatalogue {
             try walker.scrollDown(points: coachDrillsPoints)
             try walker.capture("coach", expect: "Riff with a speech bubble inviting the player to see Pro, then Weak spots drill and Dust-off drill cards each with a quiet Pro lock badge and a one-line pitch, nothing clipped")
             try walker.scrollDown(points: coachInsightsPoints)
-            try walker.capture("insights", expect: "Mastery card with blurred rows and 'Weekly report and pace' card, both with a Pro lock badge, readable titles, the top of a locked 'Totals' card under them")
+            try walker.capture("insights", expect: "Mastery card and 'Weekly report and pace' card, both with a Pro lock badge and readable titles over blurred grey bars: empty mastery bars, no number, label or sentence that can be read, because a free player's figures are not drawn at all; the top of a locked 'Totals' card under them")
             try walker.scrollToEnd()
             try walker.capture("scrolled", expect: "A locked 'Totals' card with blurred figures above an empty-state trend, nothing clipped at the bottom")
         },
@@ -110,7 +110,7 @@ enum FrameCatalogue {
             try walker.scrollDown(points: coachDrillsPoints - partWayDownProgressPoints)
             try walker.capture("coach", expect: "Riff's invitation and the two locked drill cards with pitches, lock badges quiet, no numbers leaked")
             try walker.scrollDown(points: coachInsightsPoints)
-            try walker.capture("insights", expect: "Mastery by string blurred behind a lock badge, 'Weekly report and pace' blurred behind a lock badge, the top of a locked 'Totals' card under them")
+            try walker.capture("insights", expect: "Mastery by string and 'Weekly report and pace' each behind a lock badge, drawn as blurred grey bars with empty mastery bars although this player has practised: no number, label or sentence can be read; the top of a locked 'Totals' card under them")
             try walker.scrollToEnd()
             try walker.capture("scrolled", expect: "Trend chart with every seeded day, as on the free build before, no lock on it, axis labels readable")
         },
@@ -320,7 +320,7 @@ enum FrameCatalogue {
                 sprint: FrameFixtureConfiguration.Sprint(secondsLeft: 42, correctCount: 17, best: 23)
             )
         ) { walker in
-            try walker.capture("path", expect: "Stage 3 card with 'Best 23' and three stars, the first filled amber and two outlines, at the right of its title; every stop on the map carries one filled star and two outlines under its marker; session card with 'Start session' and a quiet 'Sprint' button side by side, both labels in full")
+            try walker.capture("path", expect: "Stage 3 card with 'Best 23' and three stars, the first filled amber and two outlines, at the right of its title; on the map only stage 3's stop carries a filled star, every other stop three outlines; session card with 'Start session' and a quiet 'Sprint' button side by side, both labels in full")
             try walker.tapButton("Sprint", effect: .shows("Continue"))
             try walker.tapButton("Continue", effect: .shows("End"))
             try walker.capture("running", expect: "Title 'Sprint', a pill with a stopwatch '0:42' and '17 / 60', no combo badge (the bar stands in for it), a speed bar under the header filled five twelfths in a warm yellow-green, a prompt for a stage 3 note, Skip and End only (no Next), nothing overlapping")
@@ -335,7 +335,9 @@ enum FrameCatalogue {
             try walker.tapButton("End", effect: .shows("Again"))
             try walker.capture("result", expect: "Header pill '0:00' and '17 / 60', result card headed 'Sprint ended' with 17 'right answers', one filled star and two outlines (the stage's best, 24, still earns one), 'Best for this stage: 24' in a quiet colour, 'Next star at 40, target 60', both buttons")
             try walker.tapButton("Back to the Path", effect: .shows("Start session"))
-            try walker.capture("path-after", expect: "Path selected. The sprint's right answers taught stage 3 and with it the first boss, so the trail reads 4 of 25 stages, every stop carries one filled star because the sprint fixture seeds its best on every stage, stage 3 and the boss badge carry medals, and Riff stands at stage 5 whose card is open, tagged 'Best 23' with one filled star, a flame tag with 1 above him")
+            try walker.capture("path-after", expect: "Path selected. The sprint's right answers taught stage 3 and with it the first boss, so the trail reads 4 of 25 stages; only stage 3's stop carries a filled star, every other stop three outlines; Riff stands at stage 5 with a flame tag above him, and the G string card shows three star outlines and no 'Best', since only stage 3 was ever sprinted")
+            try walker.tapButton("Stage 3", effect: .changesThePicture)
+            try walker.capture("path-after-sprinted-stage", expect: "Stage 3 selected on the map, its card headed 'D string' with 'Best 24' and one filled star of three, the best the sprint just set, above 'Practise these notes' with 'Next star at 40' beside it")
         },
         FrameScenario(
             name: "sprint-target",
@@ -429,7 +431,7 @@ enum FrameCatalogue {
             launchArguments: solfegeArguments
         ) { walker in
             try walker.tapButton("Stage 23", effect: .changesThePicture)
-            try walker.capture("map", expect: "The finished Path with do ré mi names: stage 23, the last string's five sharp notes on two rows inside the stage card above 'Practise these notes', the card ending above the bottom of the screen, nothing wider than the screen")
+            try walker.capture("map", expect: "The finished Path with do ré mi names: stage 23, the last string's five sharp notes on one row of smaller chips, each name in full, inside the stage card above 'Practise these notes', the card ending above the bottom of the screen like the session card beside it, nothing wider than the screen")
         },
         FrameScenario(
             name: "path-bass",

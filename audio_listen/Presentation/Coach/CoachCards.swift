@@ -255,7 +255,8 @@ private enum CoachLock {
 
 extension View {
     func coachContentLocked(_ isLocked: Bool) -> some View {
-        blur(radius: isLocked ? CoachLock.blur : 0)
+        redacted(reason: isLocked ? .placeholder : [])
+            .blur(radius: isLocked ? CoachLock.blur : 0)
             .accessibilityHidden(isLocked)
     }
 }

@@ -95,16 +95,16 @@ struct MasteryView: View {
         .fixedSize(horizontal: false, vertical: true)
         HStack(alignment: .top, spacing: Spacing.large) {
             MasteryBreakdownCard(
-                strings: stringShares,
-                notes: noteShares,
+                strings: sharesACoachCardMayShow(stringShares),
+                notes: sharesACoachCardMayShow(noteShares),
                 instrument: instrument,
                 isSubscribed: subscription.isSubscribed,
                 onUnlock: showPaywall
             )
             WeeklyReportCard(
-                report: WeeklyReport(history: history, now: clock.now(), calendar: .current),
+                report: WeeklyReport(history: historyACoachCardMayShow, now: clock.now(), calendar: .current),
                 pace: Pace.forecast(
-                    history: history,
+                    history: historyACoachCardMayShow,
                     masteredNow: totals.mastered,
                     universeSize: instrument.drillUniverse.count,
                     now: clock.now(),
@@ -116,6 +116,14 @@ struct MasteryView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         TotalsCard(totals: practiceTotals, isSubscribed: subscription.isSubscribed, onUnlock: showPaywall)
+    }
+
+    private var historyACoachCardMayShow: [DailyRecord] {
+        subscription.isSubscribed ? history : []
+    }
+
+    private func sharesACoachCardMayShow(_ shares: [MasteryShare]) -> [MasteryShare] {
+        subscription.isSubscribed ? shares : shares.map { MasteryShare(id: $0.id, mastered: 0, total: 0, averageReaction: nil) }
     }
 
     private var weakSpotsFinding: String {

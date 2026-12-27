@@ -12,8 +12,19 @@ struct PathView: View {
 
     @EnvironmentObject private var notation: NotationSettings
 
+    private enum NoteChipFit {
+        case roomy
+        case squeezedOntoOneRow
+
+        var font: Font { self == .roomy ? Typeface.control : Typeface.caption }
+        var dotSize: CGFloat { self == .roomy ? 12 : 10 }
+        var dotMargin: CGFloat { self == .roomy ? Spacing.small : Spacing.xSmall }
+        var gapBetweenChips: CGFloat { self == .roomy ? Spacing.small : Spacing.xSmall }
+        var trailingPadding: CGFloat { self == .roomy ? Spacing.medium : Spacing.small }
+        var smallestTextScale: CGFloat { self == .roomy ? 1 : Typeface.tightFitScale }
+    }
+
     private static let sessionColumnWidth: CGFloat = 346
-    private static let noteDotSize: CGFloat = 12
     private static let summaryBarWidth: CGFloat = 60
     private static let summaryBarHeight: CGFloat = 8
     private static let cardStarSize: CGFloat = 18
@@ -135,11 +146,8 @@ struct PathView: View {
             .accessibilityIdentifier("path-stage-card")
             if stage.kind == .region {
                 ViewThatFits(in: .horizontal) {
-                    noteChipRow(stage.items)
-                    VStack(alignment: .leading, spacing: Spacing.small) {
-                        noteChipRow(Array(stage.items.prefix((stage.items.count + 1) / 2)))
-                        noteChipRow(Array(stage.items.dropFirst((stage.items.count + 1) / 2)))
-                    }
+                    noteChipRow(stage.items, fit: .roomy)
+                    noteChipRow(stage.items, fit: .squeezedOntoOneRow)
                 }
             }
             if status == .complete {
@@ -195,30 +203,31 @@ struct PathView: View {
         return "Next star at \(nextScore)"
     }
 
-    private func noteChipRow(_ items: [DrillItemKey]) -> some View {
-        HStack(spacing: Spacing.small) {
+    private func noteChipRow(_ items: [DrillItemKey], fit: NoteChipFit) -> some View {
+        HStack(spacing: fit.gapBetweenChips) {
             ForEach(items, id: \.self) { item in
-                noteChip(item)
+                noteChip(item, fit: fit)
             }
         }
     }
 
-    private func noteChip(_ item: DrillItemKey) -> some View {
+    private func noteChip(_ item: DrillItemKey, fit: NoteChipFit) -> some View {
         let itemStats = viewModel.stats[item]
         let level = MasteryLevel.from(box: itemStats?.box ?? 0, attempts: itemStats?.attempts ?? 0, masteredBox: PathProgress.learnedBox)
         return HStack(spacing: Spacing.xSmall) {
             Circle()
                 .fill(Palette.rosewoodLight)
-                .frame(width: Self.noteDotSize + Spacing.small, height: Self.noteDotSize + Spacing.small)
-                .overlay { MasteryDot(level: level, size: Self.noteDotSize) }
+                .frame(width: fit.dotSize + fit.dotMargin, height: fit.dotSize + fit.dotMargin)
+                .overlay { MasteryDot(level: level, size: fit.dotSize) }
             Text(item.noteName.displayName(style: notation.style))
-                .font(Typeface.control)
+                .font(fit.font)
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
-                .fixedSize()
+                .minimumScaleFactor(fit.smallestTextScale)
+                .fixedSize(horizontal: fit == .roomy, vertical: true)
         }
         .padding(.leading, Spacing.xSmall)
-        .padding(.trailing, Spacing.medium)
+        .padding(.trailing, fit.trailingPadding)
         .padding(.vertical, Spacing.xSmall)
         .background(Palette.inkFaint, in: .capsule)
     }

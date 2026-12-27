@@ -17,12 +17,12 @@ extension FrameFixture {
         }
     }
 
-    func seedSprintBests(for instrument: Instrument) {
+    func seedSprintBest(for instrument: Instrument, stats: [DrillItemKey: ItemStats]) {
         guard let sprint, sprint.best > 0 else { return }
-        let store = SprintBestStore()
-        for stage in GuidedPath.stages(for: instrument) {
-            _ = store.record(score: sprint.best, forStage: stage.id, instrument: instrument)
+        guard let stageTheFixtureSprints = pathProgressBuilder.progress(for: instrument, stats: stats).currentStage else {
+            fatalError("A sprint fixture needs a Path with a stage still to finish")
         }
+        _ = SprintBestStore().record(score: sprint.best, forStage: stageTheFixtureSprints.id, instrument: instrument)
     }
 }
 #endif
