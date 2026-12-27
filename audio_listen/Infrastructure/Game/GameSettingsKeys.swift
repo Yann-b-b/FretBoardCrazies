@@ -15,4 +15,5 @@ enum GameSettingsKeys {
     static let lastOpenTab = "lastOpenTab"
     static let leftHanded = "leftHanded"
     static let practiceReminder = "practiceReminder"
+    static let sprintBestPrefix = "sprintBest"
 }

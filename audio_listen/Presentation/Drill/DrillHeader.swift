@@ -4,6 +4,7 @@ struct DrillHeader: View {
     let title: String
     let tuningName: String?
     let sessionTally: SessionTally?
+    let sprint: SprintProgress?
     let comboCount: Int
     let beltRank: BeltRank
     let todayCount: Int
@@ -25,8 +26,13 @@ struct DrillHeader: View {
             if let sessionTally {
                 SessionTallyTag(tally: sessionTally)
             }
+            if let sprint {
+                SprintHeaderView(secondsLeft: sprint.secondsLeft, correctCount: sprint.correctCount)
+            }
             Spacer(minLength: 0)
-            ComboBadge(comboCount: comboCount)
+            if sprint == nil {
+                ComboBadge(comboCount: comboCount)
+            }
             Spacer(minLength: 0)
             RankTag(beltRank: beltRank, todayCount: todayCount, dayStreak: dayStreak, beltPulse: beltPulse, beltBurst: beltBurst)
                 .fixedSize()

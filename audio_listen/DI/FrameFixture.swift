@@ -65,6 +65,7 @@ struct FrameFixture: Decodable {
     let tuning: String?
     let customTuning: [Int]?
     let habit: Habit?
+    let sprint: Sprint?
 
     var overrides: LaunchOverrides {
         let scriptedPitches = pitches
@@ -74,6 +75,7 @@ struct FrameFixture: Decodable {
             scheduler: motion ? TimerDrillScheduler() : HeldScheduler(),
             startingCombo: startingCombo,
             startingSessionCount: startingSessionCount,
+            startingSprintRun: startingSprintRun,
             startingTab: startingTab.flatMap(AppTab.init(rawValue:)),
             showsTouches: showsTouches,
             randomUnit: { sequence.next() },
@@ -109,6 +111,7 @@ struct FrameFixture: Decodable {
         }
         seedCollection(standing: InstrumentStanding.from(stats: stats, instrument: instrument))
         seedHandedness()
+        seedSprintBests(for: instrument)
     }
 
     private func seedCollection(standing: InstrumentStanding) {

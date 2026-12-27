@@ -8,6 +8,7 @@ struct DrillPromptView: View {
     let instrument: Instrument
     let fretboardMinHeight: CGFloat
     let fretboardMaxHeight: CGFloat
+    let sparksMeter: SpeedMeter
     let onTap: ((FretPosition) -> Void)?
 
     @EnvironmentObject private var notation: NotationSettings
@@ -49,6 +50,7 @@ struct DrillPromptView: View {
                     instrument: instrument
                 )
                 .frame(maxHeight: fretboardMaxHeight)
+                .background { ComboSparksBackdrop(meter: sparksMeter) }
             case .nameNote:
                 promptRow(Text(reveal ? targetNoteName : "Name this note")
                     .font(reveal ? Typeface.display(promptNoteSize) : Typeface.screenTitle)
@@ -60,6 +62,7 @@ struct DrillPromptView: View {
                     instrument: instrument
                 )
                 .frame(maxHeight: fretboardMaxHeight)
+                .background { ComboSparksBackdrop(meter: sparksMeter) }
             }
         }
     }

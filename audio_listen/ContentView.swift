@@ -77,7 +77,9 @@ struct ContentView: View {
             PathView(
                 progressRepository: container.drillProgressRepository,
                 instrument: container.currentInstrument,
-                sessionUnderWay: focusedDrill?.origin == .path ? focusedDrill?.session : nil,
+                sessionUnderWay: focusedDrill?.origin == .path ? focusedDrill?.session?.countProgress : nil,
+                sprintBests: container.sprintBestStore,
+                makeSprintProgress: container.makeSprintProgress,
                 makeSessionProgress: container.makePathSessionProgress,
                 onStartSession: startFocusedDrill,
                 onContinueSession: { selection = .drill },
@@ -141,8 +143,19 @@ struct ContentView: View {
             heatmap: heatmap,
             returnTitle: origin == .path ? "Back to the Path" : "Back to Progress",
             onFreePractice: { focusedDrill = nil },
-            onReturn: { selection = origin == .path ? .path : .progress }
+            onReturn: { selection = origin == .path ? .path : .progress },
+            onSprintAgain: drill.session?.sprintProgress.map { finished in { sprintAgain(drill, stageID: finished.stageID) } }
         )
+    }
+
+    private func sprintAgain(_ drill: FocusedDrill, stageID: Int) {
+        startFocusedDrill(FocusedDrill(
+            origin: drill.origin,
+            title: drill.title,
+            detail: drill.detail,
+            items: drill.items,
+            session: .sprint(container.makeSprintProgress(stageID: stageID))
+        ))
     }
 
     private func startFocusedDrill(_ drill: FocusedDrill) {

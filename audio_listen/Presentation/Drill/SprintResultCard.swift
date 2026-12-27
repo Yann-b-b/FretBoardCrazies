@@ -1,0 +1,69 @@
+import SwiftUI
+
+struct SprintResultCard: View {
+    let result: SprintResult
+    let returnTitle: String
+    let onAgain: () -> Void
+    let onReturn: () -> Void
+
+    @Environment(\.activeStyle) private var activeStyle
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private static let buttonColumnWidth: CGFloat = 230
+
+    private var compact: Bool { verticalSizeClass == .compact }
+    private var companionHeight: CGFloat { compact ? 96 : 140 }
+    private var scoreSize: CGFloat { compact ? 64 : 88 }
+
+    private var bestText: String {
+        result.isNewBest ? "New best for this stage" : "Best for this stage: \(result.best)"
+    }
+
+    private var targetText: String {
+        result.reachedTarget
+            ? "Target of \(SprintRun.target) reached"
+            : "\(SprintRun.target - result.score) short of the target of \(SprintRun.target)"
+    }
+
+    var body: some View {
+        HStack(spacing: Spacing.xLarge) {
+            CompanionView(look: activeStyle.companion, expression: .cheer)
+                .frame(height: companionHeight)
+            VStack(alignment: .leading, spacing: Spacing.small) {
+                Text("Time is up")
+                    .eyebrowStyle()
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
+                    Text("\(result.score)")
+                        .font(Typeface.display(scoreSize))
+                        .foregroundStyle(Palette.accent)
+                        .monospacedDigit()
+                    Text("right answers")
+                        .font(Typeface.sectionTitle)
+                        .foregroundStyle(Palette.ink)
+                }
+                Label(bestText, systemImage: result.isNewBest ? "trophy.fill" : "trophy")
+                    .font(Typeface.body)
+                    .foregroundStyle(result.isNewBest ? Palette.jade : Palette.inkSoft)
+                Label(targetText, systemImage: result.reachedTarget ? "checkmark.circle.fill" : "flag.checkered")
+                    .font(Typeface.body)
+                    .foregroundStyle(result.reachedTarget ? Palette.jade : Palette.inkSoft)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("sprint-result")
+            Spacer(minLength: 0)
+            VStack(spacing: Spacing.medium) {
+                Button(action: onAgain) {
+                    Label("Again", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.sticker(.primary, fillsWidth: true))
+                .keyboardShortcut(.space, modifiers: [])
+                Button(returnTitle, action: onReturn)
+                    .buttonStyle(.sticker(.quiet, fillsWidth: true))
+            }
+            .frame(width: Self.buttonColumnWidth)
+        }
+        .padding(Spacing.xLarge)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .paperPanel()
+    }
+}

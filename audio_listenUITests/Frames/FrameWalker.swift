@@ -169,6 +169,16 @@ final class FrameWalker {
         }
     }
 
+    func tapCorrectFretMovingStraightOn() throws {
+        let prompt = try readPrompt()
+        let fret = scenario.instrument.fret(forSemitone: prompt.semitone, onString: prompt.string)
+        try perform(
+            "Tapping the correct fret in a sprint",
+            { try tapFret(fret, onString: prompt.string) },
+            until: try pictureChange()
+        )
+    }
+
     func tapWrongFret() throws {
         let prompt = try readPrompt()
         let correct = scenario.instrument.fret(forSemitone: prompt.semitone, onString: prompt.string)

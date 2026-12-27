@@ -20,7 +20,7 @@ struct RecordAnswerUseCaseTests {
         PlayerRecordStore(defaults: defaults, calendar: .current)
     }
 
-    private func makeUseCase(session: SessionProgress? = nil) -> RecordAnswerUseCase {
+    private func makeUseCase(session: DrillSession? = nil) -> RecordAnswerUseCase {
         RecordAnswerUseCase(
             instrument: instrument,
             updateStats: UpdateItemStatsUseCase(),
@@ -61,7 +61,7 @@ struct RecordAnswerUseCaseTests {
 
     @Test func sessionTallyAdvancesAndReportsTheGoalOnlyWhenItIsFirstReached() {
         let session = SessionProgress(tally: SessionTally(goal: 2))
-        let useCase = makeUseCase(session: session)
+        let useCase = makeUseCase(session: .count(session))
         #expect(useCase.standing(now: now).sessionTally == SessionTally(goal: 2))
         let first = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, now: now)
         let second = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: first.combo, now: now)

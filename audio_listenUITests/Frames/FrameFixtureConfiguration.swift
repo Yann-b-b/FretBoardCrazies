@@ -34,6 +34,12 @@ struct FrameFixtureConfiguration: Encodable {
         var seededTotals = false
     }
 
+    struct Sprint: Encodable {
+        let secondsLeft: Int
+        let correctCount: Int
+        let best: Int
+    }
+
     static let environmentVariable = "FRAME_FIXTURE"
 
     var progress = Progress.empty
@@ -54,6 +60,7 @@ struct FrameFixtureConfiguration: Encodable {
     var tuning: String?
     var customTuning: [Int]?
     var habit: Habit?
+    var sprint: Sprint?
 
     func environmentValue() throws -> String {
         String(decoding: try JSONEncoder().encode(self), as: UTF8.self)

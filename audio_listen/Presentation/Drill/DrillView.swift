@@ -42,6 +42,7 @@ struct DrillView: View {
                 title: focus?.title ?? "Fretboard Drill",
                 tuningName: instrument.tuningName,
                 sessionTally: viewModel.sessionTally,
+                sprint: viewModel.sprint,
                 comboCount: viewModel.comboCount,
                 beltRank: viewModel.beltRank,
                 todayCount: viewModel.todayCount,
@@ -49,6 +50,9 @@ struct DrillView: View {
                 beltPulse: beltPulse,
                 beltBurst: beltBurst
             )
+            if let sprint = viewModel.sprint, !sprint.isFinished {
+                SpeedBarView(meter: SpeedMeter(combo: viewModel.comboCount))
+            }
             if let error = viewModel.errorMessage, !viewModel.isMicrophoneAccessDenied {
                 Text(error)
                     .font(Typeface.body)
@@ -127,33 +131,11 @@ struct DrillView: View {
     private var content: some View {
         switch viewModel.state {
         case .idle:
-            if let focus {
-                DrillFocusRow(focus: focus)
+            if let result = viewModel.sprint?.result, let focus, let onSprintAgain = focus.onSprintAgain {
+                SprintResultCard(result: result, returnTitle: focus.returnTitle, onAgain: onSprintAgain, onReturn: focus.onReturn)
             } else {
-                DrillSetupRow(
-                    questBoard: viewModel.questBoard,
-                    instrument: instrument,
-                    allowedStrings: allowedStrings,
-                    allowedNoteNames: allowedNoteNames,
-                    onChooseStrings: chooseStrings,
-                    onChooseNoteNames: chooseNoteNames,
-                    isChoosingNote: $isChoosingNote
-                )
+                setup
             }
-            FretboardView(heatmap: focus?.heatmap ?? [:], minHeight: fretboardMinHeight, instrument: instrument)
-                .frame(maxHeight: fretboardMaxHeight)
-                .overlay {
-                    if viewModel.isMicrophoneAccessDenied {
-                        MicrophoneAccessNotice()
-                            .padding(Spacing.large)
-                    }
-                }
-            Button(action: viewModel.start) {
-                Label(sessionIsUnderWay ? "Continue" : "Start", systemImage: "play.fill")
-            }
-            .buttonStyle(.sticker)
-            .keyboardShortcut(.space, modifiers: [])
-            .disabled(focus == nil && allowedStrings.isEmpty)
         case .countdown(let remaining, let prompt):
             promptView(prompt, reveal: false)
             controlRow { DrillCountdownStatus(remaining: remaining) }
@@ -166,8 +148,39 @@ struct DrillView: View {
         }
     }
 
+    @ViewBuilder
+    private var setup: some View {
+        if let focus {
+            DrillFocusRow(focus: focus)
+        } else {
+            DrillSetupRow(
+                questBoard: viewModel.questBoard,
+                instrument: instrument,
+                allowedStrings: allowedStrings,
+                allowedNoteNames: allowedNoteNames,
+                onChooseStrings: chooseStrings,
+                onChooseNoteNames: chooseNoteNames,
+                isChoosingNote: $isChoosingNote
+            )
+        }
+        FretboardView(heatmap: focus?.heatmap ?? [:], minHeight: fretboardMinHeight, instrument: instrument)
+            .frame(maxHeight: fretboardMaxHeight)
+            .overlay {
+                if viewModel.isMicrophoneAccessDenied {
+                    MicrophoneAccessNotice()
+                        .padding(Spacing.large)
+                }
+            }
+        Button(action: viewModel.start) {
+            Label(sessionIsUnderWay ? "Continue" : "Start", systemImage: "play.fill")
+        }
+        .buttonStyle(.sticker)
+        .keyboardShortcut(.space, modifiers: [])
+        .disabled(focus == nil && allowedStrings.isEmpty)
+    }
+
     private var sessionIsUnderWay: Bool {
-        (viewModel.sessionTally?.correctCount ?? 0) > 0
+        (viewModel.sessionTally?.correctCount ?? 0) > 0 || viewModel.sprint?.run != nil
     }
 
     private func chooseStrings(_ strings: Set<Int>) {
@@ -189,6 +202,7 @@ struct DrillView: View {
             instrument: instrument,
             fretboardMinHeight: fretboardMinHeight,
             fretboardMaxHeight: fretboardMaxHeight,
+            sparksMeter: SpeedMeter(combo: viewModel.sprint == nil ? viewModel.comboCount : 0),
             onTap: touchMode ? { viewModel.submitTouch($0) } : nil
         )
     }
@@ -204,6 +218,7 @@ struct DrillView: View {
             onSkip: viewModel.skip,
             onEnd: viewModel.stop,
             onNext: viewModel.start,
+            showsNext: viewModel.sprint == nil,
             status: status
         )
     }

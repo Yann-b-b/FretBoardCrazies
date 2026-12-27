@@ -5,6 +5,8 @@ struct PathView: View {
     private let instrument: Instrument
     private let stages: [PathStage]
     private let makeSessionProgress: () -> SessionProgress
+    private let sprintBests: SprintBestKeeping
+    private let makeSprintProgress: (Int) -> SprintProgress
     private let onStartSession: (FocusedDrill) -> Void
     private let onContinueSession: () -> Void
     private let onFreePractice: () -> Void
@@ -26,6 +28,8 @@ struct PathView: View {
         progressRepository: DrillProgressRepositoryProtocol,
         instrument: Instrument,
         sessionUnderWay: SessionProgress?,
+        sprintBests: SprintBestKeeping,
+        makeSprintProgress: @escaping (Int) -> SprintProgress,
         makeSessionProgress: @escaping () -> SessionProgress,
         onStartSession: @escaping (FocusedDrill) -> Void,
         onContinueSession: @escaping () -> Void,
@@ -34,6 +38,8 @@ struct PathView: View {
         self.progressRepository = progressRepository
         self.instrument = instrument
         self.makeSessionProgress = makeSessionProgress
+        self.sprintBests = sprintBests
+        self.makeSprintProgress = makeSprintProgress
         self.onStartSession = onStartSession
         self.onContinueSession = onContinueSession
         self.onFreePractice = onFreePractice
@@ -122,9 +128,13 @@ struct PathView: View {
         return VStack(alignment: .leading, spacing: Spacing.small) {
             Text("Stage \(stage.number) · \(stage.chapter.title)")
                 .eyebrowStyle()
-            Text("\(instrument.stringLabel(stage.string, style: notation.style)) string")
-                .font(Typeface.stat)
-                .foregroundStyle(Palette.ink)
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
+                Text("\(instrument.stringLabel(stage.string, style: notation.style)) string")
+                    .font(Typeface.stat)
+                    .foregroundStyle(Palette.ink)
+                Spacer(minLength: 0)
+                sprintBestTag(for: stage)
+            }
             ViewThatFits(in: .horizontal) {
                 noteChipRow(stage.items)
                 VStack(alignment: .leading, spacing: Spacing.small) {
@@ -143,6 +153,15 @@ struct PathView: View {
         .paperPanel()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("path-stage-card")
+    }
+
+    private func sprintBestTag(for stage: PathStage) -> some View {
+        let best = sprintBests.best(forStage: stage.id, instrument: instrument)
+        return Label(best > 0 ? "Sprint best \(best) / \(SprintRun.target)" : "No sprint yet", systemImage: "stopwatch.fill")
+            .font(Typeface.caption)
+            .foregroundStyle(best >= SprintRun.target ? Palette.jade : Palette.inkSoft)
+            .lineLimit(1)
+            .fixedSize()
     }
 
     private func noteChipRow(_ items: [DrillItemKey]) -> some View {
@@ -222,11 +241,17 @@ struct PathView: View {
                     .disabled(session.isEmpty)
             }
         } else {
-            Button(action: startSession) {
-                Label("Start session", systemImage: "play.fill")
+            HStack(spacing: Spacing.small) {
+                Button(action: startSession) {
+                    Label("Start session", systemImage: "play.fill")
+                }
+                .buttonStyle(.sticker(.primary, fillsWidth: true))
+                .disabled(session.isEmpty)
+                if stages.indices.contains(selectedStageIndex) {
+                    Button("Sprint") { startSprint(on: stages[selectedStageIndex]) }
+                        .buttonStyle(.sticker(.quiet))
+                }
             }
-            .buttonStyle(.sticker(.primary, fillsWidth: true))
-            .disabled(session.isEmpty)
         }
     }
 
@@ -262,7 +287,18 @@ struct PathView: View {
                 ? "\(CompanionLook.name)'s \(stageName) session: \(planned.items.count) notes you have met. Only these are asked."
                 : "\(CompanionLook.name)'s \(stageName) session: \(planned.items.count) notes, \(planned.newItems.count) of them new. Only these are asked.",
             items: planned.items,
-            session: makeSessionProgress()
+            session: .count(makeSessionProgress())
+        ))
+    }
+
+    private func startSprint(on stage: PathStage) {
+        let planned = PathSessionBuilder.sprint(for: stage)
+        onStartSession(FocusedDrill(
+            origin: .path,
+            title: "Sprint",
+            detail: "Stage \(stage.number) sprint: \(Int(SprintRun.seconds)) seconds on its \(planned.items.count) notes. The target is \(SprintRun.target) right, and a miss costs only time.",
+            items: planned.items,
+            session: .sprint(makeSprintProgress(stage.id))
         ))
     }
 

@@ -24,6 +24,7 @@ final class AppDependencyContainer {
     let subscriptionState = AppDependencyContainer.makeSubscriptionState()
     let progressionSelectionStore = ProgressionSelectionStore()
     let practiceReminder: PracticeReminder
+    let sprintBestStore = SprintBestStore()
 
     private let selectedInstrumentStore = SelectedInstrumentStore()
     private let inputModeStore = InputModeStore()
@@ -112,54 +113,53 @@ final class AppDependencyContainer {
 
     @MainActor
     func makeDrillViewModel(focusedDrill: FocusedDrill? = nil) -> DrillViewModel {
-        let focusItems = focusedDrill.map { Set($0.items) }
         let instrument = currentInstrument
-        let strings = UserDefaultsAllowedStringsProvider(store: allowedStringsStore, instrument: instrument)
-        let names = allowedNoteNamesProvider
-        let fretRangeStore = FretRangeStore()
-        let isFocused = focusItems != nil
-        let touchMode = UserDefaults.standard.bool(forKey: GameSettingsKeys.touchMode)
-
-        let input: NoteInputSource
-        let microphonePermission: MicrophonePermissionRequesting?
-        let touchSubmit: ((FretPosition) -> Void)?
-        let nameNoteProbability: Double
-        if touchMode {
-            let touch = TouchInputSource(instrument: instrument)
-            input = touch
-            microphonePermission = nil
-            touchSubmit = { [weak touch] position in touch?.submit(position) }
-            nameNoteProbability = 0
-        } else {
-            input = MicNoteSource(detector: overrides.makePitchDetector())
-            microphonePermission = overrides.microphonePermission
-            touchSubmit = nil
-            nameNoteProbability = overrides.nameNoteProbability ?? 0.25
-        }
+        let input = drillInputFactory.makeInput(mode: selectedInputMode, instrument: instrument)
+        let scope = drillInputFactory.makeScope(focusItems: focusedDrill?.items, instrument: instrument)
+        let sprint = focusedDrill?.session?.sprintProgress
+        let countdownEnabled = UserDefaults.standard.bool(forKey: GameSettingsKeys.countdownEnabled)
 
         return DrillViewModel(
-            input: input,
-            microphonePermission: microphonePermission,
-            touchSubmit: touchSubmit,
-            selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: nameNoteProbability, instrument: instrument),
+            input: input.source,
+            microphonePermission: input.microphonePermission,
+            touchSubmit: input.touchSubmit,
+            selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: input.nameNoteProbability, instrument: instrument),
             validateNote: ValidateNoteUseCase(),
             stateMachine: DrillStateMachine(),
             progressRepository: drillProgressRepository,
             recordAnswer: makeRecordAnswerUseCase(instrument: instrument, session: focusedDrill?.session),
             clock: overrides.clock,
             scheduler: overrides.scheduler,
-            allowedStrings: { isFocused ? Set(1...instrument.stringCount) : strings.allowedStrings },
-            allowedNoteNames: { isFocused ? Set(NoteName.allCases) : names.allowedNoteNames },
-            fretRange: { isFocused ? FretRange.firstTwelve.frets : fretRangeStore.load().frets },
-            countdownEnabled: UserDefaults.standard.bool(forKey: GameSettingsKeys.countdownEnabled),
+            allowedStrings: scope.allowedStrings,
+            allowedNoteNames: scope.allowedNoteNames,
+            fretRange: scope.fretRange,
+            pacing: sprint == nil ? .session(countdownEnabled: countdownEnabled) : .sprint,
             randomUnit: overrides.randomUnit,
             startingCombo: overrides.startingCombo,
             instrument: instrument,
-            focusItems: focusItems
+            focusItems: scope.focusItems,
+            sprint: sprint
         )
     }
 
-    func makeRecordAnswerUseCase(instrument: Instrument, session: SessionProgress?) -> RecordAnswerUseCase {
+    var selectedInputMode: InputMode {
+        UserDefaults.standard.bool(forKey: GameSettingsKeys.touchMode) ? .tapping : .instrument
+    }
+
+    var drillInputFactory: DrillInputFactory {
+        DrillInputFactory(
+            overrides: overrides,
+            allowedStringsStore: allowedStringsStore,
+            allowedNoteNames: allowedNoteNamesProvider,
+            fretRangeStore: FretRangeStore()
+        )
+    }
+
+    func makeSprintProgress(stageID: Int) -> SprintProgress {
+        SprintProgress(stageID: stageID, instrument: currentInstrument, bests: sprintBestStore, run: overrides.startingSprintRun)
+    }
+
+    func makeRecordAnswerUseCase(instrument: Instrument, session: DrillSession?) -> RecordAnswerUseCase {
         RecordAnswerUseCase(
             instrument: instrument,
             updateStats: UpdateItemStatsUseCase(),
