@@ -58,7 +58,7 @@ enum FrameCatalogue {
             try walker.tapWrongFret()
             try walker.capture("wrong-tap", expect: "A miss-coloured marker on the tapped fret of the asked string, prompt unchanged, Riff beside the status with raised brows and a sweat drop, readable at this size")
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the right fret, Riff cheering beside 'Correct!' with a reaction time, Today count 1")
+            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the right fret, Riff cheering beside 'Correct!' with a reaction time, Today count 1 followed by a small day-streak flame and the number 1")
             try walker.tapButton("Next", effect: .changesThePicture)
             try walker.capture("next-prompt", expect: "A different prompt after Next, no leftover markers")
             try walker.tapButton("End", effect: .shows("Start"))
@@ -97,9 +97,9 @@ enum FrameCatalogue {
             try walker.scrollDown(points: coachDrillsPoints)
             try walker.capture("coach", expect: "Riff with a speech bubble inviting the player to see Pro, then Weak spots drill and Dust-off drill cards each with a quiet Pro lock badge and a one-line pitch, nothing clipped")
             try walker.scrollDown(points: coachInsightsPoints)
-            try walker.capture("insights", expect: "Mastery card with blurred rows and 'Weekly report and pace' card, both with a Pro lock badge, readable titles")
+            try walker.capture("insights", expect: "Mastery card with blurred rows and 'Weekly report and pace' card, both with a Pro lock badge, readable titles, the top of a locked 'Totals' card under them")
             try walker.scrollToEnd()
-            try walker.capture("scrolled", expect: "Legend and an empty-state trend, nothing clipped at the bottom")
+            try walker.capture("scrolled", expect: "A locked 'Totals' card with blurred figures above an empty-state trend, nothing clipped at the bottom")
         },
         FrameScenario(name: "progress-midway", fixture: FrameFixtureConfiguration(progress: .midway)) { walker in
             try walker.tapButton("Progress", effect: .selectsTheButton)
@@ -109,7 +109,7 @@ enum FrameCatalogue {
             try walker.scrollDown(points: coachDrillsPoints - partWayDownProgressPoints)
             try walker.capture("coach", expect: "Riff's invitation and the two locked drill cards with pitches, lock badges quiet, no numbers leaked")
             try walker.scrollDown(points: coachInsightsPoints)
-            try walker.capture("insights", expect: "Mastery by string blurred behind a lock badge, 'Weekly report and pace' blurred behind a lock badge")
+            try walker.capture("insights", expect: "Mastery by string blurred behind a lock badge, 'Weekly report and pace' blurred behind a lock badge, the top of a locked 'Totals' card under them")
             try walker.scrollToEnd()
             try walker.capture("scrolled", expect: "Trend chart with every seeded day, as on the free build before, no lock on it, axis labels readable")
         },
@@ -199,7 +199,7 @@ enum FrameCatalogue {
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("top", expect: "Six icons in the nav rail, instrument tiles with sprites (guitar included) and the first options, labels not truncated")
             try walker.scrollToEnd()
-            try walker.capture("scrolled", expect: "Remaining options down to the Pro row at the end, including 'Path session goal' with 30 notes and 60 notes and a 'Practice reminder' panel whose 'Daily reminder' switch is off and shows no time, nothing hidden under the nav rail")
+            try walker.capture("scrolled", expect: "Remaining options down to the Pro row at the end: a 'Left-handed' row with its switch off, an 'Advanced' row under 'More' reading 'Tuning: Standard', and a 'Practice reminder' panel whose 'Daily reminder' switch is off and shows no time, nothing hidden under the nav rail")
             try walker.turnOnSwitch("Left-handed")
             try walker.capture("left-handed", expect: "Game section with a 'Left-handed' row under Touch mode, its switch on, its caption on one line, the Pro row still on screen")
             try walker.tapSwitch("Daily reminder", effect: .changesThePicture)
@@ -291,7 +291,7 @@ enum FrameCatalogue {
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("top", expect: "Frets to drill section with three choices, '6–11' selected, no 'Limit targets' switch left")
             try walker.scrollToEnd()
-            try walker.capture("scrolled", expect: "Countdown and Touch mode switches and the Pro row at the end, nothing cut off")
+            try walker.capture("scrolled", expect: "The Left-handed switch, the Advanced row, the Practice reminder panel and the Pro row at the end, nothing cut off")
         },
         FrameScenario(name: "drill-fret-range", launchArguments: upperHalfFretsArguments) { walker in
             try walker.tapButton("Start", effect: .shows("End"))
