@@ -98,7 +98,7 @@ enum FrameCatalogue {
             try walker.scrollDown(points: coachDrillsPoints)
             try walker.capture("coach", expect: "Riff with a speech bubble inviting the player to see Pro, then Weak spots drill and Dust-off drill cards each with a quiet Pro lock badge and a one-line pitch, nothing clipped")
             try walker.scrollDown(points: coachInsightsPoints)
-            try walker.capture("insights", expect: "Mastery card with blurred rows and 'Weekly report and pace' card, both with a Pro lock badge, readable titles, the top of a locked 'Totals' card under them")
+            try walker.capture("insights", expect: "Mastery card and 'Weekly report and pace' card, both with a Pro lock badge and readable titles over blurred grey bars: empty mastery bars, no number, label or sentence that can be read, because a free player's figures are not drawn at all; the top of a locked 'Totals' card under them")
             try walker.scrollToEnd()
             try walker.capture("scrolled", expect: "A locked 'Totals' card with blurred figures above an empty-state trend, nothing clipped at the bottom")
         },
@@ -110,7 +110,7 @@ enum FrameCatalogue {
             try walker.scrollDown(points: coachDrillsPoints - partWayDownProgressPoints)
             try walker.capture("coach", expect: "Riff's invitation and the two locked drill cards with pitches, lock badges quiet, no numbers leaked")
             try walker.scrollDown(points: coachInsightsPoints)
-            try walker.capture("insights", expect: "Mastery by string blurred behind a lock badge, 'Weekly report and pace' blurred behind a lock badge, the top of a locked 'Totals' card under them")
+            try walker.capture("insights", expect: "Mastery by string and 'Weekly report and pace' each behind a lock badge, drawn as blurred grey bars with empty mastery bars although this player has practised: no number, label or sentence can be read; the top of a locked 'Totals' card under them")
             try walker.scrollToEnd()
             try walker.capture("scrolled", expect: "Trend chart with every seeded day, as on the free build before, no lock on it, axis labels readable")
         },
@@ -335,7 +335,9 @@ enum FrameCatalogue {
             try walker.tapButton("End", effect: .shows("Again"))
             try walker.capture("result", expect: "Header pill '0:00' and '17 / 60', result card headed 'Sprint ended' with 17 'right answers', 'Best for this stage: 24' in a quiet colour, '43 short of the target of 60', both buttons")
             try walker.tapButton("Back to the Path", effect: .shows("Start session"))
-            try walker.capture("path-after", expect: "Path selected, stage 3 card now tagged 'Sprint best 24 / 60'")
+            try walker.capture("path-after", expect: "Path selected, moved on to stage 5 because the sprint's right answers finished stages 3 and 4: the G string card tagged 'No sprint yet', since only stage 3 was ever sprinted")
+            try walker.tapButton("Stage 3", effect: .changesThePicture)
+            try walker.capture("path-after-sprinted-stage", expect: "Stage 3 selected on the map, its card headed 'D string' and tagged 'Sprint best 24 / 60', the best the sprint just set, above 'Practise these notes'")
         },
         FrameScenario(
             name: "sprint-target",
@@ -429,7 +431,7 @@ enum FrameCatalogue {
             launchArguments: solfegeArguments
         ) { walker in
             try walker.tapButton("Stage 23", effect: .changesThePicture)
-            try walker.capture("map", expect: "The finished Path with do ré mi names: stage 23, the last string's five sharp notes on two rows inside the stage card above 'Practise these notes', the card ending above the bottom of the screen, nothing wider than the screen")
+            try walker.capture("map", expect: "The finished Path with do ré mi names: stage 23, the last string's five sharp notes on one row of smaller chips, each name in full, inside the stage card above 'Practise these notes', the card ending above the bottom of the screen like the session card beside it, nothing wider than the screen")
         },
         FrameScenario(
             name: "path-bass",

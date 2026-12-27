@@ -1233,3 +1233,28 @@ argument would pin the value so it could not be switched off).
 `AppDependencyContainer.swift`, `Presentation/Drill/` (`HandsFreeCoordinator`, `HandsFreeToggle`,
 `DrillViewModel`, `DrillView`, `DrillSetupRow`, `DrillControlRow`, `FocusedDrill`),
 `Presentation/Settings/` (`SettingsView`, `SpeechRateRow`), `FrameCatalogue+HandsFree.swift`.
+
+## 2026-12-27 — Draw nothing of a free player's figures in locked coach cards, and keep a stage's notes on one row
+**Choice:** `coachContentLocked` now redacts its content to placeholder bars before blurring it, so
+every locked coach card gets the treatment the Totals card had. `MasteryView` hands the Mastery
+and Weekly report cards empty shares and an empty history while the player is not subscribed, so
+neither a number nor a filled mastery bar exists to be read through the blur. A Path stage card
+whose note chips do not fit one row at full size draws them on one row of smaller chips whose
+names may shrink to 70 percent of caption size, instead of wrapping to two rows. A sprint fixture seeds its best
+on the stage it sprints (the current one) only.
+**Why:** A blur of 5 points left the weekly sentence and the mastery counts legible. One modifier
+keeps the three cards from drifting apart again. Two chip rows made the card about 40 points
+taller than a landscape iPhone has under the map, whatever the note names; the page has no
+spare row to give back, so the width had to. Seeding every stage made a stage that was never
+sprinted show a best, which read as a bug in how bests are keyed (they are keyed by `stage.id`
+and that was correct).
+**Considered:** A stronger blur (still leaks the shape and length of the real figures). Hiding
+figures inside each card as `TotalsCard` does (three copies of the same rule). A text-link
+"Practise these notes" to save a row (changes every finished stage card). Narrowing the session
+column so five full-size chips fit (truncates "Start session").
+**Prompted by:** The frame review of `next-core`: `path-finished-solfege--map` ran off the
+screen, `progress-*--insights` showed real numbers, `sprint--path-after` showed 23 / 60 on
+stage 5.
+**Touches:** `Presentation/Coach/CoachCards.swift`, `TotalsCard.swift`,
+`Presentation/Drill/MasteryView.swift`, `Presentation/Path/PathView.swift`,
+`DI/FrameFixture+Sprint.swift`, `DI/FrameFixture.swift`, `FrameCatalogue.swift`.
