@@ -5,6 +5,7 @@ struct LaunchOverrides {
     var scheduler: DrillScheduler = TimerDrillScheduler()
     var startingCombo = 0
     var startingSessionCount = 0
+    var startingSprintRun: SprintRun?
     var startingTab: AppTab?
     var showsTouches = false
     var randomUnit: () -> Double = { Double.random(in: 0..<1) }

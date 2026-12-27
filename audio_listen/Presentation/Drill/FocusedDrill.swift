@@ -11,7 +11,7 @@ struct FocusedDrill: Identifiable {
     let title: String
     let detail: String
     let items: [DrillItemKey]
-    let session: SessionProgress?
+    let session: DrillSession?
 }
 
 enum DrillAnnouncement: Equatable {

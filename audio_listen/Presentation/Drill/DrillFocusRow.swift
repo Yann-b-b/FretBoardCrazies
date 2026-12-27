@@ -7,6 +7,7 @@ struct DrillFocus {
     let returnTitle: String
     let onFreePractice: () -> Void
     let onReturn: () -> Void
+    let onSprintAgain: (() -> Void)?
 }
 
 struct DrillFocusRow: View {

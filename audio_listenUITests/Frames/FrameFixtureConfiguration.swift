@@ -24,6 +24,12 @@ struct FrameFixtureConfiguration: Encodable {
         let amplitude: Float
     }
 
+    struct Sprint: Encodable {
+        let secondsLeft: Int
+        let correctCount: Int
+        let best: Int
+    }
+
     static let environmentVariable = "FRAME_FIXTURE"
 
     var progress = Progress.empty
@@ -39,6 +45,7 @@ struct FrameFixtureConfiguration: Encodable {
     var nameNoteOnly = false
     var microphone = Microphone.granted
     var pitches: [ScriptedPitch] = []
+    var sprint: Sprint?
 
     func environmentValue() throws -> String {
         String(decoding: try JSONEncoder().encode(self), as: UTF8.self)

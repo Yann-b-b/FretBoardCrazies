@@ -29,16 +29,18 @@ final class DrillViewModel: ObservableObject {
     private let allowedStrings: () -> Set<Int>
     private let allowedNoteNames: () -> Set<NoteName>
     private let fretRange: () -> ClosedRange<Int>
-    private let countdownEnabled: Bool
+    private let pacing: DrillPacing
     private let randomUnit: () -> Double
     private let startingCombo: Int
-    private let successHoldSeconds: TimeInterval
     private let instrument: Instrument
     private let focusItems: Set<DrillItemKey>?
+    let sprint: SprintProgress?
 
     private var inputSubscription: AnyCancellable?
     private var countdownToken: AnyCancellable?
     private var autoAdvanceToken: AnyCancellable?
+    private var sprintTickToken: AnyCancellable?
+    private var sprintChanges: AnyCancellable?
     private var engineStarted = false
     private var countdownRemaining = 0
 
@@ -56,12 +58,12 @@ final class DrillViewModel: ObservableObject {
         allowedStrings: @escaping () -> Set<Int>,
         allowedNoteNames: @escaping () -> Set<NoteName>,
         fretRange: @escaping () -> ClosedRange<Int>,
-        countdownEnabled: Bool,
+        pacing: DrillPacing,
         randomUnit: @escaping () -> Double,
         startingCombo: Int = 0,
-        successHoldSeconds: TimeInterval = 1.0,
         instrument: Instrument = Instruments.guitar,
-        focusItems: Set<DrillItemKey>? = nil
+        focusItems: Set<DrillItemKey>? = nil,
+        sprint: SprintProgress? = nil
     ) {
         self.input = input
         self.microphonePermission = microphonePermission
@@ -76,12 +78,13 @@ final class DrillViewModel: ObservableObject {
         self.allowedStrings = allowedStrings
         self.allowedNoteNames = allowedNoteNames
         self.fretRange = fretRange
-        self.countdownEnabled = countdownEnabled
+        self.pacing = pacing
         self.randomUnit = randomUnit
         self.startingCombo = startingCombo
-        self.successHoldSeconds = successHoldSeconds
         self.instrument = instrument
         self.focusItems = focusItems
+        self.sprint = sprint
+        sprint?.finishIfOver(now: clock.now())
         let standing = recordAnswer.standing(now: clock.now())
         self.sessionTally = standing.sessionTally
         self.questBoard = standing.questBoard
@@ -91,9 +94,11 @@ final class DrillViewModel: ObservableObject {
         stateMachine.onStateChange = { [weak self] newState in
             self?.state = newState
         }
+        sprintChanges = sprint?.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     }
 
     func start() {
+        guard sprint?.isFinished != true else { return }
         countdownToken = nil
         autoAdvanceToken = nil
         comboCount = startingCombo
@@ -121,16 +126,38 @@ final class DrillViewModel: ObservableObject {
     }
 
     private func begin(prompt: DrillPrompt) {
-        if countdownEnabled {
+        guard beginSprint() else { return }
+        if pacing.countsDownBeforeFirstPrompt {
             beginCountdown(prompt: prompt)
         } else {
             beginPlaying(prompt: prompt)
         }
     }
 
+    private func beginSprint() -> Bool {
+        guard let sprint else { return true }
+        sprint.begin(now: clock.now())
+        guard !sprint.isFinished else { return false }
+        sprintTickToken = scheduler.scheduleRepeating(every: SprintProgress.tickSeconds) { [weak self] in self?.endSprintIfOver() }
+        return true
+    }
+
+    @discardableResult
+    private func endSprintIfOver() -> Bool {
+        guard let sprint, sprint.finishIfOver(now: clock.now()) else { return false }
+        halt()
+        return true
+    }
+
     func stop() {
+        sprint?.finish()
+        halt()
+    }
+
+    private func halt() {
         countdownToken = nil
         autoAdvanceToken = nil
+        sprintTickToken = nil
         stopListening()
         stateMachine.transition(to: .idle)
         detectedNote = nil
@@ -234,7 +261,7 @@ final class DrillViewModel: ObservableObject {
 
     private func handle(_ note: Note) {
         detectedNote = note
-        guard case .playing(let startTime, let prompt) = state else { return }
+        guard case .playing(let startTime, let prompt) = state, !endSprintIfOver() else { return }
         guard validateNote.execute(detected: note, target: prompt.targetNote) else {
             lastWrongPosition = instrument.positions(for: note, maxFretInclusive: 12).first { $0.string == prompt.string }
             return
@@ -245,7 +272,11 @@ final class DrillViewModel: ObservableObject {
         let reaction = now.timeIntervalSince(startTime)
         show(recordAnswer.recordCorrect(for: prompt, reactionTime: reaction, comboBefore: comboCount, now: now))
         stateMachine.transition(to: .success(reactionTime: reaction, prompt: prompt))
-        let holdSeconds = announcement == nil ? successHoldSeconds : DrillTuning.announcementHoldSeconds
+        let holdSeconds = pacing.holdSeconds(showingAnnouncement: announcement != nil)
+        guard holdSeconds > 0 else {
+            advance()
+            return
+        }
         autoAdvanceToken = scheduler.scheduleAfter(holdSeconds) { [weak self] in self?.advance() }
     }
 

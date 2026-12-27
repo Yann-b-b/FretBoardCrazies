@@ -21,7 +21,7 @@ struct RecordAnswerUseCase {
     private let dailyHistory: DailyHistoryRecording
     private let playerRecord: PlayerRecordKeeping
     private let questsForDay: (Date) -> [Quest]
-    private let session: SessionProgress?
+    private let session: DrillSession?
 
     init(
         instrument: Instrument,
@@ -30,7 +30,7 @@ struct RecordAnswerUseCase {
         dailyHistory: DailyHistoryRecording,
         playerRecord: PlayerRecordKeeping,
         questsForDay: @escaping (Date) -> [Quest],
-        session: SessionProgress?
+        session: DrillSession?
     ) {
         self.instrument = instrument
         self.updateStats = updateStats
@@ -46,7 +46,7 @@ struct RecordAnswerUseCase {
             beltRank: beltRank(for: progressRepository.loadAll(for: instrument)),
             todayCount: playerRecord.todayCount(now: now),
             questBoard: playerRecord.questBoard(quests: questsForDay(now), now: now),
-            sessionTally: session?.tally
+            sessionTally: session?.countProgress?.tally
         )
     }
 
@@ -67,14 +67,15 @@ struct RecordAnswerUseCase {
         )
         let quests = questsForDay(now)
         let recorded = playerRecord.recordCorrect(answer, quests: quests, now: now)
-        let reachedSessionGoal = session.flatMap { $0.recordCorrect() ? $0.tally.goal : nil }
+        let reachedSessionGoal = session?.countProgress.flatMap { $0.recordCorrect() ? $0.tally.goal : nil }
+        session?.sprintProgress?.recordCorrect(now: now)
         return CorrectAnswerOutcome(
             combo: combo,
             standing: PlayerStanding(
                 beltRank: beltRank(for: all),
                 todayCount: recorded.record.todayCount(on: now, calendar: .current),
                 questBoard: playerRecord.questBoard(quests: quests, now: now),
-                sessionTally: session?.tally
+                sessionTally: session?.countProgress?.tally
             ),
             recorded: recorded,
             reachedSessionGoal: reachedSessionGoal

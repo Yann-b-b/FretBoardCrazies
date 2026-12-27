@@ -60,6 +60,7 @@ struct FrameFixture: Decodable {
     let nameNoteOnly: Bool
     let microphone: Microphone
     let pitches: [ScriptedPitch]
+    let sprint: Sprint?
 
     var overrides: LaunchOverrides {
         let scriptedPitches = pitches
@@ -69,6 +70,7 @@ struct FrameFixture: Decodable {
             scheduler: motion ? TimerDrillScheduler() : HeldScheduler(),
             startingCombo: startingCombo,
             startingSessionCount: startingSessionCount,
+            startingSprintRun: startingSprintRun,
             startingTab: startingTab.flatMap(AppTab.init(rawValue:)),
             showsTouches: showsTouches,
             randomUnit: { sequence.next() },
@@ -101,6 +103,7 @@ struct FrameFixture: Decodable {
             fatalError("Could not encode seeded history: \(error)")
         }
         seedCollection(standing: InstrumentStanding.from(stats: stats, instrument: instrument))
+        seedSprintBests(for: instrument)
     }
 
     private func seedCollection(standing: InstrumentStanding) {

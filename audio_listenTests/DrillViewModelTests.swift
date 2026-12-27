@@ -79,7 +79,7 @@ private func makeViewModel(
         allowedStrings: { Set([6]) },
         allowedNoteNames: { [.e] },
         fretRange: { 0...11 },
-        countdownEnabled: countdownEnabled,
+        pacing: .session(countdownEnabled: countdownEnabled),
         randomUnit: { 0.0 }
     )
     return (vm, repo)
@@ -116,7 +116,7 @@ private func makeTouchViewModel() -> (DrillViewModel, TouchSubmitSpy) {
         allowedStrings: { Set([6]) },
         allowedNoteNames: { [.e] },
         fretRange: { 0...11 },
-        countdownEnabled: false,
+        pacing: .session(countdownEnabled: false),
         randomUnit: { 0.0 }
     )
     return (vm, spy)
@@ -160,7 +160,7 @@ struct DrillViewModelTests {
             allowedStrings: { [] },
             allowedNoteNames: { [.e] },
             fretRange: { 0...11 },
-            countdownEnabled: false,
+            pacing: .session(countdownEnabled: false),
             randomUnit: { 0.0 }
         )
         vm.start()
@@ -278,7 +278,7 @@ struct DrillViewModelTests {
             allowedStrings: { Set([6]) },
             allowedNoteNames: { [.e] },
             fretRange: { 0...11 },
-            countdownEnabled: false,
+            pacing: .session(countdownEnabled: false),
             randomUnit: { 0.0 }
         )
         vm.start()
@@ -426,14 +426,14 @@ struct DrillViewModelUpcomingPromptTests {
                 dailyHistory: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 playerRecord: playerRecordStore,
                 questsForDay: { _ in quests },
-                session: session
+                session: session.map(DrillSession.count)
             ),
             clock: clock,
             scheduler: scheduler,
             allowedStrings: { Set([6]) },
             allowedNoteNames: { [.e, .a] },
             fretRange: { 0...11 },
-            countdownEnabled: false,
+            pacing: .session(countdownEnabled: false),
             randomUnit: randomUnit,
             startingCombo: startingCombo,
             focusItems: focusItems

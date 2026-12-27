@@ -16,6 +16,10 @@ struct PathSession: Equatable {
 }
 
 enum PathSessionBuilder {
+    static func sprint(for stage: PathStage) -> PathSession {
+        PathSession(stage: stage, newItems: [], stageItems: stage.items, reviewItems: [], weakItems: [])
+    }
+
     static func build(progress: PathProgress, stats: [DrillItemKey: ItemStats], universe: [DrillItemKey], now: Date) -> PathSession {
         let stage = progress.currentStage
         let isAttempted = { (key: DrillItemKey) in (stats[key]?.attempts ?? 0) > 0 }

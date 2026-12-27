@@ -833,3 +833,46 @@ files, `FretboardGeometry`, `FretboardView`, `FocusedDrill`),
 `audio_listen/Domain/Protocols/AnswerRecordKeeping.swift`,
 `audio_listen/Domain/Models/SessionProgress.swift`, the two stores' conformances,
 `AppDependencyContainer`, `audio_listenTests/RecordAnswerUseCaseTests.swift`.
+
+## 2026-12-27 — Run the one-minute sprint through the drill's own view model, with pacing and input as seams
+**Choice:** A sprint is a `FocusedDrill` whose `session` is `DrillSession.sprint(SprintProgress)`; the
+same `DrillViewModel`, `RecordAnswerUseCase` and drill views run it. Three seams were cut for it
+and for hands-free after it. `DrillPacing` (a value: countdown or not, hold after a right answer,
+hold for an announcement) replaces the view model's `countdownEnabled` and `successHoldSeconds`;
+`.sprint` holds for zero seconds, and a zero hold advances in the same call instead of through
+the scheduler. `DrillInputFactory` (`DI/`) owns the choice of tap or microphone input, the
+name-the-note probability and the focus filters that `makeDrillViewModel` used to decide inline.
+`SprintProgress` owns the run: it starts at the first prompt, refuses answers after time is up,
+and records the best through `SprintBestKeeping` when it finishes. The view model only starts it,
+ticks it five times a second through the injected scheduler, and stops the drill when it reports
+it is over. "End" finishes a sprint with the score so far rather than abandoning it, and a
+sprint whose minute ran out while the player was on another tab is finished when the drill
+opens. The Path offers "Sprint" beside "Start session" for the stage whose card is showing
+(the current stage unless the player picks another, which is what lets a locked stage be tested
+out later), and the stage card carries that stage's best. Best scores are stored per stage index
+and `instrument.id`, so a retuned instrument keeps its own. In free practice the sparks sit
+behind the fretboard and reach eight points past its edge, starting at a three combo; in a
+sprint the speed bar has its own row under the header.
+**Why:** One recording path means a sprint answer cannot count differently from a drill answer
+towards belts, quests, trophies and the day. A pacing value was enough: the sprint differs from
+a session only in two durations and a flag, so a strategy object would have been indirection
+with one caller. Sparks behind the board cannot cover the prompt, the header or the controls at
+any combo, which stars scattered over the backdrop would have done, since every free area of
+the drill's backdrop is a row of text.
+**Considered:** A separate `SprintViewModel`; rejected because it would copy the input plumbing,
+the microphone permission flow and the prompt selection. Having `RecordAnswerUseCase` store the
+best; rejected to keep that file's change to two lines while the habit package edits it too.
+`SprintProgress` in `Presentation/Drill` as the plan's file list says; placed in `Domain/Models`
+beside `SessionProgress` because the Domain use case holds it. Offering "Sprint" while a counted
+session is under way; left out because the session card has no room for a third button and
+starting a sprint replaces the session under way. Sparks from the first right answer; rejected
+because every "correct" frame of the app would then carry one or two stray stars.
+**Prompted by:** Package 4 of `docs/superpowers/plans/2026-12-27-path-unlock-and-toolbox.md`
+(spec: `docs/superpowers/specs/2026-12-26-path-unlock-and-toolbox-design.md`).
+**Touches:** `Domain/Models/SprintRun.swift`, `SprintProgress.swift`, `Domain/UseCases/SpeedMeter.swift`,
+`RecordAnswerUseCase.swift`, `PathSessionBuilder.swift`, `Domain/Protocols/SprintBestKeeping.swift`,
+`Infrastructure/Game/SprintBestStore.swift`, `DI/DrillInputFactory.swift`, `AppDependencyContainer.swift`,
+`DI/FrameFixture+Sprint.swift`, `Presentation/Drill/` (`DrillPacing`, `DrillViewModel`, `DrillView`,
+`DrillHeader`, `DrillControlRow`, `DrillPromptView`, `SprintHeaderView`, `SprintResultCard`,
+`SpeedBarView`, `ComboSparksBackdrop`, `SparkCanvas`), `Presentation/Path/PathView.swift`,
+`ContentView.swift`, `FrameCatalogue.swift`, `FrameWalker.swift`.

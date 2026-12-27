@@ -5,6 +5,7 @@ struct DrillControlRow<Status: View>: View {
     let onSkip: () -> Void
     let onEnd: () -> Void
     let onNext: () -> Void
+    let showsNext: Bool
     @ViewBuilder let status: Status
 
     @Environment(\.activeStyle) private var activeStyle
@@ -24,9 +25,11 @@ struct DrillControlRow<Status: View>: View {
             Button("End", action: onEnd)
                 .buttonStyle(.sticker(.destructive))
                 .keyboardShortcut(.cancelAction)
-            Button("Next", action: onNext)
-                .buttonStyle(.sticker)
-                .keyboardShortcut(.space, modifiers: [])
+            if showsNext {
+                Button("Next", action: onNext)
+                    .buttonStyle(.sticker)
+                    .keyboardShortcut(.space, modifiers: [])
+            }
         }
         .frame(minHeight: Sizing.controlHeight + Sizing.cutDepth)
     }
