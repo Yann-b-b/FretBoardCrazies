@@ -44,6 +44,7 @@ struct FrameFixtureConfiguration: Encodable {
     var nameNoteOnly = false
     var microphone = Microphone.granted
     var pitches: [ScriptedPitch] = []
+    var leftHanded = false
 
     func environmentValue() throws -> String {
         String(decoding: try JSONEncoder().encode(self), as: UTF8.self)

@@ -13,4 +13,5 @@ enum GameSettingsKeys {
     static let touchMode = "touchMode"
     static let sessionGoal = "sessionGoal"
     static let lastOpenTab = "lastOpenTab"
+    static let leftHanded = "leftHanded"
 }

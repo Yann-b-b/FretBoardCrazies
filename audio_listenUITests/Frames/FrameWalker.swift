@@ -86,6 +86,17 @@ final class FrameWalker {
         try perform("Tapping '\(label)'", { tapped.tap() }, until: try arrival(of: effect, afterTapping: tapped))
     }
 
+    func turnOnSwitch(_ label: String) throws {
+        let row = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+        guard row.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
+            throw FrameWalkError.missingElement("switch '\(label)' in scenario \(scenario.name)")
+        }
+        let control = row.switches.firstMatch
+        try perform("Turning on '\(label)'", { control.tap() }) {
+            self.wait(for: FrameWalkTiming.effectTimeoutSeconds) { row.value as? String == "1" }
+        }
+    }
+
     func scrollToEnd() throws {
         var pictureBeforeSwipe = try stillPicture(after: 0)
         for _ in 0..<FrameWalkTiming.longestPageInSwipes {
@@ -233,8 +244,9 @@ final class FrameWalker {
         guard fretboard.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("fretboard in scenario \(scenario.name)")
         }
+        let distanceFromHead = (Double(fret) + 0.5) / Self.fretboardColumns
         let offset = CGVector(
-            dx: (Double(fret) + 0.5) / Self.fretboardColumns,
+            dx: scenario.fixture.leftHanded ? 1 - distanceFromHead : distanceFromHead,
             dy: Double(string) / Double(scenario.instrument.stringCount + 1)
         )
         fretboard.coordinate(withNormalizedOffset: offset).tap()
