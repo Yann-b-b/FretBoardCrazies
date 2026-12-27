@@ -1102,7 +1102,12 @@ builds the three drills a stage can start (`sessionDrill()`, `sprintDrill(for:)`
 stages are built: the first four regions carry reading a prompt, strings and frets, the sprint
 and hands-free; the first boss carries the boss; the first sharps region carries sharps. A lesson
 shows once, in place of the stage card, when the player selects or rests on a stage that is not
-locked; "Got it" records it in `PathLessonStore`; the stage card's "Lesson" button shows it again.
+locked; "Got it" records it in `PathLessonStore`; the stage card's "Lesson" link shows it again.
+The stage card has about 136 points of height on a landscape phone, so nothing got a row of its
+own: "Lesson" is a link in the eyebrow row, the eyebrow uses the chapter's short title, a
+completed stage shows "Practise these notes" where its note was, and "Got it" sits under Riff.
+A completed five-sharp stage in solfège (two rows of chips plus the button) still runs past the
+bottom of the screen; that frame is left unapproved.
 **Why:** Inserting bosses moves every later stage, so a best keyed by position would have landed
 on another stage; an `Int` identity built from chapter and string survives any reordering and
 leaves the sprint package's protocol and store untouched. One rule value and one builder keep a

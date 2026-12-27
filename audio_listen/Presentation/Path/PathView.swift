@@ -11,7 +11,7 @@ struct PathView: View {
 
     @EnvironmentObject private var notation: NotationSettings
 
-    private static let sessionColumnWidth: CGFloat = 330
+    private static let sessionColumnWidth: CGFloat = 346
     private static let noteDotSize: CGFloat = 12
     private static let summaryBarWidth: CGFloat = 60
     private static let summaryBarHeight: CGFloat = 8
@@ -102,34 +102,59 @@ struct PathView: View {
     private func stageCard(_ stage: PathStage) -> some View {
         let status = progress.status(of: stage)
         return VStack(alignment: .leading, spacing: Spacing.small) {
-            VStack(alignment: .leading, spacing: Spacing.small) {
-                Text("Stage \(stage.number) · \(stage.chapter.title)")
+            HStack(alignment: .center, spacing: Spacing.small) {
+                Text("Stage \(stage.number) · \(stage.chapter.shortTitle)")
                     .eyebrowStyle()
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
-                    Text(stageTitle(stage))
-                        .font(Typeface.stat)
-                        .foregroundStyle(Palette.ink)
-                    Spacer(minLength: 0)
-                    sprintBestTag(for: stage)
-                }
-                if stage.kind == .region {
-                    ViewThatFits(in: .horizontal) {
-                        noteChipRow(stage.items)
-                        VStack(alignment: .leading, spacing: Spacing.small) {
-                            noteChipRow(Array(stage.items.prefix((stage.items.count + 1) / 2)))
-                            noteChipRow(Array(stage.items.dropFirst((stage.items.count + 1) / 2)))
-                        }
+                Spacer(minLength: 0)
+                if viewModel.lesson(for: stage) != nil {
+                    Button {
+                        viewModel.showLesson(for: stage)
+                    } label: {
+                        Label("Lesson", systemImage: "book.fill")
+                            .font(Typeface.eyebrow)
+                            .foregroundStyle(Palette.accent)
+                            .frame(minWidth: Sizing.tapTarget, minHeight: Sizing.tapTarget, alignment: .trailing)
+                            .contentShape(.rect)
                     }
+                    .buttonStyle(.plain)
+                    .padding(.vertical, -Spacing.large)
                 }
-                Text(stageNote(for: stage, status: status))
-                    .font(Typeface.caption)
-                    .foregroundStyle(status == .complete ? Palette.jade : Palette.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
+                Text(stageTitle(stage))
+                    .font(Typeface.stat)
+                    .foregroundStyle(Palette.ink)
+                Spacer(minLength: 0)
+                sprintBestTag(for: stage)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("path-stage-card")
+            if stage.kind == .region {
+                ViewThatFits(in: .horizontal) {
+                    noteChipRow(stage.items)
+                    VStack(alignment: .leading, spacing: Spacing.small) {
+                        noteChipRow(Array(stage.items.prefix((stage.items.count + 1) / 2)))
+                        noteChipRow(Array(stage.items.dropFirst((stage.items.count + 1) / 2)))
+                    }
+                }
+            }
+            if status == .complete {
+                HStack(spacing: Spacing.medium) {
+                    Button("Practise these notes") { onStartSession(viewModel.unlockedNotesDrill()) }
+                        .buttonStyle(.sticker(.quiet))
+                        .fixedSize()
+                    Text(howItWasFinished(stage))
+                        .font(Typeface.caption)
+                        .foregroundStyle(Palette.jade)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Text(stageNote(for: stage, status: status))
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Spacer(minLength: 0)
-            stageButtons(for: stage, status: status)
         }
         .padding(Spacing.large)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -137,39 +162,9 @@ struct PathView: View {
     }
 
     private func stageTitle(_ stage: PathStage) -> String {
-        switch (stage.kind, stage.chapter) {
-        case (.region, _): "\(stringNames(of: stage)) string"
-        case (.boss, .wholeNeck): "Boss · every string"
-        case (.boss, _): "Boss · \(stringNames(of: stage)) strings"
-        }
-    }
-
-    private func stringNames(of stage: PathStage) -> String {
-        stage.strings.map { instrument.stringLabel($0, style: notation.style) }.joined(separator: ", ")
-    }
-
-    @ViewBuilder
-    private func stageButtons(for stage: PathStage, status: PathStageStatus) -> some View {
-        let lesson = viewModel.lesson(for: stage)
-        if status == .complete || lesson != nil {
-            HStack(spacing: Spacing.small) {
-                if status == .complete {
-                    Button {
-                        onStartSession(viewModel.unlockedNotesDrill())
-                    } label: {
-                        Label("Practise these notes", systemImage: "guitars.fill")
-                    }
-                    .buttonStyle(.sticker(.quiet))
-                }
-                if lesson != nil {
-                    Button {
-                        viewModel.showLesson(for: stage)
-                    } label: {
-                        Label("Lesson", systemImage: "book.fill")
-                    }
-                    .buttonStyle(.sticker(.quiet))
-                }
-            }
+        switch stage.kind {
+        case .region: "\(stage.strings.map { instrument.stringLabel($0, style: notation.style) }.joined(separator: ", ")) string"
+        case .boss: "Boss"
         }
     }
 
@@ -210,23 +205,32 @@ struct PathView: View {
         .background(Palette.inkFaint, in: .capsule)
     }
 
+    private func howItWasFinished(_ stage: PathStage) -> String {
+        progress.hasLearned(stage) && progress.rule != .sprintOnly
+            ? "\(progress.learnedCounts[stage.index]) of \(stage.items.count) learned"
+            : "Passed by its sprint"
+    }
+
     private func stageNote(for stage: PathStage, status: PathStageStatus) -> String {
-        let learned = progress.learnedCounts[stage.index]
-        let count = "\(learned) of \(stage.items.count) learned."
-        let holds = stage.kind == .boss ? "Every note of the stages before it. " : ""
+        let holds = stage.kind == .boss ? "\(bossHolds(stage)) " : ""
+        let count = "\(progress.learnedCounts[stage.index]) of \(stage.items.count) learned."
         switch status {
         case .complete:
-            return progress.hasLearned(stage) && progress.rule != .sprintOnly
-                ? "\(holds)\(count) These notes now come back as reviews. Free practice counts here too."
-                : "\(holds)Passed by its sprint, \(progress.sprintBest(of: stage)) right in a minute. \(count)"
+            return howItWasFinished(stage)
         case .current:
             return "\(holds)\(count) \(whatFinishes(stage)) Today's session teaches it."
         case .open:
             return "\(holds)\(count) \(whatFinishes(stage)) \(CompanionLook.name) comes back to it after stage \((progress.currentStage?.number ?? stage.number))."
         case .locked:
             let waitingOn = progress.furthestStage.map { "stage \($0.number)" } ?? "the stage before"
-            return "\(holds)Opens when \(waitingOn) is finished. Score \(SprintRun.target) in its sprint to test out of it now, or play its notes in free practice."
+            return "\(holds)Opens when \(waitingOn) is finished. Score \(SprintRun.target) in its sprint to test out of it now."
         }
+    }
+
+    private func bossHolds(_ stage: PathStage) -> String {
+        guard stage.chapter != .wholeNeck else { return "Every note on the neck." }
+        let strings = stage.strings.map { instrument.stringLabel($0, style: notation.style) }.joined(separator: ", ")
+        return "Every note of this chapter on the \(strings) strings."
     }
 
     private func whatFinishes(_ stage: PathStage) -> String {
@@ -234,7 +238,7 @@ struct PathView: View {
         switch progress.rule {
         case .learnThenStars: return "Learn \(needed) to finish this stage."
         case .sprintOnly: return "Score \(SprintRun.target) in its sprint to finish this stage."
-        case .either: return "Learn \(needed), or score \(SprintRun.target) in its sprint, to finish this stage."
+        case .either: return "Learn \(needed) or score \(SprintRun.target) in its sprint to finish."
         }
     }
 

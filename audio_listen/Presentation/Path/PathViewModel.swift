@@ -116,7 +116,7 @@ final class PathViewModel: ObservableObject {
         return FocusedDrill(
             origin: .path,
             title: "Unlocked notes",
-            detail: "The \(unlocked.count) notes of the stages you have finished on the Path. Only these are asked, with no goal and no clock.",
+            detail: "The \(unlocked.count) notes of your finished Path stages. Only these are asked.",
             items: unlocked,
             session: nil
         )
