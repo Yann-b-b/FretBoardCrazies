@@ -606,7 +606,7 @@ enum FrameCatalogue {
         FrameScenario(name: "path-drop-d", fixture: FrameFixtureConfiguration(startingTab: .path, tuning: dropD)) { walker in
             try walker.capture("map", expect: "Path header reading 'Guitar · Drop D' in full beside the title, 0 stages done even though nothing was reset, stage 1's notes are those of the D string (D, E, F or G), 'Free practice' and the stage count not clipped")
         }
-    ] + toolboxScenarios
+    ] + toolboxScenarios + handsFreeScenarios
 
     static func scenarios(named commaSeparatedNames: String) throws -> [FrameScenario] {
         let names = Set(commaSeparatedNames.split(separator: ",").map(String.init))

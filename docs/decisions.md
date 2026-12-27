@@ -1081,3 +1081,49 @@ count as mistakes). Demoting the note on a wrong tap (changes how notes are lear
 nobody asked for).
 **Prompted by:** The package reports of 2026-12-27 and the stalled run.
 **Touches:** `DrillViewModel`, `RecordAnswerUseCase`, `ToolboxBoardView`, the merge.
+
+## 2026-12-27 — Hands-free is the microphone drill with a coordinator that speaks before it listens
+**Choice:** Hands-free is not a second drill. `DrillViewModel` takes an optional
+`HandsFreeCoordinator` and consults it at the two points the sprint author named: where a prompt
+begins playing and where an answer is handled. With hands-free on, the prompt is spoken
+("A, sixth string") and the view model subscribes to the input only when the speaker reports it
+has finished; the prompt's start time is reset at that moment, so the reaction time runs from the
+end of the speech. The input engine itself is started before the first utterance, so the audio
+session is already in play-and-record when the synthesiser speaks; "not listening" means not
+subscribed, not engine off. A right answer says "Right" (plus a short spoken form of an
+announcement) and the next prompt follows when that speech ends: the speech replaces the
+one-second hold. In a sprint nothing is said for a right answer. The first wrong note of a
+prompt is named once as "That was C", with listening paused while it is said; later wrong
+notes on the same prompt are silent. A name-the-note prompt is asked as find-the-note while
+hands-free is on. End, Skip, Next, time up, leaving the Drill tab and the app entering the
+background stop speech at once; the last two also return the drill to its setup screen, because
+a prompt whose speech was cut would otherwise wait for a "finished" that never comes. Speech
+goes through `PromptSpeaking`; the app uses `SpeechPromptSpeaker` (AVSpeechSynthesizer) and,
+whenever sound effects are off, as under every frame fixture, `SilentPromptSpeaker`, which
+reports "finished" in the same call. The stored switch and speech rate are two UserDefaults
+keys read by `HandsFreeSettingsStore`; the coordinator exists only in microphone mode.
+`HandsFreeToggle` has two layouts: `.compact`, a round ear button for the drill's setup row,
+and `.row`, a switch with a caption that becomes "Hands-free needs the microphone…" in tap
+mode. Settings has a "Hands-free" section with the row and the speech rate. `FocusedDrill`
+gained `playsByEar`, which turns hands-free on for that drill whatever the switch says.
+**Why:** One view model keeps answers recorded the same way in every mode. Starting the engine
+before speaking avoids a second owner of the audio session: the pitch adapter already sets
+play-and-record with the speaker as default route each time a drill's engine starts, so the
+speaker never touches the session. Only a round button fits the setup row on a landscape
+iPhone beside the quest strip and two pickers (about 63 points are free). "That was C"
+rather than a bare "C" cannot be mistaken for a new prompt.
+**Considered:** A `DrillPacing` flag for speech (pacing is a value with no callbacks; it cannot
+wait for a speaker). Having the speaker set the audio session itself (two owners, and a
+category change under a running engine stops it). Rebuilding the view model when the switch
+flips, as touch mode does (loses the drill under way when a variant puts the switch beside
+it). A fixture option for hands-free (not needed: the scenarios tap the switch, and a launch
+argument would pin the value so it could not be switched off).
+**Prompted by:** Package 5 of `docs/superpowers/plans/2026-12-27-path-unlock-and-toolbox.md`
+(spec: `docs/superpowers/specs/2026-12-26-path-unlock-and-toolbox-design.md`).
+**Touches:** `Domain/Protocols/PromptSpeaking.swift`, `Domain/Models/HandsFreeSettings.swift`,
+`Domain/UseCases/SpokenPrompt.swift`, `Infrastructure/Audio/SpeechPromptSpeaker.swift`,
+`SilentPromptSpeaker.swift`, `Infrastructure/Game/HandsFreeSettingsStore.swift`,
+`GameSettingsKeys.swift`, `DI/AppDependencyContainer+HandsFree.swift`,
+`AppDependencyContainer.swift`, `Presentation/Drill/` (`HandsFreeCoordinator`, `HandsFreeToggle`,
+`DrillViewModel`, `DrillView`, `DrillSetupRow`, `DrillControlRow`, `FocusedDrill`),
+`Presentation/Settings/` (`SettingsView`, `SpeechRateRow`), `FrameCatalogue+HandsFree.swift`.

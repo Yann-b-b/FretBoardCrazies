@@ -138,7 +138,8 @@ final class AppDependencyContainer {
             startingCombo: overrides.startingCombo,
             instrument: instrument,
             focusItems: scope.focusItems,
-            sprint: sprint
+            sprint: sprint,
+            handsFree: makeHandsFreeCoordinator(for: focusedDrill)
         )
     }
 

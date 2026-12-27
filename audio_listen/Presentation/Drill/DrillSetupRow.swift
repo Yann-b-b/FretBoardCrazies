@@ -10,6 +10,7 @@ struct DrillSetupRow: View {
     @Binding var isChoosingNote: Bool
 
     @EnvironmentObject private var notation: NotationSettings
+    @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
 
     private static let allNotesTag = -1
     private static let noteChoicesPerRow = 6
@@ -49,6 +50,9 @@ struct DrillSetupRow: View {
         HStack(spacing: Spacing.medium) {
             DailyQuestButton(board: questBoard)
             Spacer(minLength: 0)
+            if !touchMode {
+                HandsFreeToggle(layout: .compact)
+            }
             stringPicker
             notePicker
         }
