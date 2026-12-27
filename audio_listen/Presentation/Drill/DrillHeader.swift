@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DrillHeader: View {
     let title: String
+    let tuningName: String?
     let sessionTally: SessionTally?
     let comboCount: Int
     let beltRank: BeltRank
@@ -17,6 +18,9 @@ struct DrillHeader: View {
         HStack(spacing: Spacing.medium) {
             Text(title)
                 .screenTitleStyle()
+            if let tuningName {
+                TuningTag(name: tuningName)
+            }
             if let sessionTally {
                 SessionTallyTag(tally: sessionTally)
             }

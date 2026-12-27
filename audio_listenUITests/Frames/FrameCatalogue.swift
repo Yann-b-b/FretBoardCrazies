@@ -40,6 +40,9 @@ enum FrameCatalogue {
     private static let inTuneA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
     private static let flatA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: -18, amplitude: 0.12)
     private static let sharpA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 22, amplitude: 0.24)
+    private static let flatD2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 38, centsOffset: -15, amplitude: 0.2)
+    private static let dropD = "drop-d"
+    private static let openCTuning = [64, 60, 55, 48, 43, 36]
 
     static let scenarios: [FrameScenario] = [
         FrameScenario(name: "welcome", staysOnWelcome: true) { walker in
@@ -485,6 +488,38 @@ enum FrameCatalogue {
         FrameScenario(name: "settings-instruments", launchArguments: ["-audio_listen_selected_instrument", "banjo"]) { walker in
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("banjo-selected", expect: "Five instrument tiles each with its sprite and name, Banjo selected, nothing truncated")
+        },
+        FrameScenario(name: "settings-advanced", fixture: FrameFixtureConfiguration(tuning: dropD, customTuning: openCTuning)) { walker in
+            try walker.tapButton("Settings", effect: .selectsTheButton)
+            try walker.scrollToEnd()
+            try walker.capture("row", expect: "An 'Advanced' row under a 'More' heading, above the Pro row, reading 'Tuning: Drop D' with a chevron, nothing cut off")
+            try walker.tapButton("Advanced", effect: .shows("Add tuning"))
+            try walker.capture("tunings", expect: "Full-screen 'Advanced' page with 'Add tuning' and 'Done' in the header, 'Guitar tuning' heading, eight tunings in two columns (Standard, Drop D, D standard, DADGAD, Open G, Open D, Half step down, and the custom 'C G C G C E') each with its open notes from the lowest string, a check mark on Drop D only, a bin only on the custom tuning, names not truncated")
+            try walker.tapButton("Add tuning", effect: .shows("Save tuning"))
+            try walker.capture("editor", expect: "'New tuning' with Cancel and a disabled 'Save tuning', six string panels from string 6 at the left to string 1, each with plus, the note with its octave (E2 A2 D3 G3 B3 E4), 'standard' and minus, and a line saying it is already in the list as Standard")
+            try walker.tapButton("Lower string 6", effect: .changesThePicture)
+            try walker.capture("editor-changed", expect: "String 6 reads D#2 with '-1' in the accent colour, the other strings unchanged, 'Save tuning' enabled, the line now gives the one-octave rule")
+            try walker.tapButton("Save tuning", effect: .shows("Add tuning"))
+            try walker.capture("added", expect: "Back on the tuning list with nine tunings, the new 'D# A D G B E' checked and carrying a bin, Drop D no longer checked")
+            try walker.tapButton("Delete D# A D G B E", effect: .hides("Delete D# A D G B E"))
+            try walker.capture("deleted", expect: "Eight tunings again, the deleted one gone, the check mark back on Standard")
+            try walker.tapButton("Done", effect: .hides("Add tuning"))
+            try walker.capture("closed", expect: "Settings again, scrolled to the end, the Advanced row now reading 'Tuning: Standard'")
+        },
+        FrameScenario(name: "drill-drop-d", fixture: FrameFixtureConfiguration(tuning: dropD), instrument: .guitarInDropD) { walker in
+            try walker.capture("setup", expect: "A 'Drop D' tag with a tuning fork beside the title 'Fretboard Drill', the Strings chip reading 'Low D', header not crowded, whole fretboard and Start button visible")
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.tapCorrectFret()
+            try walker.captureWhileCorrect("correct", expect: "The marker for the asked note on string 6 sits two frets higher than in standard tuning (E on fret 2, F on fret 3, G on fret 5), 'Correct!', the 'Drop D' tag still in the header")
+        },
+        FrameScenario(name: "tuner-drop-d", fixture: FrameFixtureConfiguration(pitches: [flatD2], tuning: dropD)) { walker in
+            try walker.tapButton("Tuner", effect: .selectsTheButton)
+            try walker.capture("idle", expect: "Beside the title a 'Drop D' tag and the six open strings from the lowest, D2 A2 D3 G3 B3 E4, none highlighted, the dial and Start button as in standard tuning")
+            try walker.tapButton("Start", effect: .shows("Stop"))
+            try walker.capture("listening", expect: "The first D2 chip highlighted, the dial showing D2 near 72.8 Hz with the needle left of centre and '15 cents flat'")
+        },
+        FrameScenario(name: "path-drop-d", fixture: FrameFixtureConfiguration(startingTab: .path, tuning: dropD)) { walker in
+            try walker.capture("map", expect: "Path header reading 'Guitar · Drop D' in full beside the title, 0 stages done even though nothing was reset, stage 1's notes are those of the D string (D, E, F or G), 'Free practice' and the stage count not clipped")
         }
     ] + toolboxScenarios
 

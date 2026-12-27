@@ -27,6 +27,9 @@ struct TunerView: View {
             HStack {
                 Text("Tuner")
                     .screenTitleStyle()
+                if let instrument = viewModel.retunedInstrument {
+                    OpenStringTargets(instrument: instrument, targetString: viewModel.targetString)
+                }
                 Spacer(minLength: 0)
             }
             if viewModel.isMicrophoneAccessDenied {

@@ -924,3 +924,46 @@ important.
 `SettingsView.swift`, `DI/FrameFixture.swift`, `DI/FrameFixture+LeftHanded.swift`,
 `audio_listenUITests/Frames/` (catalogue, fixture configuration, walker),
 `audio_listenTests/HandednessTests.swift`.
+## 2026-12-27 — A tuning is its own instrument for progress, and one instrument for the player
+
+**Choice:** `Instrument.retuned(to:)` gives a tuned instrument the id `"\(familyID)@\(tuning.id)"`
+and keeps the plain family id for standard tuning, so everything saved before tunings existed
+still loads. Note progress, daily history, belt and Path are stored under that id and so are
+separate per tuning. `PlayerRecord.blackBeltInstrumentIDs` and `finishedPathInstrumentIDs` store
+the family id, so the far goals count instruments. The strings chosen for the drill
+(`GameAllowedStringsStore`) are kept per family, not per tuning. A custom tuning's id and name
+are derived from its notes (`custom-64-60-55-48-43-36`, "C G C G C E"). The selected tuning of
+every family is one dictionary under one key (`TuningStore.selectionKey`). The tuner measures
+against the nearest open string only when the tuning is not standard; in standard tuning it
+stays chromatic. The Advanced page opens over Settings as a full-screen cover, and the editor
+replaces the list inside it. Spec: `docs/superpowers/specs/2026-12-26-path-unlock-and-toolbox-design.md`,
+section "Tunings and progress"; plan: `docs/superpowers/plans/2026-12-27-path-unlock-and-toolbox.md`,
+Package 2.
+**Why:** The composite id needs no migration and no change to the three stores that already key
+by `instrument.id`. Allowed strings per family: the choice is "which strings am I practising",
+which a retune does not change, and a per-tuning copy would silently fall back to the lowest
+string each time the tuning changes. Derived custom ids mean no name field and no keyboard, an
+identical tuning cannot be added twice, and deleting a custom tuning then adding the same notes
+again finds its progress still there. One selection key lets `ContentView` observe tuning changes
+with a single `@AppStorage` and drop a focused drill built for the old tuning. A chromatic tuner
+in standard tuning leaves the existing tuner frames untouched.
+**Considered:** A stored `familyID` on `Instrument`; rejected because splitting the id is enough
+and the stored form would have to be kept in step with it. Renaming `InstrumentStanding.instrumentID`;
+rejected to keep the edit in `PlayerRecord` to the two inserts, since another package edits the
+same file. Allowed strings per tuning. Free-text names for custom tunings. Showing the open-string
+targets in the tuner in standard tuning too, which is arguably the better tuner but changes five
+approved frames; it is a one-line change in `AppDependencyContainer.makeTunerViewModel`. Pushing
+the Advanced page on a navigation stack; the app has none on iOS and the paywall already uses a
+cover. Retuning the chord tabs; voicings are standard-guitar shapes, so they stay on
+`Instruments.guitar`. The bass drop D (MIDI 26) sits below the custom-tuning floor of 28; the
+floor applies to custom tunings only, as the plan lists that tuning by name.
+**Prompted by:** Package 2 of the third round; `SelectedInstrumentStore` resolved ids only against
+`Instruments.all`, so a tuned instrument had nowhere to live.
+**Touches:** `Domain/Models/Tuning.swift`, `Tunings.swift`, `Instrument.swift`, `PlayerRecord.swift`,
+`Domain/UseCases/StringTuner.swift`, `Infrastructure/Game/TuningStore.swift`,
+`SelectedInstrumentStore.swift`, `GameAllowedStringsStore.swift`,
+`Presentation/Settings/AdvancedSettingsView.swift`, `TuningEditorView.swift`, `TuningTag.swift`,
+`SettingsView.swift`, `Presentation/Drill/DrillHeader.swift`, `DrillView.swift`,
+`Presentation/Tuner/`, `Presentation/Path/PathView.swift` (header names the tuning),
+`ContentView.swift`, `AppDependencyContainer.swift`, `DI/FrameFixture.swift`,
+`DI/FrameFixture+Tunings.swift`, the frame catalogue, `audio_listenTests/TuningTests.swift`.

@@ -46,7 +46,7 @@ final class AppDependencyContainer {
         allowedNoteNamesProvider = UserDefaultsAllowedNoteNamesProvider(store: allowedNoteNamesStore)
         drillProgressRepository = UserDefaultsDrillProgressRepository()
         playerRecordStore.bringUpToDate(
-            instruments: Instruments.all,
+            instruments: TuningStore().instrumentsInEveryTuning(of: Instruments.all),
             dailyHistoryStore: dailyHistoryStore,
             progressRepository: drillProgressRepository,
             now: overrides.clock.now()
@@ -90,7 +90,12 @@ final class AppDependencyContainer {
 
     @MainActor
     func makeTunerViewModel() -> TunerViewModel {
-        TunerViewModel(pitchDetector: overrides.makePitchDetector(), microphonePermission: overrides.microphonePermission)
+        let instrument = currentInstrument
+        return TunerViewModel(
+            pitchDetector: overrides.makePitchDetector(),
+            microphonePermission: overrides.microphonePermission,
+            retunedInstrument: instrument.tuningName == nil ? nil : instrument
+        )
     }
 
     @MainActor

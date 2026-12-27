@@ -40,6 +40,7 @@ struct DrillView: View {
         VStack(spacing: compact ? Spacing.small : Spacing.large) {
             DrillHeader(
                 title: focus?.title ?? "Fretboard Drill",
+                tuningName: instrument.tuningName,
                 sessionTally: viewModel.sessionTally,
                 comboCount: viewModel.comboCount,
                 beltRank: viewModel.beltRank,
