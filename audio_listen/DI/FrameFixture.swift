@@ -110,8 +110,8 @@ struct FrameFixture: Decodable {
         } catch {
             fatalError("Could not encode seeded history: \(error)")
         }
-        seedSprintBests(for: instrument)
         seedPath(for: instrument)
+        seedSprintBest(for: instrument, stats: stats)
         seedCollection(standing: InstrumentStanding.from(stats: stats, instrument: instrument, path: pathProgressBuilder))
         seedHandedness()
     }
