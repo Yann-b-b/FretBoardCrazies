@@ -6,7 +6,9 @@ struct PathMapLayout {
     static let chapterLabelHeight: CGFloat = 20
     static let waveHeight: CGFloat = 12
     static let markerSize: CGFloat = 50
-    static let bossMarkerSize: CGFloat = 62
+    static let bossMarkerSize: CGFloat = 54
+    static let bossBadgeSize: CGFloat = 70
+    static let starSize: CGFloat = 12
 
     let stageCount: Int
 
@@ -45,6 +47,7 @@ struct PathMapView: View {
     let progress: PathProgress
     let instrument: Instrument
     let selectedStageIndex: Int
+    let dayStreak: Int
     let onSelect: (PathStage) -> Void
 
     @EnvironmentObject private var notation: NotationSettings
@@ -53,6 +56,9 @@ struct PathMapView: View {
     private static let trailDash: [CGFloat] = [2, 16]
     private static let guideSize: CGFloat = 52
     private static let selectionRing: CGFloat = 3
+    private static let bossBadgePoints = 12
+    private static let bossBadgeDepth = 0.14
+    private static let lockedBossBadgeOpacity = 0.35
 
     private var layout: PathMapLayout { PathMapLayout(stageCount: progress.stages.count) }
     private var furthestIndex: Int? { progress.furthestStage?.index }
@@ -112,22 +118,29 @@ struct PathMapView: View {
             .position(x: centre.x - PathMapLayout.markerSize * 0.8, y: centre.y + Spacing.xSmall)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+        if dayStreak > 0 {
+            DayStreakBadge(count: dayStreak)
+                .padding(.horizontal, Spacing.small)
+                .padding(.vertical, Spacing.hairline)
+                .paperPanel(cornerRadius: Sizing.tapTarget / 2)
+                .position(x: centre.x - PathMapLayout.markerSize * 1.25, y: centre.y - Self.guideSize / 2)
+                .accessibilityIdentifier("path-day-streak")
+        }
     }
 
     private func stop(for stage: PathStage) -> some View {
         let status = progress.status(of: stage)
         let isSelected = stage.index == selectedStageIndex
         let learned = progress.learnedCounts[stage.index]
-        let markerSize = stage.kind == .boss ? PathMapLayout.bossMarkerSize : PathMapLayout.markerSize
+        let stars = progress.stars(of: stage)
+        let footprint = stage.kind == .boss ? PathMapLayout.bossBadgeSize : PathMapLayout.markerSize
         return Button {
             onSelect(stage)
         } label: {
             VStack(spacing: 0) {
-                Image(decorative: markerAsset(for: stage, status: status))
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: markerSize, height: markerSize)
-                    .padding(.top, (PathMapLayout.markerSize - markerSize) / 2)
+                marker(for: stage, status: status)
+                    .frame(width: footprint, height: footprint)
+                    .padding(.top, (PathMapLayout.markerSize - footprint) / 2)
                     .background {
                         if isSelected {
                             Circle()
@@ -135,22 +148,51 @@ struct PathMapView: View {
                                 .padding(-Spacing.xSmall)
                         }
                     }
-                Text(stopName(stage))
-                    .font(Typeface.caption)
-                    .foregroundStyle(status == .locked ? Palette.inkSoft : Palette.ink)
+                PathStarRow(earned: stars, size: PathMapLayout.starSize, isMuted: status == .locked)
                     .padding(.top, Spacing.xSmall)
-                Text("\(learned) / \(stage.items.count)")
-                    .font(Typeface.eyebrow)
-                    .monospacedDigit()
-                    .foregroundStyle(status == .complete ? Palette.jade : Palette.inkSoft)
+                HStack(spacing: Spacing.xSmall) {
+                    if stage.kind == .boss {
+                        Image(systemName: "crown.fill")
+                            .font(Typeface.eyebrow)
+                            .foregroundStyle(status == .locked ? Palette.inkSoft : Palette.amber)
+                    }
+                    Text(stopName(stage))
+                        .font(Typeface.caption)
+                        .foregroundStyle(status == .locked ? Palette.inkSoft : Palette.ink)
+                    Text("\(learned)/\(stage.items.count)")
+                        .font(Typeface.eyebrow)
+                        .monospacedDigit()
+                        .foregroundStyle(status == .complete ? Palette.jade : Palette.inkSoft)
+                }
+                .padding(.top, Spacing.hairline)
             }
             .lineLimit(1)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Stage \(stage.number), \(stopName(stage))\(stage.kind == .boss ? "" : " string"), \(stage.chapter.title)")
-        .accessibilityValue(accessibilityStatus(status, learned: learned, of: stage.items.count))
+        .accessibilityValue("\(accessibilityStatus(status, learned: learned, of: stage.items.count)), \(PathStarRow.spoken(stars))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private func marker(for stage: PathStage, status: PathStageStatus) -> some View {
+        let picture = Image(decorative: markerAsset(for: stage, status: status))
+            .resizable()
+            .scaledToFit()
+        switch stage.kind {
+        case .region:
+            picture
+        case .boss:
+            ZStack {
+                BossBadgeShape(points: Self.bossBadgePoints, depth: Self.bossBadgeDepth)
+                    .fill(Palette.amber.opacity(status == .locked ? Self.lockedBossBadgeOpacity : 1))
+                BossBadgeShape(points: Self.bossBadgePoints, depth: Self.bossBadgeDepth)
+                    .stroke(Palette.paper, lineWidth: Spacing.hairline)
+                picture
+                    .frame(width: PathMapLayout.bossMarkerSize, height: PathMapLayout.bossMarkerSize)
+            }
+        }
     }
 
     private func stopName(_ stage: PathStage) -> String {
@@ -176,5 +218,29 @@ struct PathMapView: View {
         case .open: "Open, \(learned) of \(total) learned"
         case .locked: "Not open yet"
         }
+    }
+}
+
+private struct BossBadgeShape: Shape {
+    let points: Int
+    let depth: Double
+
+    func path(in rect: CGRect) -> Path {
+        let centre = CGPoint(x: rect.midX, y: rect.midY)
+        let outerRadius = min(rect.width, rect.height) / 2
+        let innerRadius = outerRadius * (1 - depth)
+        var path = Path()
+        for corner in 0..<(points * 2) {
+            let angle = Double(corner) * .pi / Double(points) - .pi / 2
+            let radius = corner.isMultiple(of: 2) ? outerRadius : innerRadius
+            let point = CGPoint(x: centre.x + cos(angle) * radius, y: centre.y + sin(angle) * radius)
+            if corner == 0 {
+                path.move(to: point)
+            } else {
+                path.addLine(to: point)
+            }
+        }
+        path.closeSubpath()
+        return path
     }
 }

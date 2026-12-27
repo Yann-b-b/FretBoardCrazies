@@ -1,6 +1,7 @@
 enum AppTab: String, CaseIterable, Identifiable {
     case path
     case drill
+    case toolbox
     case chords
     case suggest
     case progress
@@ -14,6 +15,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .drill: "Drill"
         case .path: "Path"
+        case .toolbox: "Toolbox"
         case .chords: "Chords"
         case .suggest: "Suggest"
         case .progress: "Progress"
@@ -27,6 +29,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .drill: "guitars.fill"
         case .path: "map.fill"
+        case .toolbox: "wrench.and.screwdriver.fill"
         case .chords: "pianokeys"
         case .suggest: "wand.and.stars"
         case .progress: "chart.bar.fill"
@@ -50,6 +53,6 @@ extension AppTab {
 }
 
 enum ReleaseScope {
-    static let shippingTabs: [AppTab] = [.path, .drill, .progress, .achievements, .tuner, .settings]
-    static let pathPassRule = PathPassRule.either
+    static let shippingTabs: [AppTab] = [.path, .drill, .toolbox, .progress, .achievements, .tuner, .settings]
+    static let pathPassRule = PathPassRule.learnThenStars
 }

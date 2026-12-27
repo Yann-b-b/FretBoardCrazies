@@ -14,6 +14,7 @@ struct SprintResultCard: View {
     private var compact: Bool { verticalSizeClass == .compact }
     private var companionHeight: CGFloat { compact ? 96 : 140 }
     private var scoreSize: CGFloat { compact ? 64 : 88 }
+    private var starSize: CGFloat { compact ? 26 : 34 }
 
     private var heading: String {
         result.endedEarly ? "Sprint ended" : "Time is up"
@@ -24,9 +25,11 @@ struct SprintResultCard: View {
     }
 
     private var targetText: String {
-        result.reachedTarget
-            ? "Target of \(SprintRun.target) reached"
-            : "\(SprintRun.target - result.score) short of the target of \(SprintRun.target)"
+        if result.reachedTarget { return "Target of \(SprintRun.target) reached" }
+        guard let nextStarScore = PathStars.scoreForNextStar(afterBest: result.best) else {
+            return "\(SprintRun.target - result.score) short of the target of \(SprintRun.target)"
+        }
+        return "Next star at \(nextStarScore), target \(SprintRun.target)"
     }
 
     var body: some View {
@@ -36,6 +39,7 @@ struct SprintResultCard: View {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 Text(heading)
                     .eyebrowStyle()
+                PathStarRow(earned: PathStars.stars(forBest: result.best), size: starSize)
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
                     Text("\(result.score)")
                         .font(Typeface.display(scoreSize))

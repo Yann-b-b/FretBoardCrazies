@@ -24,12 +24,22 @@ enum WalkthroughCatalogue {
     private static let sessionGoal = 30
     private static let answersBeforeTheGoal = 4
     private static let answersPastTheGoal = 2
+    private static let answersThatLearnTheFirstStage = 10
+    private static let answersThatEarnOneStar = 21
+    private static let bossStage = "Stage 4"
+    private static let silence = FrameFixtureConfiguration.ScriptedPitch(midiNumber: -1, centsOffset: 0, amplitude: 0)
+    private static let playedA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
+    private static let oneA2EveryTwoAndAHalfSeconds = Array(repeating: silence, count: 9) + [playedA2]
+    private static let secondsForThreeHeardAnswers: TimeInterval = 9
 
     private static func recorded(
         progress: FrameFixtureConfiguration.Progress = .empty,
         collection: FrameFixtureConfiguration.Collection = .none,
         startingSessionCount: Int = 0,
-        startingTab: FrameFixtureConfiguration.Tab? = .drill
+        startingTab: FrameFixtureConfiguration.Tab? = .drill,
+        pitches: [FrameFixtureConfiguration.ScriptedPitch] = [],
+        habit: FrameFixtureConfiguration.Habit? = nil,
+        path: FrameFixtureConfiguration.PathOptions? = nil
     ) -> FrameFixtureConfiguration {
         FrameFixtureConfiguration(
             progress: progress,
@@ -37,11 +47,131 @@ enum WalkthroughCatalogue {
             startingSessionCount: startingSessionCount,
             startingTab: startingTab,
             motion: true,
-            showsTouches: true
+            showsTouches: true,
+            pitches: pitches,
+            habit: habit,
+            path: path
         )
     }
 
     static let walkthroughs: [Walkthrough] = [
+        Walkthrough(
+            name: "first-unlock",
+            fixture: recorded(startingTab: nil, path: FrameFixtureConfiguration.PathOptions(unseenLessons: true)),
+            steps: [
+                .pause(glance),
+                .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
+                .pause(read),
+                .tap("Got it", effect: .shows("Lesson")),
+                .pause(glance),
+                .tap("Start session", effect: .shows("Start")),
+                .pause(glance),
+                .tap("Start", effect: .shows("End")),
+                .answerCorrectly(times: answersThatLearnTheFirstStage),
+                .tap("End", effect: .shows("Continue")),
+                .tap("Back to the Path", effect: .shows("Got it")),
+                .pause(read),
+                .tap("Got it", effect: .shows("Lesson")),
+                .pause(read),
+                .tapWithoutWaiting("Stage 1"),
+                .pause(read)
+            ]
+        ),
+        Walkthrough(
+            name: "sprint-speed-bar",
+            fixture: recorded(
+                progress: .pathStarted,
+                startingTab: .path,
+                habit: FrameFixtureConfiguration.Habit(streakDays: 3),
+                path: FrameFixtureConfiguration.PathOptions(sprintBestsFromStageOne: [60, 45])
+            ),
+            steps: [
+                .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
+                .pause(read),
+                .tap("Sprint", effect: .shows("Start")),
+                .pause(glance),
+                .tap("Start", effect: .shows("End")),
+                .answerCorrectly(times: answersThatEarnOneStar),
+                .pause(glance),
+                .tap("End", effect: .shows("Again")),
+                .pause(read),
+                .tap("Back to the Path", effect: .shows("Start session")),
+                .pause(read)
+            ]
+        ),
+        Walkthrough(
+            name: "boss",
+            fixture: recorded(progress: .pathPastFirstBoss, startingTab: .path, habit: FrameFixtureConfiguration.Habit(streakDays: 3)),
+            steps: [
+                .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
+                .pause(glance),
+                .tapWithoutWaiting(bossStage),
+                .pause(read),
+                .tap("Sprint", effect: .shows("Start")),
+                .pause(read),
+                .tap("Start", effect: .shows("End")),
+                .answerCorrectly(times: answersThatEarnOneStar),
+                .tap("End", effect: .shows("Again")),
+                .pause(read),
+                .tap("Back to the Path", effect: .shows("Start session")),
+                .pause(glance),
+                .tapWithoutWaiting(bossStage),
+                .pause(read)
+            ]
+        ),
+        Walkthrough(
+            name: "hands-free",
+            mode: .instrument,
+            fixture: recorded(pitches: oneA2EveryTwoAndAHalfSeconds),
+            steps: [
+                .pause(glance),
+                .tap(FrameScenario.Mode.instrument.rawValue, effect: .hides(FrameScenario.Mode.instrument.rawValue)),
+                .pause(glance),
+                .tap("Strings", effect: .shows("Several strings")),
+                .tap("Several strings", effect: .shows("E · A")),
+                .tap("E · A", effect: .hides("Several strings")),
+                .tap("Note", effect: .shows("All notes")),
+                .tap("A", effect: .hides("All notes")),
+                .pause(glance),
+                .tap("Hands-free", effect: .selectsTheButton),
+                .pause(read),
+                .tap("Start", effect: .shows("End")),
+                .pause(secondsForThreeHeardAnswers),
+                .tap("End", effect: .shows("Start")),
+                .pause(glance),
+                .tapWithoutWaiting("Hands-free"),
+                .pause(glance)
+            ]
+        ),
+        Walkthrough(name: "explorers", fixture: recorded(startingTab: .path), steps: [
+            .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
+            .pause(glance),
+            .tap("Toolbox", effect: .selectsTheButton),
+            .pause(read),
+            .tap("Chord chart", effect: .shows("Back to the Toolbox")),
+            .pause(read),
+            .tap("A root", effect: .selectsTheButton),
+            .pause(glance),
+            .tap("Type", effect: .shows("Minor 7")),
+            .tap("Minor 7", effect: .hides("Minor 7")),
+            .tapWithoutWaiting("Hear it"),
+            .pause(read),
+            .tap("Back to the Toolbox", effect: .shows("Scale explorer")),
+            .pause(glance),
+            .tap("Scale explorer", effect: .shows("Back to the Toolbox")),
+            .pause(glance),
+            .tap("Root", effect: .shows("A#")),
+            .tap("A", effect: .hides("A#")),
+            .tap("Scale", effect: .shows("Minor pentatonic")),
+            .tap("Minor pentatonic", effect: .hides("Blues")),
+            .pause(read),
+            .tap("One position", effect: .selectsTheButton),
+            .pause(glance),
+            .tapWithoutWaiting("Next position"),
+            .pause(read),
+            .tap("Back to the Toolbox", effect: .shows("Backing track")),
+            .pause(glance)
+        ]),
         Walkthrough(name: "first-launch", fixture: recorded(startingTab: nil), steps: [
             .pause(read),
             .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),

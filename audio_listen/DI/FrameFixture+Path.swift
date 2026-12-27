@@ -5,6 +5,7 @@ extension FrameFixture {
     struct PathOptions: Decodable {
         let unseenLessons: Bool
         let testedOutStageNumbers: [Int]
+        let sprintBestsFromStageOne: [Int]
     }
 
     var pathProgressBuilder: PathProgressBuilder {
@@ -20,6 +21,9 @@ extension FrameFixture {
         let bests = SprintBestStore()
         for stage in GuidedPath.stages(for: instrument) where testedOut.contains(stage.number) {
             _ = bests.record(score: SprintRun.target, forStage: stage.id, instrument: instrument)
+        }
+        for (stage, best) in zip(GuidedPath.stages(for: instrument), path?.sprintBestsFromStageOne ?? []) {
+            _ = bests.record(score: best, forStage: stage.id, instrument: instrument)
         }
     }
 }

@@ -8,6 +8,7 @@ struct PathView: View {
     @StateObject private var viewModel: PathViewModel
     @ObservedObject private var sessionUnderWay: SessionProgress
     private let hasSessionUnderWay: Bool
+    private let dayStreak: Int
 
     @EnvironmentObject private var notation: NotationSettings
 
@@ -15,10 +16,12 @@ struct PathView: View {
     private static let noteDotSize: CGFloat = 12
     private static let summaryBarWidth: CGFloat = 60
     private static let summaryBarHeight: CGFloat = 8
+    private static let cardStarSize: CGFloat = 18
 
     init(
         makeViewModel: @escaping () -> PathViewModel,
         sessionUnderWay: SessionProgress?,
+        dayStreak: Int,
         onStartSession: @escaping (FocusedDrill) -> Void,
         onContinueSession: @escaping () -> Void,
         onFreePractice: @escaping () -> Void
@@ -28,6 +31,7 @@ struct PathView: View {
         self.onContinueSession = onContinueSession
         self.onFreePractice = onFreePractice
         hasSessionUnderWay = sessionUnderWay != nil
+        self.dayStreak = dayStreak
         _sessionUnderWay = ObservedObject(wrappedValue: sessionUnderWay ?? SessionProgress(tally: SessionTally(goal: SessionGoal.standard.correctAnswers)))
     }
 
@@ -43,7 +47,7 @@ struct PathView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 header
-                PathMapView(progress: progress, instrument: instrument, selectedStageIndex: viewModel.selectedStageIndex, onSelect: viewModel.select)
+                PathMapView(progress: progress, instrument: instrument, selectedStageIndex: viewModel.selectedStageIndex, dayStreak: dayStreak, onSelect: viewModel.select)
                     .id(progress.furthestStage?.index)
                 HStack(alignment: .top, spacing: Spacing.medium) {
                     if let lesson = viewModel.lessonOnShow {
@@ -143,10 +147,11 @@ struct PathView: View {
                     Button("Practise these notes") { onStartSession(viewModel.unlockedNotesDrill()) }
                         .buttonStyle(.sticker(.quiet))
                         .fixedSize()
-                    Text(howItWasFinished(stage))
+                    Text(nextStarNote(for: stage))
                         .font(Typeface.caption)
                         .foregroundStyle(Palette.jade)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel("\(howItWasFinished(stage)). \(nextStarNote(for: stage))")
                 }
             } else {
                 Text(stageNote(for: stage, status: status))
@@ -170,11 +175,21 @@ struct PathView: View {
 
     private func sprintBestTag(for stage: PathStage) -> some View {
         let best = progress.sprintBest(of: stage)
-        return Label(best > 0 ? "Sprint best \(best) / \(SprintRun.target)" : "No sprint yet", systemImage: "stopwatch.fill")
-            .font(Typeface.caption)
-            .foregroundStyle(best >= SprintRun.target ? Palette.jade : Palette.inkSoft)
-            .lineLimit(1)
-            .fixedSize()
+        return HStack(spacing: Spacing.small) {
+            Text(best > 0 ? "Sprint best \(best)" : "No sprint yet")
+                .font(Typeface.caption)
+                .foregroundStyle(best >= SprintRun.target ? Palette.jade : Palette.inkSoft)
+                .lineLimit(1)
+                .fixedSize()
+            PathStarRow(earned: progress.stars(of: stage), size: Self.cardStarSize)
+        }
+    }
+
+    private func nextStarNote(for stage: PathStage) -> String {
+        guard let nextScore = PathStars.scoreForNextStar(afterBest: progress.sprintBest(of: stage)) else {
+            return "All \(PathStars.scores.count) stars"
+        }
+        return "Next star at \(nextScore)"
     }
 
     private func noteChipRow(_ items: [DrillItemKey]) -> some View {
@@ -236,7 +251,7 @@ struct PathView: View {
     private func whatFinishes(_ stage: PathStage) -> String {
         let needed = PathProgress.learnedNeeded(in: stage)
         switch progress.rule {
-        case .learnThenStars: return "Learn \(needed) to finish this stage."
+        case .learnThenStars: return "Learn \(needed) to finish it. Sprint for stars: \(nextStarNote(for: stage).lowercased())."
         case .sprintOnly: return "Score \(SprintRun.target) in its sprint to finish this stage."
         case .either: return "Learn \(needed) or score \(SprintRun.target) in its sprint to finish."
         }
@@ -284,9 +299,12 @@ struct PathView: View {
                 .buttonStyle(.sticker(.primary, fillsWidth: true))
                 .disabled(session.isEmpty)
                 if let stage = viewModel.selectedStage {
-                    Button(progress.status(of: stage) == .locked ? "Test out" : "Sprint") {
+                    Button {
                         onStartSession(viewModel.sprintDrill(for: stage))
+                    } label: {
+                        Label(progress.status(of: stage) == .locked ? "Test out" : "Sprint", systemImage: "star.fill")
                     }
+                    .accessibilityHint("One minute on this stage's notes for up to \(PathStars.scores.count) stars")
                     .buttonStyle(.sticker(.quiet))
                 }
             }

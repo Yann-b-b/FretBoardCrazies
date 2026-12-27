@@ -3,8 +3,8 @@ import Testing
 @testable import audio_listen
 
 struct AppTabTests {
-    @Test func theRailShowsThePathFirstThenTheDrill() {
-        #expect(ReleaseScope.shippingTabs == [.path, .drill, .progress, .achievements, .tuner, .settings])
+    @Test func theRailShowsThePathFirstThenTheDrillThenTheToolbox() {
+        #expect(ReleaseScope.shippingTabs == [.path, .drill, .toolbox, .progress, .achievements, .tuner, .settings])
     }
 
     @Test func theAppOpensOnThePathTheFirstTimeAndThenWhereThePlayerLastWas() {

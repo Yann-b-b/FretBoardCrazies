@@ -1233,3 +1233,43 @@ argument would pin the value so it could not be switched off).
 `AppDependencyContainer.swift`, `Presentation/Drill/` (`HandsFreeCoordinator`, `HandsFreeToggle`,
 `DrillViewModel`, `DrillView`, `DrillSetupRow`, `DrillControlRow`, `FocusedDrill`),
 `Presentation/Settings/` (`SettingsView`, `SpeechRateRow`), `FrameCatalogue+HandsFree.swift`.
+## 2026-12-27 — Variant A `next-trail`: the trail keeps its shape, stars are what a sprint is for, and the Toolbox is a seventh tab
+**Choice:** The pass rule on this branch is `ReleaseScope.pathPassRule = .learnThenStars`. The
+trail map stays as it was and gains three things. Every stop carries `PathStarRow`, three stars
+filled from the stage's best sprint by `PathStars` (20, 40, 60) with outlines for the ones not yet
+earned, and the stop's name and learned count share one line under them so the map keeps its
+150 points of height. A boss stop is drawn on a twelve-point amber sunburst (`BossBadgeShape`,
+70 points against a region's 50) with a crown before its name. `DayStreakBadge` sits in a small
+paper tag at Riff's shoulder on the map whenever the streak is above zero; `ContentView` hands the
+count to `PathView` from the player record. The stage card shows the same stars beside "Sprint
+best N", says "Sprint for stars: next star at N" on an unfinished stage and "Next star at N" or
+"All 3 stars" beside "Practise these notes" on a finished one, and the session card's sprint
+button carries a star. The sprint result card shows the stage's stars under its heading and
+"Next star at N, target 60" in place of "N short of the target". The Toolbox is `AppTab.toolbox`,
+third in the rail: `ToolboxView` lists the four tools as cards and opens `ToolboxToolView`; the
+tool's header (`ToolboxScreen`) shows a round back button whenever the `leaveToolboxTool`
+environment action is set. The open tool is held by `ContentView`, so it is still open after a
+visit to another tab, and the fixture's `startingTool` now opens the Toolbox tab on that tool.
+Leaving the Drill tab in microphone mode now ends the drill and stops its input engine
+(`DrillViewModel.leaveDrill`), because a Toolbox tool's chord player takes the audio session for
+playback. Hands-free stays the round ear button on the drill's setup row in microphone mode.
+**Why:** Under `.learnThenStars` a stage finishes when its notes are learned and a boss finishes
+with its regions, so nothing but the stars asks the player to come back; they therefore show
+everywhere a stage shows, always as three places with the empty ones outlined. Stars and the
+count on one line cost no height, where a row of their own would have pushed the boss's text out
+of the map panel. The sunburst sits behind the marker rather than above it because every chapter
+label, and the last boss's own "Whole neck" label, occupies the band above a raised stop. The
+back button lives in the one header all four tools share, so no tool needed a change.
+**Considered:** A crown above the boss marker (collides with the chapter label on the last
+stage). The streak in the Path header (not beside Riff, which is what the owner asked for). Stars
+only on finished stages (an unfinished stage's sprint would then look like it earns nothing).
+Presenting tools as a sheet over the Toolbox list (a second navigation idiom, and a sheet over a
+running drill is the audio hazard the Toolbox package warned about). Keeping the drill's engine
+running across tabs as before (two owners of the audio session once the Toolbox is one tap away).
+**Prompted by:** The variants table of `docs/superpowers/plans/2026-12-27-path-unlock-and-toolbox.md`
+(spec: `docs/superpowers/specs/2026-12-26-path-unlock-and-toolbox-design.md`, column A).
+**Touches:** `Presentation/Root/AppTab.swift`, `ContentView.swift`, `Presentation/Path/`
+(`PathMapView`, `PathView`, `PathStarRow`), `Presentation/Toolbox/` (`ToolboxView`,
+`ToolboxControls`), `Presentation/Drill/` (`SprintResultCard`, `DrillViewModel`, `DrillView`),
+`DI/FrameFixture.swift`, `DI/FrameFixture+Path.swift`, the frame and walkthrough catalogues,
+`AppTabTests`, `DrillViewModelTests`.

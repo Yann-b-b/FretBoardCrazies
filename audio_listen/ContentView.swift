@@ -14,23 +14,20 @@ struct ContentView: View {
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
     @AppStorage(TuningStore.selectionKey) private var selectedTunings = Data()
-    @State private var selection = AppDependencyContainer.shared.startingTab
+    @State private var selection = AppDependencyContainer.shared.startingToolboxTool == nil ? AppDependencyContainer.shared.startingTab : .toolbox
     @State private var focusedDrill: FocusedDrill?
-    @State private var toolOpenedAtLaunch = AppDependencyContainer.shared.startingToolboxTool
+    @State private var openTool = AppDependencyContainer.shared.startingToolboxTool
 
     var body: some View {
         #if os(iOS)
-        openScreen
+        screen(for: selection)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaInset(edge: .leading, spacing: 0) {
                 NavRail(selection: $selection)
                     .environmentObject(container.unlockNotices)
                     .padding(.leading, Spacing.hairline)
             }
-            .onChange(of: selection) { _, openTab in
-                toolOpenedAtLaunch = nil
-                rememberOpenTab(openTab)
-            }
+            .onChange(of: selection) { _, openTab in rememberOpenTab(openTab) }
             .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
             .onChange(of: selectedTunings) { _, _ in focusedDrill = nil }
         #else
@@ -45,15 +42,6 @@ struct ContentView: View {
         .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
         .onChange(of: selectedTunings) { _, _ in focusedDrill = nil }
         #endif
-    }
-
-    @ViewBuilder
-    private var openScreen: some View {
-        if let toolOpenedAtLaunch {
-            ToolboxToolView(tool: toolOpenedAtLaunch)
-        } else {
-            screen(for: selection)
-        }
     }
 
     private func rememberOpenTab(_ tab: AppTab) {
@@ -77,6 +65,7 @@ struct ContentView: View {
             PathView(
                 makeViewModel: container.makePathViewModel,
                 sessionUnderWay: focusedDrill?.origin == .path ? focusedDrill?.session?.countProgress : nil,
+                dayStreak: container.playerRecordStore.dayStreak(now: container.clock.now()),
                 onStartSession: startFocusedDrill,
                 onContinueSession: { selection = .drill },
                 onFreePractice: practiseFreely
@@ -84,6 +73,8 @@ struct ContentView: View {
             .id(container.currentInstrument.id)
         case .drill:
             drill
+        case .toolbox:
+            ToolboxView(openTool: $openTool)
         case .chords:
             ChordProgressionView(
                 session: container.makeProgressionSession(),

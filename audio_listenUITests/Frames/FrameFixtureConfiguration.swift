@@ -3,7 +3,7 @@ import Foundation
 
 struct FrameFixtureConfiguration: Encodable {
     enum Progress: String, Encodable {
-        case empty, nearYellowBelt, pathStarted, pathAhead, midway, complete
+        case empty, nearYellowBelt, pathStarted, pathAhead, pathPastFirstBoss, midway, complete
     }
 
     enum Collection: String, Encodable {
@@ -11,7 +11,7 @@ struct FrameFixtureConfiguration: Encodable {
     }
 
     enum Tab: String, Encodable {
-        case path, drill, progress, achievements, tuner, settings
+        case path, drill, toolbox, progress, achievements, tuner, settings
     }
 
     enum Tool: String, Encodable {
@@ -42,6 +42,7 @@ struct FrameFixtureConfiguration: Encodable {
     struct PathOptions: Encodable {
         var unseenLessons = false
         var testedOutStageNumbers: [Int] = []
+        var sprintBestsFromStageOne: [Int] = []
     }
 
     static let environmentVariable = "FRAME_FIXTURE"

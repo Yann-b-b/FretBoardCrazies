@@ -45,8 +45,9 @@ private final class StubNoteInputSource: NoteInputSource {
     let subject = PassthroughSubject<Note, Never>()
     var notes: AnyPublisher<Note, Never> { subject.eraseToAnyPublisher() }
     private(set) var startCalled = false
+    private(set) var stopCount = 0
     func start() throws { startCalled = true }
-    func stop() {}
+    func stop() { stopCount += 1 }
 }
 
 @MainActor
@@ -400,6 +401,30 @@ struct DrillViewModelTests {
         source.subject.send(Note(.e, octave: 2))
         try? await Task.sleep(for: .milliseconds(50))
         #expect(vm.lastWrongPosition == nil)
+    }
+
+    @Test @MainActor func leavingAMicrophoneDrillEndsItAndReleasesTheInputSoAToolCanTakeTheAudioSession() {
+        let source = StubNoteInputSource()
+        let (vm, _) = makeViewModel(source: source, clock: FakeClock(), scheduler: FakeScheduler(), countdownEnabled: false)
+        vm.start()
+        #expect(source.startCalled)
+        vm.leaveDrill()
+        #expect(vm.state == .idle)
+        #expect(source.stopCount == 1)
+        vm.leaveDrill()
+        #expect(source.stopCount == 1)
+    }
+
+    @Test @MainActor func leavingADrillThatNeverListenedOrIsPlayedByTouchLeavesTheInputAlone() {
+        let source = StubNoteInputSource()
+        let (idle, _) = makeViewModel(source: source, clock: FakeClock(), scheduler: FakeScheduler(), countdownEnabled: false)
+        idle.leaveDrill()
+        #expect(source.stopCount == 0)
+        let (touch, _) = makeTouchViewModel()
+        touch.start()
+        let stateBefore = touch.state
+        touch.leaveDrill()
+        #expect(touch.state == stateBefore)
     }
 }
 

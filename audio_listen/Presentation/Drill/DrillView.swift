@@ -89,7 +89,7 @@ struct DrillView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { viewModel.leaveHandsFreeDrill() }
         }
-        .onDisappear { viewModel.leaveHandsFreeDrill() }
+        .onDisappear { viewModel.leaveDrill() }
         .sensoryFeedback(trigger: viewModel.state, stateFeedback)
         .sensoryFeedback(trigger: viewModel.lastWrongPosition) { _, wrongPosition in
             wrongPosition == nil ? nil : .error

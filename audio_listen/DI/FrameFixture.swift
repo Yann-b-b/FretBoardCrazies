@@ -4,7 +4,7 @@ import Foundation
 
 struct FrameFixture: Decodable {
     enum Progress: String, Decodable {
-        case empty, nearYellowBelt, pathStarted, pathAhead, midway, complete
+        case empty, nearYellowBelt, pathStarted, pathAhead, pathPastFirstBoss, midway, complete
     }
 
     enum Collection: String, Decodable {
@@ -206,6 +206,8 @@ struct FrameFixture: Decodable {
             return seededPathStats(for: instrument, learnedStageNumbers: [1, 2], attemptedStageNumber: 3)
         case .pathAhead:
             return seededPathStats(for: instrument, learnedStageNumbers: [1, 3], attemptedStageNumber: 2)
+        case .pathPastFirstBoss:
+            return seededPathStats(for: instrument, learnedStageNumbers: [1, 2, 3], attemptedStageNumber: 5)
         case .midway:
             boxes = keys.indices.map { ($0 * 7 + $0 / 5) % (DrillTuning.maxBox + 1) }
         case .complete:

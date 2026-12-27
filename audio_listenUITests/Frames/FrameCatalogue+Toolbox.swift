@@ -7,8 +7,19 @@ extension FrameCatalogue {
     }
 
     static let toolboxScenarios: [FrameScenario] = [
+        FrameScenario(name: "toolbox", fixture: FrameFixtureConfiguration(startingTab: .toolbox)) { walker in
+            try walker.capture("list", expect: "Toolbox selected third in a seven-icon rail; title 'Toolbox' with one line saying the four tools are free to open; four cards in two rows of two, 'Chord chart', 'Scale explorer', 'Chord progression' and 'Backing track', each with a round accent icon, a one- or two-line description in full and a chevron, all four fully on screen, no lock anywhere")
+            try walker.tapButton("Scale explorer", effect: .shows("Back to the Toolbox"))
+            try walker.capture("tool-open", expect: "The scale explorer opened from the list: a round back button with a chevron at the left of the title 'Scale explorer', Root and Scale chips in full at the right, Toolbox still selected in the rail")
+            try walker.tapButton("Back to the Toolbox", effect: .shows("Backing track"))
+            try walker.tapButton("Backing track", effect: .shows("Back to the Toolbox"))
+            try walker.capture("other-tool", expect: "The backing track opened after going back to the list: back button, title 'Backing track', Loop and Key chips in full, nothing in the header clipped or overlapping")
+            try walker.tapButton("Drill", effect: .selectsTheButton)
+            try walker.tapButton("Toolbox", effect: .selectsTheButton)
+            try walker.capture("kept-open", expect: "Back on the Toolbox tab after a visit to the Drill: the backing track is still the open tool, with its back button")
+        },
         FrameScenario(name: "toolbox-chord-chart", fixture: FrameFixtureConfiguration(startingTool: .chordChart)) { walker in
-            try walker.capture("c-major", expect: "Title 'Chord chart', Root C and Type Major chips, a 15-fret guitar neck with the C major barre shape at fret 8 (strings 6 to 1: C G C E G C), roots in the accent colour, 'Low E root / A root' chips, a caption spelling C E G and the root fret, a 'Hear it' button, fret numbers under the neck, nothing clipped")
+            try walker.capture("c-major", expect: "Toolbox selected in the rail, a round back button with a chevron left of the title 'Chord chart', Root C and Type Major chips, a 15-fret guitar neck with the C major barre shape at fret 8 (strings 6 to 1: C G C E G C), roots in the accent colour, 'Low E root / A root' chips, a caption spelling C E G and the root fret, a 'Hear it' button, fret numbers under the neck, nothing clipped")
             try walker.tapButton("A root", effect: .selectsTheButton)
             try walker.capture("a-string-shape", expect: "The C major shape rooted on the A string at fret 3 (strings 5 to 1: C G C E G), a cross on the unplayed low E string, caption 'root at fret 3'")
             try walker.tapButton("Type", effect: .shows("Minor 7"))
@@ -25,7 +36,7 @@ extension FrameCatalogue {
             try walker.capture("chord-notes", expect: "A four-string neck with every C, E and G marked up to fret 15, C in the accent colour, no shape chips, and one line saying fingered shapes need a guitar in standard tuning")
         },
         FrameScenario(name: "toolbox-scales", fixture: FrameFixtureConfiguration(startingTool: .scaleExplorer)) { walker in
-            try walker.capture("c-major", expect: "Title 'Scale explorer', Root C and Scale Major chips, every natural note marked and named on a 15-fret guitar neck, each C in the accent colour, no sharps marked, 'Whole neck' selected, caption 'C major: C D E F G A B'")
+            try walker.capture("c-major", expect: "A round back button left of the title 'Scale explorer', Root C and Scale Major chips, every natural note marked and named on a 15-fret guitar neck, each C in the accent colour, no sharps marked, 'Whole neck' selected, caption 'C major: C D E F G A B'")
             try walker.tapButton("Root", effect: .shows("A#"))
             try walker.capture("root-choices", expect: "Root chooser open with the twelve note names in two rows, C selected, all on screen")
             try walker.tapButton("A", effect: .hides("A#"))
@@ -53,7 +64,7 @@ extension FrameCatalogue {
             try walker.capture("c-major", expect: "A five-string banjo neck with the short fifth string starting at fret 5 and no dots before it, C major marked on every string")
         },
         FrameScenario(name: "toolbox-progression", fixture: FrameFixtureConfiguration(startingTool: .progression)) { walker in
-            try walker.capture("default", expect: "Title 'Progression', Key C major chip, Saved 0 chip, a save button and Play; a timeline C G Am F with C selected, move and remove buttons and 'Suggest one'; an Add row with C Dm Em F G Am and a Triads/Sevenths switch; the C major shape on the neck")
+            try walker.capture("default", expect: "A round back button left of the title 'Progression', then Key C major chip, Saved 0 chip, a save button and Play, all in full on one line; a timeline C G Am F with C selected, move and remove buttons and 'Suggest one'; an Add row with C Dm Em F G Am and a Triads/Sevenths switch; the C major shape on the neck")
             try walker.tapButton("Key", effect: .shows("Minor"))
             try walker.capture("key-choices", expect: "Key chooser open with a Major/Minor switch above the twelve key notes in two rows, Major and C selected, all on screen")
             try walker.tapButton("G", effect: .hides("Minor"))
@@ -95,7 +106,7 @@ extension FrameCatalogue {
             try walker.capture("second-saved", expect: "Saved chip reading 2 with timeline Am F, no lock card: Pro saves more than one progression")
         },
         FrameScenario(name: "toolbox-backing-track", fixture: FrameFixtureConfiguration(startingTool: .backingTrack)) { walker in
-            try walker.capture("stopped", expect: "Title 'Backing track', Loop I–V–vi–IV and Key C major chips; a row of bars C G Am F, four grey beat dots and Play; a tempo slider at 90 BPM, a Click switch on, Pentatonic selected; C major pentatonic (C D E G A) across the neck with C in the accent colour and a line naming the scale")
+            try walker.capture("stopped", expect: "A round back button left of the title 'Backing track', Loop I–V–vi–IV and Key C major chips; a row of bars C G Am F, four grey beat dots and Play; a tempo slider at 90 BPM, a Click switch on, Pentatonic selected; C major pentatonic (C D E G A) across the neck with C in the accent colour and a line naming the scale")
             try walker.tapButton("Play", effect: .shows("Stop"))
             try walker.capture("playing", expect: "Stop in place of Play, the first bar C in the jade 'sounding' colour, the first beat dot lit")
             try walker.tapButton("Full scale", effect: .selectsTheButton)

@@ -5,9 +5,14 @@ struct ToolboxScreen<Controls: View, Content: View>: View {
     @ViewBuilder let controls: Controls
     @ViewBuilder let content: Content
 
+    @Environment(\.leaveToolboxTool) private var leaveTool
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             HStack(spacing: Spacing.small) {
+                if let leaveTool {
+                    ToolboxIconButton(systemImage: "chevron.left", label: "Back to the Toolbox", action: leaveTool)
+                }
                 Text(title)
                     .screenTitleStyle()
                     .layoutPriority(1)

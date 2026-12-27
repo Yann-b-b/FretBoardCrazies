@@ -180,6 +180,14 @@ final class DrillViewModel: ObservableObject {
         halt()
     }
 
+    func leaveDrill() {
+        leaveHandsFreeDrill()
+        guard touchSubmit == nil, engineStarted else { return }
+        if state != .idle { halt() }
+        input.stop()
+        engineStarted = false
+    }
+
     private func halt() {
         handsFree?.stop()
         countdownToken = nil
