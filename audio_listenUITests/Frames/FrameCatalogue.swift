@@ -464,7 +464,7 @@ enum FrameCatalogue {
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("banjo-selected", expect: "Five instrument tiles each with its sprite and name, Banjo selected, nothing truncated")
         }
-    ]
+    ] + toolboxScenarios
 
     static func scenarios(named commaSeparatedNames: String) throws -> [FrameScenario] {
         let names = Set(commaSeparatedNames.split(separator: ",").map(String.init))

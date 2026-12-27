@@ -54,6 +54,7 @@ struct FrameFixture: Decodable {
     let startingCombo: Int
     let startingSessionCount: Int
     let startingTab: String?
+    let startingTool: String?
     let sessionGoal: Int?
     let motion: Bool
     let showsTouches: Bool

@@ -833,3 +833,57 @@ files, `FretboardGeometry`, `FretboardView`, `FocusedDrill`),
 `audio_listen/Domain/Protocols/AnswerRecordKeeping.swift`,
 `audio_listen/Domain/Models/SessionProgress.swift`, the two stores' conformances,
 `AppDependencyContainer`, `audio_listenTests/RecordAnswerUseCaseTests.swift`.
+
+## 2026-12-27 — Toolbox: four tools on the drill's own neck, sound behind a Domain protocol
+
+**Choice:** Package 7 of
+`docs/superpowers/plans/2026-12-27-path-unlock-and-toolbox.md` (spec:
+`docs/superpowers/specs/2026-12-26-path-unlock-and-toolbox-design.md`, Tier 2). The chord chart,
+scale explorer, progression editor and backing track all draw through `ToolboxBoardView`, which
+is the drill's `FretboardView` with labelled dots laid over it from the same `FretboardGeometry`.
+`FretboardView` gained one optional parameter, `fretCount` (12 by default, so the drill is
+unchanged), and an inlay at fret 15. The tools show `min(instrument.fretCount, 15)` frets of
+whichever instrument is selected. `ToolboxToolView(tool:)` is the only entry point; it takes its
+dependencies from the container, so a variant can place it anywhere. No tab was added: the frame
+fixture's `startingTool` opens a tool in place of the selected tab until a tab is tapped.
+Fingered chord shapes are offered only when the instrument's strings equal the standard guitar's
+(`Voicings.suit`); every other instrument, and later any retuned guitar, gets the chord's notes
+across the neck and one line saying so. Major and minor triads were added beside the 23 engine
+qualities (`ChordQualities.triads`, found by `byId` but kept out of `all`), with barre shapes on
+the low E string and, for the five commonest chords, on the A string (`Voicings+Chart.swift`).
+A scale "position" is a five-fret window starting at each scale note on the lowest full-length
+string, which holds every note of the scale on all five instruments. Playback timing is the pure
+`BackingTrackRun` (beats from the injected clock, one chord per four-beat bar, 60–180 BPM);
+`BackingTrackSession` polls it through the injected scheduler and is shared by the editor's Play
+and the backing track. Sound is `ChordAudioPlaying` in Domain, `SynthChordPlayer` (AVAudioEngine
+source node, decaying sine partials, a strum and a click) in Infrastructure, and
+`SilentChordPlayer` whenever `soundEffectsEnabled` is off, which a frame fixture always is. Saved
+progressions live in `SavedProgressionStore`; the first is free, a new one beyond that throws
+`proRequired` unless Pro, and replacing or deleting an existing one is always allowed.
+**Why:** One neck renderer means left-handed mode, tunings and board looks reach the tools with no
+further work beyond passing the handedness to one more `FretboardGeometry`. Keeping triads out of
+`ChordQualities.all` leaves the suggestion engine's 23-quality contract and its tests untouched.
+A fret window is the only definition of a position that is right for fourths, fifths, re-entrant
+and drone-string tunings alike. Computing the beat from the clock rather than counting timer
+ticks keeps tempo changes and tests exact.
+**Considered:** A new Toolbox neck view with its own drawing, or extending `ChordFretboardView`;
+rejected as a third and second renderer with their own colours and fixed six strings. Showing all
+24 frets of a guitar; rejected because note names stop being readable in landscape. Classic
+two- and three-note-per-string boxes; rejected because they are only defined for fourths tunings.
+Flat spellings (E♭, B♭) for chords and scales; left out because the whole app names notes with
+sharps only and `ChordNaming` follows that. Reusing `ProgressionSession`; not used, because it
+steps by hand and holds reveal state the tools do not have. Sample-accurate scheduling of the
+click inside the audio engine; left for later, the first version sounds each beat when the
+polled clock reaches it (10 ms poll).
+**Prompted by:** The owner's wish for a chord chart, scale explorer, chord progression and
+backing track after the competitor walk, and the lead's instruction that the tools must not fork
+another fretboard while left-handed mode and tunings are being built beside them.
+**Touches:** `audio_listen/Presentation/Toolbox/`, `audio_listen/Domain/Models/` (`Scale`,
+`Scales`, `CommonProgressions`, `ProgressionDraft`, `SavedProgression`, `BackingTrackRun`,
+`Voicings+Chart`, and `Codable` on `Key`, `Mode`, `ProgressionStep`),
+`audio_listen/Domain/UseCases/` (`NeckNotes`, `ScaleNotes`, `ChordSound`, `KeyChords`),
+`audio_listen/Domain/Protocols/ChordAudioPlaying.swift`, `audio_listen/Infrastructure/Audio/`
+(`SynthChordPlayer`, `SilentChordPlayer`), `audio_listen/Infrastructure/Game/SavedProgressionStore.swift`,
+`audio_listen/DI/AppDependencyContainer+Toolbox.swift`, `audio_listen/DI/FrameFixture+Toolbox.swift`,
+one line each in `FrameFixture.swift`, `FretboardView.swift` (three) and `DrillSetupRow.swift`
+(`SetupChip` no longer private), `ContentView.swift`, `FrameCatalogue+Toolbox.swift`.

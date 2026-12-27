@@ -29,7 +29,12 @@ enum ChordQualities {
         dim7, m9, m11, m13, mMaj7, m6Nine,
     ]
 
+    static let major = ChordQuality(id: "maj", name: "Major", symbol: "", formula: [0, 4, 7])
+    static let minor = ChordQuality(id: "m", name: "Minor", symbol: "m", formula: [0, 3, 7])
+
+    static let triads: [ChordQuality] = [major, minor]
+
     static func byId(_ id: String) -> ChordQuality? {
-        all.first { $0.id == id }
+        (triads + all).first { $0.id == id }
     }
 }

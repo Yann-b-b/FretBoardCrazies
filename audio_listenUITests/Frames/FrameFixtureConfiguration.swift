@@ -14,6 +14,10 @@ struct FrameFixtureConfiguration: Encodable {
         case path, drill, progress, achievements, tuner, settings
     }
 
+    enum Tool: String, Encodable {
+        case chordChart, scaleExplorer, progression, backingTrack
+    }
+
     enum Microphone: String, Encodable {
         case granted, denied
     }
@@ -33,6 +37,7 @@ struct FrameFixtureConfiguration: Encodable {
     var startingCombo = 0
     var startingSessionCount = 0
     var startingTab: Tab? = .drill
+    var startingTool: Tool?
     var sessionGoal: Int?
     var motion = false
     var showsTouches = false
