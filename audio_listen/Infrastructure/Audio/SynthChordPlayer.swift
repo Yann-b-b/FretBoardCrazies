@@ -6,7 +6,7 @@ final class SynthChordPlayer: ChordAudioPlaying {
         var frequency: Double
         var level: Float
         var decayPerSample: Float
-        var overtoneLevels: [Float]
+        var overtoneLevels: SIMD4<Float>
         var isChordNote: Bool
         var samplesBeforeStart: Int
         var phase = 0.0
@@ -16,7 +16,7 @@ final class SynthChordPlayer: ChordAudioPlaying {
     private enum Tone {
         static let chordNoteLevel: Float = 0.11
         static let chordDecaySeconds = 1.1
-        static let chordOvertoneLevels: [Float] = [1, 0.45, 0.2, 0.08]
+        static let chordOvertoneLevels = SIMD4<Float>(1, 0.45, 0.2, 0.08)
         static let strumSecondsBetweenNotes = 0.018
         static let clickLevel: Float = 0.28
         static let accentedClickLevel: Float = 0.4
@@ -24,7 +24,8 @@ final class SynthChordPlayer: ChordAudioPlaying {
         static let accentedClickFrequency = 1_800.0
         static let clickDecaySeconds = 0.03
         static let replacedChordFadeSeconds = 0.04
-        static let clickOvertoneLevels: [Float] = [1]
+        static let clickOvertoneLevels = SIMD4<Float>(1, 0, 0, 0)
+        static let mostVoicesAtOnce = 64
         static let attackSamples = 96
         static let silentLevel: Float = 0.0005
         static let decayedToShare = 0.001
@@ -35,7 +36,11 @@ final class SynthChordPlayer: ChordAudioPlaying {
     }
 
     private var engine: AVAudioEngine?
-    private let voices = OSAllocatedUnfairLock(initialState: [Voice]())
+    private let voices: OSAllocatedUnfairLock<[Voice]> = {
+        var reserved: [Voice] = []
+        reserved.reserveCapacity(Tone.mostVoicesAtOnce)
+        return OSAllocatedUnfairLock(initialState: reserved)
+    }()
     private var sampleRate = 44_100.0
 
     func prepare() throws {
@@ -68,7 +73,7 @@ final class SynthChordPlayer: ChordAudioPlaying {
             for index in sounding.indices where sounding[index].isChordNote {
                 sounding[index].decayPerSample = fadeOfReplacedChord
             }
-            sounding.append(contentsOf: strummed)
+            sounding.append(contentsOf: strummed.prefix(max(0, Tone.mostVoicesAtOnce - sounding.count)))
         }
     }
 
@@ -81,11 +86,13 @@ final class SynthChordPlayer: ChordAudioPlaying {
             isChordNote: false,
             samplesBeforeStart: 0
         )
-        voices.withLock { $0.append(click) }
+        voices.withLock { sounding in
+            if sounding.count < Tone.mostVoicesAtOnce { sounding.append(click) }
+        }
     }
 
     func stop() {
-        voices.withLock { $0.removeAll() }
+        voices.withLock { $0.removeAll(keepingCapacity: true) }
         engine?.pause()
     }
 
@@ -133,8 +140,8 @@ final class SynthChordPlayer: ChordAudioPlaying {
             }
             let voice = sounding[index]
             var wave: Float = 0
-            for (overtone, overtoneLevel) in voice.overtoneLevels.enumerated() {
-                wave += overtoneLevel * Float(sin(voice.phase * Double(overtone + 1)))
+            for overtone in 0..<voice.overtoneLevels.scalarCount where voice.overtoneLevels[overtone] > 0 {
+                wave += voice.overtoneLevels[overtone] * Float(sin(voice.phase * Double(overtone + 1)))
             }
             let attack = min(1, Float(voice.samplesSounded) / Float(Tone.attackSamples))
             sum += wave * voice.level * attack

@@ -53,7 +53,7 @@ struct BackingTrackView: View {
 
     var body: some View {
         ToolboxScreen(title: ToolboxTool.backingTrack.title) {
-            ToolboxMenuChip(title: "Chords", options: choices, selection: $chosenID)
+            ToolboxMenuChip(title: "Loop", options: choices, selection: $chosenID)
                 .frame(maxWidth: Self.chordsChipMaxWidth)
             KeyMenuChip(key: $key)
         } content: {

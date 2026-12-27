@@ -14,8 +14,9 @@ struct ProgressionEditorView: View {
     @State private var isShowingProCard = false
     @State private var isShowingPaywall = false
     @State private var problem: String?
+    @State private var hasOpened = false
 
-    private static let chordKindChoiceWidth: CGFloat = 190
+    private static let chordKindChoiceWidth: CGFloat = 210
     private static let proCardSize = CGSize(width: 300, height: 132)
 
     init(instrument: Instrument, store: SavedProgressionStore, session: BackingTrackSession) {
@@ -47,9 +48,6 @@ struct ProgressionEditorView: View {
             KeyMenuChip(key: keyBinding)
             savedMenu
             ToolboxIconButton(systemImage: "square.and.arrow.down", label: "Save", action: save)
-                .popover(isPresented: $isShowingProCard, arrowEdge: .top) {
-                    proCard.presentationCompactAdaptation(.popover)
-                }
             Button(action: togglePlayback) {
                 Label(session.isPlaying ? "Stop" : "Play", systemImage: session.isPlaying ? "stop.fill" : "play.fill")
             }
@@ -64,10 +62,14 @@ struct ProgressionEditorView: View {
                 mutedStrings: shownDrawing?.mutedStrings ?? [],
                 spokenSummary: boardSummary
             )
+            .overlay {
+                if isShowingProCard { proCard }
+            }
             if let shownProblem = problem ?? session.audioProblem {
                 ToolboxProblemLine(text: shownProblem)
             }
         }
+        .paywall(isPresented: $isShowingPaywall)
         .onAppear(perform: openFirstSaved)
         .onChange(of: subscription.isSubscribed) { _, isSubscribed in
             if isSubscribed { isShowingProCard = false }
@@ -175,8 +177,6 @@ struct ProgressionEditorView: View {
             }
         )
         .frame(width: Self.proCardSize.width, height: Self.proCardSize.height)
-        .padding(Spacing.medium)
-        .paywall(isPresented: $isShowingPaywall)
     }
 
     private func emphasis(at index: Int) -> ChordChip.Emphasis {
@@ -187,6 +187,7 @@ struct ProgressionEditorView: View {
     private func edit(_ change: (inout ProgressionDraft) -> Void) {
         session.stop()
         problem = nil
+        isShowingProCard = false
         change(&draft)
     }
 
@@ -208,13 +209,16 @@ struct ProgressionEditorView: View {
 
     private func openFirstSaved() {
         reloadSaved()
-        if savedID == nil, let first = saved.first {
+        guard !hasOpened else { return }
+        hasOpened = true
+        if let first = saved.first {
             open(first)
         }
     }
 
     private func open(_ progression: SavedProgression) {
         session.stop()
+        isShowingProCard = false
         savedID = progression.id
         draft = ProgressionDraft(key: progression.key, steps: progression.steps)
     }
@@ -247,6 +251,7 @@ struct ProgressionEditorView: View {
         do {
             try store.delete(id: id)
             savedID = nil
+            isShowingProCard = false
             reloadSaved()
         } catch {
             problem = "The progression could not be deleted: \(error.localizedDescription)"

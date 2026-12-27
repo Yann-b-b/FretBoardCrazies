@@ -39,7 +39,7 @@ struct ScaleExplorerView: View {
 
     var body: some View {
         ToolboxScreen(title: ToolboxTool.scaleExplorer.title) {
-            ToolboxMenuChip(title: "Root", options: NoteName.menuOptions(style: notation.style), selection: $root)
+            NoteChip(title: "Root", selection: $root)
             ToolboxMenuChip(
                 title: "Scale",
                 options: Scales.all.map { ToolboxMenuChip.Option(value: $0.id, label: $0.name) },

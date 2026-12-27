@@ -60,23 +60,84 @@ struct KeyMenuChip: View {
         Binding(get: { key.mode }, set: { key = Key(tonic: key.tonic, mode: $0) })
     }
 
+    @State private var isChoosing = false
+
+    private static let modeChoiceWidth: CGFloat = 220
+
     var body: some View {
-        Menu {
-            Picker("Major or minor", selection: mode) {
-                ForEach(Mode.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-            Picker("Key note", selection: tonic) {
-                ForEach(NoteName.allCases, id: \.self) { Text($0.displayName(style: notation.style)).tag($0) }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
+        Button {
+            isChoosing = true
         } label: {
             SetupChip(title: "Key", value: key.title(style: notation.style))
         }
         .buttonStyle(.plain)
+        .popover(isPresented: $isChoosing, arrowEdge: .top) {
+            VStack(spacing: Spacing.medium) {
+                ChoiceChips(
+                    options: Mode.allCases.map { ChoiceChips.Option(value: $0, title: $0.title) },
+                    selection: mode
+                )
+                .frame(width: Self.modeChoiceWidth)
+                NoteChoiceGrid(selection: tonic, style: notation.style) { isChoosing = false }
+            }
+            .padding(Spacing.large)
+            .presentationCompactAdaptation(.popover)
+        }
         .sensoryFeedback(.selection, trigger: key)
+    }
+}
+
+struct NoteChip: View {
+    let title: String
+    @Binding var selection: NoteName
+
+    @EnvironmentObject private var notation: NotationSettings
+    @State private var isChoosing = false
+
+    var body: some View {
+        Button {
+            isChoosing = true
+        } label: {
+            SetupChip(title: title, value: selection.displayName(style: notation.style))
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $isChoosing, arrowEdge: .top) {
+            NoteChoiceGrid(selection: $selection, style: notation.style) { isChoosing = false }
+                .padding(Spacing.large)
+                .presentationCompactAdaptation(.popover)
+        }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
+struct NoteChoiceGrid: View {
+    @Binding var selection: NoteName
+    let style: NotationStyle
+    let onChosen: () -> Void
+
+    private static let notesPerRow = 6
+
+    private var rows: [[NoteName]] {
+        stride(from: 0, to: NoteName.allCases.count, by: Self.notesPerRow).map { start in
+            Array(NoteName.allCases[start..<min(start + Self.notesPerRow, NoteName.allCases.count)])
+        }
+    }
+
+    var body: some View {
+        Grid(horizontalSpacing: Spacing.small, verticalSpacing: Spacing.medium) {
+            ForEach(rows, id: \.self) { row in
+                GridRow {
+                    ForEach(row, id: \.self) { note in
+                        Button(note.displayName(style: style)) {
+                            selection = note
+                            onChosen()
+                        }
+                        .buttonStyle(.sticker(selection == note ? .primary : .quiet))
+                        .accessibilityAddTraits(selection == note ? .isSelected : [])
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -92,12 +153,6 @@ extension Mode {
 extension Key {
     func title(style: NotationStyle) -> String {
         "\(tonic.displayName(style: style)) \(mode.title.lowercased())"
-    }
-}
-
-extension NoteName {
-    static func menuOptions(style: NotationStyle) -> [ToolboxMenuChip<NoteName>.Option] {
-        allCases.map { ToolboxMenuChip.Option(value: $0, label: $0.displayName(style: style)) }
     }
 }
 

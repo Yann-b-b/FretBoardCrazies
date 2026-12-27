@@ -27,7 +27,7 @@ extension FrameCatalogue {
         FrameScenario(name: "toolbox-scales", fixture: FrameFixtureConfiguration(startingTool: .scaleExplorer)) { walker in
             try walker.capture("c-major", expect: "Title 'Scale explorer', Root C and Scale Major chips, every natural note marked and named on a 15-fret guitar neck, each C in the accent colour, no sharps marked, 'Whole neck' selected, caption 'C major: C D E F G A B'")
             try walker.tapButton("Root", effect: .shows("A#"))
-            try walker.capture("root-menu", after: FrameWalkTiming.systemChromeFadedSeconds, expect: "Root menu open with the twelve note names, C ticked")
+            try walker.capture("root-choices", expect: "Root chooser open with the twelve note names in two rows, C selected, all on screen")
             try walker.tapButton("A", effect: .hides("A#"))
             try walker.tapButton("Scale", effect: .shows("Minor pentatonic"))
             try walker.tapButton("Minor pentatonic", effect: .hides("Blues"))
@@ -55,7 +55,7 @@ extension FrameCatalogue {
         FrameScenario(name: "toolbox-progression", fixture: FrameFixtureConfiguration(startingTool: .progression)) { walker in
             try walker.capture("default", expect: "Title 'Progression', Key C major chip, Saved 0 chip, a save button and Play; a timeline C G Am F with C selected, move and remove buttons and 'Suggest one'; an Add row with C Dm Em F G Am and a Triads/Sevenths switch; the C major shape on the neck")
             try walker.tapButton("Key", effect: .shows("Minor"))
-            try walker.capture("key-menu", after: FrameWalkTiming.systemChromeFadedSeconds, expect: "Key menu open with Major and Minor, then the twelve key notes")
+            try walker.capture("key-choices", expect: "Key chooser open with a Major/Minor switch above the twelve key notes in two rows, Major and C selected, all on screen")
             try walker.tapButton("G", effect: .hides("Minor"))
             try walker.capture("g-major", expect: "Key G major, timeline G D Em C, Add row G Am Bm C D Em, the G major shape at fret 3 on the neck")
             try walker.tapButton("Chord 3", effect: .selectsTheButton)
@@ -95,17 +95,18 @@ extension FrameCatalogue {
             try walker.capture("second-saved", expect: "Saved chip reading 2 with timeline Am F, no lock card: Pro saves more than one progression")
         },
         FrameScenario(name: "toolbox-backing-track", fixture: FrameFixtureConfiguration(startingTool: .backingTrack)) { walker in
-            try walker.capture("stopped", expect: "Title 'Backing track', Chords I–V–vi–IV and Key C major chips; a row of bars C G Am F, four grey beat dots and Play; a tempo slider at 90 BPM, a Click switch on, Pentatonic selected; C major pentatonic (C D E G A) across the neck with C in the accent colour and a line naming the scale")
+            try walker.capture("stopped", expect: "Title 'Backing track', Loop I–V–vi–IV and Key C major chips; a row of bars C G Am F, four grey beat dots and Play; a tempo slider at 90 BPM, a Click switch on, Pentatonic selected; C major pentatonic (C D E G A) across the neck with C in the accent colour and a line naming the scale")
             try walker.tapButton("Play", effect: .shows("Stop"))
             try walker.capture("playing", expect: "Stop in place of Play, the first bar C in the jade 'sounding' colour, the first beat dot lit")
             try walker.tapButton("Full scale", effect: .selectsTheButton)
             try walker.capture("full-scale", expect: "All seven notes of C major on the neck, the line under it naming C major")
             try walker.tapButton("Stop", effect: .shows("Play"))
             try walker.tapButton("Key", effect: .shows("Minor"))
-            try walker.tapButton("Minor", effect: .hides("Major"))
-            try walker.capture("minor-key", expect: "Key C minor, Chords i–VI–III–VII with bars Cm G# D# A#, C natural minor on the neck")
-            try walker.tapButton("Chords", effect: .shows("i–iv–v–i"))
-            try walker.capture("chords-menu", after: FrameWalkTiming.systemChromeFadedSeconds, expect: "Chords menu listing the minor-key progressions")
+            try walker.tapButton("Minor", effect: .selectsTheButton)
+            try walker.tapButton("C", effect: .hides("Major"))
+            try walker.capture("minor-key", expect: "Key C minor, Loop i–VI–III–VII with bars Cm G# D# A#, C natural minor on the neck")
+            try walker.tapButton("Loop", effect: .shows("i–iv–v–i"))
+            try walker.capture("loop-menu", after: FrameWalkTiming.systemChromeFadedSeconds, expect: "Loop menu listing the minor-key progressions")
         },
         FrameScenario(
             name: "toolbox-backing-track-bass",

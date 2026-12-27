@@ -62,6 +62,7 @@ struct ToolboxBoardView: View {
             .accessibilityLabel("Fretboard")
             .accessibilityValue(spokenSummary)
             .accessibilityAddTraits(onTap == nil ? [] : .isButton)
+            .accessibilityAction { onTap?() }
             fretNumbers
         }
     }

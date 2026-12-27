@@ -35,7 +35,7 @@ struct ChordChartExplorerView: View {
     var body: some View {
         let drawing = drawing
         ToolboxScreen(title: ToolboxTool.chordChart.title) {
-            ToolboxMenuChip(title: "Root", options: NoteName.menuOptions(style: notation.style), selection: $root)
+            NoteChip(title: "Root", selection: $root)
             ToolboxMenuChip(
                 title: "Type",
                 options: (ChordQualities.triads + ChordQualities.all).map { ToolboxMenuChip.Option(value: $0.id, label: $0.name) },

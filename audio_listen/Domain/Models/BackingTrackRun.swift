@@ -15,7 +15,7 @@ struct BackingTrackRun: Equatable {
 
     private(set) var tempo: Int
     private var countedFrom: Date
-    private var beatsBeforeThen = 0
+    private var beatsBeforeThen = 0.0
 
     init(tempo: Int, startedAt: Date) {
         self.tempo = Self.clamped(tempo)
@@ -27,9 +27,12 @@ struct BackingTrackRun: Equatable {
     }
 
     func beatsElapsed(now: Date) -> Int {
+        Int((fractionalBeatsElapsed(now: now) + Self.beatBoundaryTolerance).rounded(.down))
+    }
+
+    private func fractionalBeatsElapsed(now: Date) -> Double {
         let seconds = max(0, now.timeIntervalSince(countedFrom))
-        let beatsSinceThen = (seconds * Double(tempo) / Self.secondsPerMinute + Self.beatBoundaryTolerance).rounded(.down)
-        return beatsBeforeThen + Int(beatsSinceThen)
+        return beatsBeforeThen + seconds * Double(tempo) / Self.secondsPerMinute
     }
 
     func position(now: Date, chordCount: Int) -> BackingTrackPosition {
@@ -39,7 +42,7 @@ struct BackingTrackRun: Equatable {
     }
 
     mutating func changeTempo(to newTempo: Int, now: Date) {
-        beatsBeforeThen = beatsElapsed(now: now)
+        beatsBeforeThen = fractionalBeatsElapsed(now: now)
         countedFrom = now
         tempo = Self.clamped(newTempo)
     }

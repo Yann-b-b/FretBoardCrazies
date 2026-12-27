@@ -57,6 +57,14 @@ struct BackingTrackRunTests {
         #expect(run.beatsElapsed(now: afterSixBeats) == 6)
         #expect(run.position(now: afterSixBeats.addingTimeInterval(1), chordCount: 4) == BackingTrackPosition(bar: 2, beat: 0, chordIndex: 2))
     }
+
+    @Test func changingTempoMidBeatKeepsThePartOfTheBeatAlreadyPlayed() {
+        var run = BackingTrackRun(tempo: 60, startedAt: start)
+        let halfwayThroughTheFirstBeat = start.addingTimeInterval(0.5)
+        run.changeTempo(to: 120, now: halfwayThroughTheFirstBeat)
+        #expect(run.beatsElapsed(now: halfwayThroughTheFirstBeat.addingTimeInterval(0.2)) == 0)
+        #expect(run.beatsElapsed(now: halfwayThroughTheFirstBeat.addingTimeInterval(0.25)) == 1)
+    }
 }
 
 @MainActor
