@@ -320,7 +320,7 @@ enum FrameCatalogue {
                 sprint: FrameFixtureConfiguration.Sprint(secondsLeft: 42, correctCount: 17, best: 23)
             )
         ) { walker in
-            try walker.capture("path", expect: "Stage 3 card with 'Sprint best 23' and three stars, the first filled amber and two outlines, at the right of its title; every stop on the map carries one filled star and two outlines under its marker; session card with 'Start session' and a quiet 'Sprint' button side by side, both labels in full")
+            try walker.capture("path", expect: "Stage 3 card with 'Best 23' and three stars, the first filled amber and two outlines, at the right of its title; every stop on the map carries one filled star and two outlines under its marker; session card with 'Start session' and a quiet 'Sprint' button side by side, both labels in full")
             try walker.tapButton("Sprint", effect: .shows("Continue"))
             try walker.tapButton("Continue", effect: .shows("End"))
             try walker.capture("running", expect: "Title 'Sprint', a pill with a stopwatch '0:42' and '17 / 60', no combo badge (the bar stands in for it), a speed bar under the header filled five twelfths in a warm yellow-green, a prompt for a stage 3 note, Skip and End only (no Next), nothing overlapping")
@@ -335,7 +335,7 @@ enum FrameCatalogue {
             try walker.tapButton("End", effect: .shows("Again"))
             try walker.capture("result", expect: "Header pill '0:00' and '17 / 60', result card headed 'Sprint ended' with 17 'right answers', one filled star and two outlines (the stage's best, 24, still earns one), 'Best for this stage: 24' in a quiet colour, 'Next star at 40, target 60', both buttons")
             try walker.tapButton("Back to the Path", effect: .shows("Start session"))
-            try walker.capture("path-after", expect: "Path selected, stage 3 card now tagged 'Sprint best 24' with one filled star")
+            try walker.capture("path-after", expect: "Path selected. The sprint's right answers taught stage 3 and with it the first boss, so the trail reads 4 of 25 stages, stage 3 carries one filled star and a medal, the boss badge is cleared, and Riff stands at stage 5 whose card is open with three star outlines")
         },
         FrameScenario(
             name: "sprint-target",
@@ -380,10 +380,10 @@ enum FrameCatalogue {
             try walker.tapButton("End", effect: .shows("Continue"))
             try walker.capture("ended", expect: "The start button now reads 'Continue', session tag still '1 / 30'")
             try walker.tapButton("Back to the Path", effect: .shows("Restart"))
-            try walker.capture("under-way", expect: "Path selected in the rail, session card titled 'Session under way' with '1 of 30 notes right so far', 'Continue' and 'Restart' buttons side by side, labels in full")
+            try walker.capture("under-way", expect: "Path selected in the rail, a paper tag with a flame and 1 just right of stage 1's stop, whole and clear of the 'Low frets' label and of the next stop, session card titled 'Session under way' with '1 of 30 notes right so far', 'Continue' and 'Restart' buttons side by side, labels in full")
         },
         FrameScenario(name: "path-started", fixture: FrameFixtureConfiguration(progress: .pathStarted, startingTab: .path)) { walker in
-            try walker.capture("map", expect: "2 stages done with 'done' signposts, Riff standing at stage 3, the stage card for stage 3 with one note part-learned and lines saying to learn 3 to finish it and to sprint for stars, next star at 20, all above the bottom of the card, a small 'Lesson' link at the card's top right, session card listing new notes, notes from this stage and reviews above 'Start session' and 'Sprint', the stage card tagged 'No sprint yet' with three star outlines at the right of its title")
+            try walker.capture("map", expect: "2 stages done with 'done' signposts, Riff standing at stage 3, the stage card for stage 3 with one note part-learned and lines saying to learn 3 to finish it and to sprint for stars, next star at 20, all above the bottom of the card, a small 'Lesson' link at the card's top right, session card listing new notes, notes from this stage and reviews above 'Start session' and 'Sprint', the stage card with three star outlines and no other tag at the right of its title")
             try walker.tapButton("Stage 1", effect: .changesThePicture)
             try walker.capture("done-stage", expect: "Stage 1 selected, its four notes all learned, a 'Practise these notes' button in full with 'Next star at 20' in jade beside it, a small 'Lesson' link at the top right, the card ending above the bottom of the screen")
             try walker.tapButton("Stage 5", effect: .changesThePicture)

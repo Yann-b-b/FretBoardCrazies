@@ -125,9 +125,17 @@ struct PathMapView: View {
                 .padding(.horizontal, Spacing.small)
                 .padding(.vertical, Spacing.hairline)
                 .paperPanel(cornerRadius: Sizing.tapTarget / 2)
-                .position(x: centre.x - PathMapLayout.markerSize * 1.25, y: centre.y - Self.guideSize / 2 - (standsAtBoss ? Spacing.small : 0))
+                .position(
+                    x: centre.x + streakTagOffset(standsAt: standsAt, atBoss: standsAtBoss, footprint: footprint),
+                    y: centre.y - Self.guideSize / 2 - (standsAtBoss ? Spacing.medium : 0)
+                )
                 .accessibilityIdentifier("path-day-streak")
         }
+    }
+
+    private func streakTagOffset(standsAt: Int, atBoss: Bool, footprint: CGFloat) -> CGFloat {
+        if standsAt == 0 { return PathMapLayout.markerSize * 1.35 }
+        return atBoss ? -footprint * 0.8 : -PathMapLayout.markerSize * 1.25
     }
 
     private func stop(for stage: PathStage) -> some View {

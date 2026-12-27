@@ -1241,10 +1241,11 @@ earned, and the stop's name and learned count share one line under them so the m
 150 points of height. A boss stop is drawn on a twelve-point amber sunburst (`BossBadgeShape`,
 64 points against a region's 50) with a crown before its name. `DayStreakBadge` sits in a small
 paper tag at Riff's shoulder on the map whenever the streak is above zero; `ContentView` hands the
-count to `PathView` from the player record. The stage card shows the same stars beside "Sprint
-best N", says "Sprint for stars: next star at N" on an unfinished stage and "Next star at N" or
-"All 3 stars" beside "Practise these notes" on a finished one, and the session card's sprint
-button carries a star. The sprint result card shows the stage's stars under its heading and
+count to `PathView` from the player record. The stage card shows the same stars beside "Best N"
+(stars alone before the first sprint, so the stage's title keeps one line), says "Sprint for
+stars: next star at N" on an unfinished stage and "Next star at N" or "All 3 stars" beside
+"Practise these notes" on a finished one. The sprint button stays plain text: an icon on it
+truncated "Start session" beside it. The sprint result card shows the stage's stars under its heading and
 "Next star at N, target 60" in place of "N short of the target". The Toolbox is `AppTab.toolbox`,
 third in the rail: `ToolboxView` lists the four tools as cards and opens `ToolboxToolView`; the
 tool's header (`ToolboxScreen`) shows a round back button whenever the `leaveToolboxTool`

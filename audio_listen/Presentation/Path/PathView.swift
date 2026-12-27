@@ -176,11 +176,14 @@ struct PathView: View {
     private func sprintBestTag(for stage: PathStage) -> some View {
         let best = progress.sprintBest(of: stage)
         return HStack(spacing: Spacing.small) {
-            Text(best > 0 ? "Sprint best \(best)" : "No sprint yet")
-                .font(Typeface.caption)
-                .foregroundStyle(best >= SprintRun.target ? Palette.jade : Palette.inkSoft)
-                .lineLimit(1)
-                .fixedSize()
+            if best > 0 {
+                Text("Best \(best)")
+                    .font(Typeface.caption)
+                    .foregroundStyle(best >= SprintRun.target ? Palette.jade : Palette.inkSoft)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityLabel("Sprint best \(best)")
+            }
             PathStarRow(earned: progress.stars(of: stage), size: Self.cardStarSize)
         }
     }

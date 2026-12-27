@@ -4,7 +4,7 @@ struct ToolboxView: View {
     @Binding var openTool: ToolboxTool?
 
     private static let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.medium), count: 2)
-    private static let iconSize: CGFloat = 56
+    private static let iconSize: CGFloat = 48
     private static let cardHeight: CGFloat = 128
 
     var body: some View {
@@ -47,7 +47,7 @@ struct ToolboxView: View {
         Button {
             openTool = tool
         } label: {
-            HStack(spacing: Spacing.large) {
+            HStack(spacing: Spacing.medium) {
                 Image(systemName: tool.systemImage)
                     .font(.title2.weight(.bold))
                     .foregroundStyle(Palette.onAccent)
@@ -58,6 +58,8 @@ struct ToolboxView: View {
                     Text(tool.title)
                         .font(Typeface.stat)
                         .foregroundStyle(Palette.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(Typeface.tightFitScale)
                     Text(tool.summary)
                         .font(Typeface.caption)
                         .foregroundStyle(Palette.inkSoft)

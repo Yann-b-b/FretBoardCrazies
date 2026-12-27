@@ -56,6 +56,7 @@ struct SprintResultCard: View {
                     .font(Typeface.body)
                     .foregroundStyle(result.reachedTarget ? Palette.jade : Palette.inkSoft)
             }
+            .fixedSize(horizontal: true, vertical: false)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("sprint-result")
             Spacer(minLength: 0)
