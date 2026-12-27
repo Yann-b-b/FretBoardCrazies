@@ -28,7 +28,8 @@ struct RecordAnswerUseCaseTests {
             dailyHistory: history,
             playerRecord: playerRecord,
             questsForDay: { _ in [] },
-            session: session
+            session: session,
+            path: .learningOnly
         )
     }
 

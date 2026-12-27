@@ -23,6 +23,7 @@ struct RecordAnswerUseCase {
     private let playerRecord: PlayerRecordKeeping
     private let questsForDay: (Date) -> [Quest]
     private let session: DrillSession?
+    private let path: PathProgressBuilder
 
     init(
         instrument: Instrument,
@@ -31,7 +32,8 @@ struct RecordAnswerUseCase {
         dailyHistory: DailyHistoryRecording,
         playerRecord: PlayerRecordKeeping,
         questsForDay: @escaping (Date) -> [Quest],
-        session: DrillSession?
+        session: DrillSession?,
+        path: PathProgressBuilder
     ) {
         self.instrument = instrument
         self.updateStats = updateStats
@@ -40,6 +42,7 @@ struct RecordAnswerUseCase {
         self.playerRecord = playerRecord
         self.questsForDay = questsForDay
         self.session = session
+        self.path = path
     }
 
     func standing(now: Date) -> PlayerStanding {
@@ -65,7 +68,7 @@ struct RecordAnswerUseCase {
             key: prompt.itemKey,
             combo: combo,
             isFast: isFast,
-            standing: InstrumentStanding.from(stats: all, instrument: instrument),
+            standing: InstrumentStanding.from(stats: all, instrument: instrument, path: path),
             reactionTime: reactionTime
         )
         let quests = questsForDay(now)

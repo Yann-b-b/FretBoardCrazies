@@ -10,6 +10,7 @@ struct DrillSetupRow: View {
     @Binding var isChoosingNote: Bool
 
     @EnvironmentObject private var notation: NotationSettings
+    @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
 
     private static let allNotesTag = -1
     private static let noteChoicesPerRow = 6
@@ -46,13 +47,21 @@ struct DrillSetupRow: View {
     }
 
     var body: some View {
-        HStack(spacing: Spacing.medium) {
+        HStack(spacing: gap) {
             DailyQuestButton(board: questBoard)
-            Spacer(minLength: 0)
-            stringPicker
-            notePicker
+            HStack(spacing: gap) {
+                if !touchMode {
+                    HandsFreeToggle(layout: .compact)
+                }
+                stringPicker
+                notePicker
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
+
+    private var gap: CGFloat { touchMode ? Spacing.medium : Spacing.small }
+    private var chipPadding: CGFloat { touchMode ? Spacing.large : Spacing.medium }
 
     private var stringPicker: some View {
         Menu {
@@ -69,7 +78,7 @@ struct DrillSetupRow: View {
                 .labelsHidden()
             }
         } label: {
-            SetupChip(title: "Strings", value: selectedStringChoice.label)
+            SetupChip(title: "Strings", value: selectedStringChoice.label, horizontalPadding: chipPadding)
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: allowedStrings)
@@ -79,7 +88,7 @@ struct DrillSetupRow: View {
         Button {
             isChoosingNote = true
         } label: {
-            SetupChip(title: "Note", value: focusedNoteName?.displayName(style: notation.style) ?? "All notes")
+            SetupChip(title: "Note", value: focusedNoteName?.displayName(style: notation.style) ?? "All notes", horizontalPadding: chipPadding)
         }
         .buttonStyle(.plain)
         .popover(isPresented: $isChoosingNote, arrowEdge: .top) {
@@ -121,6 +130,7 @@ struct DrillSetupRow: View {
 struct SetupChip: View {
     let title: String
     let value: String
+    var horizontalPadding = Spacing.large
 
     var body: some View {
         HStack(spacing: Spacing.small) {
@@ -134,7 +144,7 @@ struct SetupChip: View {
                 .foregroundStyle(Palette.accent)
         }
         .lineLimit(1)
-        .padding(.horizontal, Spacing.large)
+        .padding(.horizontal, horizontalPadding)
         .frame(height: Sizing.tapTarget)
         .paperPanel(cornerRadius: Sizing.tapTarget / 2)
         .contentShape(.capsule)

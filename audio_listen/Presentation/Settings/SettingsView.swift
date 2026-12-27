@@ -58,6 +58,16 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity)
                     .paperPanel()
                 }
+                section("Hands-free") {
+                    VStack(spacing: Spacing.small) {
+                        HandsFreeToggle(layout: .row)
+                        rowDivider
+                        SpeechRateRow()
+                    }
+                    .padding(Spacing.medium)
+                    .frame(maxWidth: .infinity)
+                    .paperPanel()
+                }
                 section("More") {
                     AdvancedSettingsRow(instrument: SelectedInstrumentStore().selectedInstrument) { isShowingAdvanced = true }
                 }

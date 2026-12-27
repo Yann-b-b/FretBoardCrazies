@@ -7,7 +7,7 @@ struct InstrumentStanding: Equatable {
     let masteredStringCount: Int
     let hasFinishedPath: Bool
 
-    static func from(stats: [DrillItemKey: ItemStats], instrument: Instrument, maxBox: Int = DrillTuning.maxBox) -> InstrumentStanding {
+    static func from(stats: [DrillItemKey: ItemStats], instrument: Instrument, path: PathProgressBuilder, maxBox: Int = DrillTuning.maxBox) -> InstrumentStanding {
         let universe = instrument.drillUniverse
         return InstrumentStanding(
             instrumentID: instrument.id,
@@ -19,7 +19,7 @@ struct InstrumentStanding: Equatable {
                 stringCount: instrument.stringCount,
                 maxBox: maxBox
             ),
-            hasFinishedPath: PathProgress(stages: GuidedPath.stages(for: instrument), stats: stats).isFinished
+            hasFinishedPath: path.progress(for: instrument, stats: stats).isFinished
         )
     }
 }

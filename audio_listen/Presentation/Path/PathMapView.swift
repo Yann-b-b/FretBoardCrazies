@@ -6,6 +6,7 @@ struct PathMapLayout {
     static let chapterLabelHeight: CGFloat = 20
     static let waveHeight: CGFloat = 12
     static let markerSize: CGFloat = 50
+    static let bossMarkerSize: CGFloat = 62
 
     let stageCount: Int
 
@@ -43,7 +44,8 @@ struct PathMapLayout {
 struct PathMapView: View {
     let progress: PathProgress
     let instrument: Instrument
-    @Binding var selectedStageIndex: Int
+    let selectedStageIndex: Int
+    let onSelect: (PathStage) -> Void
 
     @EnvironmentObject private var notation: NotationSettings
 
@@ -116,14 +118,16 @@ struct PathMapView: View {
         let status = progress.status(of: stage)
         let isSelected = stage.index == selectedStageIndex
         let learned = progress.learnedCounts[stage.index]
+        let markerSize = stage.kind == .boss ? PathMapLayout.bossMarkerSize : PathMapLayout.markerSize
         return Button {
-            selectedStageIndex = stage.index
+            onSelect(stage)
         } label: {
             VStack(spacing: 0) {
                 Image(decorative: markerAsset(for: stage, status: status))
                     .resizable()
                     .scaledToFit()
-                    .frame(width: PathMapLayout.markerSize, height: PathMapLayout.markerSize)
+                    .frame(width: markerSize, height: markerSize)
+                    .padding(.top, (PathMapLayout.markerSize - markerSize) / 2)
                     .background {
                         if isSelected {
                             Circle()
@@ -131,7 +135,7 @@ struct PathMapView: View {
                                 .padding(-Spacing.xSmall)
                         }
                     }
-                Text(instrument.stringLabel(stage.string, style: notation.style))
+                Text(stopName(stage))
                     .font(Typeface.caption)
                     .foregroundStyle(status == .locked ? Palette.inkSoft : Palette.ink)
                     .padding(.top, Spacing.xSmall)
@@ -144,9 +148,16 @@ struct PathMapView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Stage \(stage.number), \(instrument.stringLabel(stage.string, style: notation.style)) string, \(stage.chapter.title)")
+        .accessibilityLabel("Stage \(stage.number), \(stopName(stage))\(stage.kind == .boss ? "" : " string"), \(stage.chapter.title)")
         .accessibilityValue(accessibilityStatus(status, learned: learned, of: stage.items.count))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func stopName(_ stage: PathStage) -> String {
+        switch stage.kind {
+        case .region: stage.strings.map { instrument.stringLabel($0, style: notation.style) }.joined(separator: ", ")
+        case .boss: "Boss"
+        }
     }
 
     private func markerAsset(for stage: PathStage, status: PathStageStatus) -> String {

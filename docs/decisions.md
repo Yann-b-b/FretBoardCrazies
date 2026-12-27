@@ -1134,3 +1134,102 @@ indicator that the detector passed.
 `ProgressionEditorView.swift`, `DI/FrameFixture.swift`, `DI/FrameFixture+Habit.swift`,
 `FrameCatalogue.swift`, `FrameCatalogue+Toolbox.swift`, `FrameFixtureConfiguration.swift`,
 `scripts/frames.py`, `scripts/test_frames.py`.
+## 2026-12-27 — Path stages are regions and bosses with identities of their own; one pass rule is handed in; a view model carries the Path
+**Choice:** `GuidedPath.stages(for:)` now lays each chapter out as one-string regions in blocks of
+two or three, each block followed by a boss holding every note of the block (six strings: two
+bosses of three; five: three and two; four: two and two), and ends on one boss over the whole
+neck in a fourth chapter, `PathChapter.wholeNeck`. Guitar has 25 stages. A stage's `id` no longer
+is its position: a region is `chapter * 100 + string`, a boss `chapter * 100 + 50 + its number in
+the chapter` (`PathStageIdentity`), and sprint bests stay keyed by that `Int` through the
+unchanged `SprintBestKeeping`. `PathProgress.init(stages:stats:sprintBests:rule:)` takes a
+`PathPassRule`; a best sprint of 60 completes any stage under every rule, `.sprintOnly` accepts
+nothing else, and `.learnThenStars` and `.either` both also accept three quarters of the notes
+learned, so those two differ only in what a variant says and draws. The rule on this branch is
+the one line `ReleaseScope.pathPassRule = .either`. `PathProgressBuilder` (sprint bests plus the
+rule) builds the progress everywhere it is needed: the Path, `InstrumentStanding.hasFinishedPath`
+(so `RecordAnswerUseCase` and `PlayerRecordStore.bringUpToDate` take it) and the frame fixture.
+`PathViewModel` loads stats and bests, holds the selected stage and the lesson on show, and
+builds the three drills a stage can start (`sessionDrill()`, `sprintDrill(for:)`,
+`unlockedNotesDrill()`); `PathView` only draws. Six lessons (`PathLessons`) are attached when the
+stages are built: the first four regions carry reading a prompt, strings and frets, the sprint
+and hands-free; the first boss carries the boss; the first sharps region carries sharps. A lesson
+shows once, in place of the stage card, when the player selects or rests on a stage that is not
+locked; "Got it" records it in `PathLessonStore`; the stage card's "Lesson" link shows it again.
+The stage card has about 136 points of height on a landscape phone, so nothing got a row of its
+own: "Lesson" is a link in the eyebrow row, the eyebrow uses the chapter's short title, a
+completed stage shows "Practise these notes" where its note was, and "Got it" sits under Riff.
+A completed five-sharp stage in solfège (two rows of chips plus the button) still runs past the
+bottom of the screen; that frame is left unapproved.
+**Why:** Inserting bosses moves every later stage, so a best keyed by position would have landed
+on another stage; an `Int` identity built from chapter and string survives any reordering and
+leaves the sprint package's protocol and store untouched. One rule value and one builder keep a
+variant's change to a line and keep the "Path finished" far goal honest under `.sprintOnly`.
+Because a boss needs three quarters of the same notes its regions need three quarters of, a boss
+is already complete when its regions were learned: a player of the previous build sees every
+learned stage and its boss done with nothing to replay, and Riff still stands past the last
+finished stage. The lesson replaces the stage card rather than covering the page, so nothing on
+the Path is ever blocked by it.
+**Considered:** A string identity ("lowNaturals.string6"); clearer to read but it changes
+`SprintBestKeeping`, `SprintProgress`, the container and `ContentView` while the hands-free
+package edits them. A boss that must be sprinted under every rule; it would put returning
+players behind a boss they never saw. Leaving `hasFinishedPath` on learned notes only; under
+`.sprintOnly` the far goal could then never be reached. A lesson as an overlay with a scrim; the
+palette has no scrim colour and it would cover "Start session" in every walkthrough. One boss
+per chapter on four-string instruments; rejected to keep "a boss follows two or three regions"
+true everywhere.
+**Prompted by:** Package 6 of `docs/superpowers/plans/2026-12-27-path-unlock-and-toolbox.md`
+(spec: `docs/superpowers/specs/2026-12-26-path-unlock-and-toolbox-design.md`, Tier 1 items 1, 2, 5, 6).
+**Touches:** `Domain/Models/GuidedPath.swift`, `PathLesson.swift`, `Domain/Protocols/PathLessonKeeping.swift`,
+`Domain/UseCases/PathSessionBuilder.swift`, `InstrumentStanding.swift`, `RecordAnswerUseCase.swift`,
+`Infrastructure/Game/PathLessonStore.swift`, `PlayerRecordStore.swift`, `GameSettingsKeys.swift`,
+`Presentation/Path/` (`PathViewModel`, `PathView`, `PathMapView`, `PathLessonCard`),
+`Presentation/Root/AppTab.swift`, `ContentView.swift`, `DI/AppDependencyContainer.swift`,
+`DI/FrameFixture.swift`, `DI/FrameFixture+Path.swift`, `FrameCatalogue.swift`, `FrameCatalogue+Path.swift`,
+`FrameFixtureConfiguration.swift`, the Path tests.
+## 2026-12-27 — Hands-free is the microphone drill with a coordinator that speaks before it listens
+**Choice:** Hands-free is not a second drill. `DrillViewModel` takes an optional
+`HandsFreeCoordinator` and consults it at the two points the sprint author named: where a prompt
+begins playing and where an answer is handled. With hands-free on, the prompt is spoken
+("A, sixth string") and the view model subscribes to the input only when the speaker reports it
+has finished; the prompt's start time is reset at that moment, so the reaction time runs from the
+end of the speech. The input engine itself is started before the first utterance, so the audio
+session is already in play-and-record when the synthesiser speaks; "not listening" means not
+subscribed, not engine off. A right answer says "Right" (plus a short spoken form of an
+announcement) and the next prompt follows when that speech ends: the speech replaces the
+one-second hold. In a sprint nothing is said for a right answer. The first wrong note of a
+prompt is named once as "That was C", with listening paused while it is said; later wrong
+notes on the same prompt are silent. A name-the-note prompt is asked as find-the-note while
+hands-free is on. End, Skip, Next, time up, leaving the Drill tab and the app entering the
+background stop speech at once; the last two also return the drill to its setup screen, because
+a prompt whose speech was cut would otherwise wait for a "finished" that never comes. Speech
+goes through `PromptSpeaking`; the app uses `SpeechPromptSpeaker` (AVSpeechSynthesizer) and,
+whenever sound effects are off, as under every frame fixture, `SilentPromptSpeaker`, which
+reports "finished" in the same call. The stored switch and speech rate are two UserDefaults
+keys read by `HandsFreeSettingsStore`; the coordinator exists only in microphone mode.
+`HandsFreeToggle` has two layouts: `.compact`, a round ear button for the drill's setup row,
+and `.row`, a switch with a caption that becomes "Hands-free needs the microphone…" in tap
+mode. Settings has a "Hands-free" section with the row and the speech rate. `FocusedDrill`
+gained `playsByEar`, which turns hands-free on for that drill whatever the switch says.
+**Why:** One view model keeps answers recorded the same way in every mode. Starting the engine
+before speaking avoids a second owner of the audio session: the pitch adapter already sets
+play-and-record with the speaker as default route each time a drill's engine starts, so the
+speaker never touches the session. Only a round button fits the setup row on a landscape
+iPhone beside the quest strip and two pickers, and only because in microphone mode the row's
+gaps drop from 12 to 8 points and the two picker chips lose 4 points of padding on each side;
+the tap-mode row is laid out as before. "That was C" rather than a bare "C" cannot be mistaken
+for a new prompt.
+**Considered:** A `DrillPacing` flag for speech (pacing is a value with no callbacks; it cannot
+wait for a speaker). Having the speaker set the audio session itself (two owners of one
+shared session). Rebuilding the view model when the switch
+flips, as touch mode does (loses the drill under way when a variant puts the switch beside
+it). A fixture option for hands-free (not needed: the scenarios tap the switch, and a launch
+argument would pin the value so it could not be switched off).
+**Prompted by:** Package 5 of `docs/superpowers/plans/2026-12-27-path-unlock-and-toolbox.md`
+(spec: `docs/superpowers/specs/2026-12-26-path-unlock-and-toolbox-design.md`).
+**Touches:** `Domain/Protocols/PromptSpeaking.swift`, `Domain/Models/HandsFreeSettings.swift`,
+`Domain/UseCases/SpokenPrompt.swift`, `Infrastructure/Audio/SpeechPromptSpeaker.swift`,
+`SilentPromptSpeaker.swift`, `Infrastructure/Game/HandsFreeSettingsStore.swift`,
+`GameSettingsKeys.swift`, `DI/AppDependencyContainer+HandsFree.swift`,
+`AppDependencyContainer.swift`, `Presentation/Drill/` (`HandsFreeCoordinator`, `HandsFreeToggle`,
+`DrillViewModel`, `DrillView`, `DrillSetupRow`, `DrillControlRow`, `FocusedDrill`),
+`Presentation/Settings/` (`SettingsView`, `SpeechRateRow`), `FrameCatalogue+HandsFree.swift`.

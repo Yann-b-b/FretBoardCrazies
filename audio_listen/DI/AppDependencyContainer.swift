@@ -25,6 +25,7 @@ final class AppDependencyContainer {
     let progressionSelectionStore = ProgressionSelectionStore()
     let practiceReminder: PracticeReminder
     let sprintBestStore = SprintBestStore()
+    let pathProgressBuilder = PathProgressBuilder(sprintBests: SprintBestStore(), rule: ReleaseScope.pathPassRule)
 
     private let selectedInstrumentStore = SelectedInstrumentStore()
     private let inputModeStore = InputModeStore()
@@ -51,6 +52,7 @@ final class AppDependencyContainer {
             instruments: TuningStore().instrumentsInEveryTuning(of: Instruments.all),
             dailyHistoryStore: dailyHistoryStore,
             progressRepository: drillProgressRepository,
+            path: pathProgressBuilder,
             now: overrides.clock.now()
         )
         practiceReminder = PracticeReminder(
@@ -85,6 +87,18 @@ final class AppDependencyContainer {
 
     var startingTab: AppTab {
         AppTab.opening(overridden: overrides.startingTab, lastOpenName: lastOpenTabStore.load())
+    }
+
+    func makePathViewModel() -> PathViewModel {
+        PathViewModel(
+            instrument: currentInstrument,
+            progressRepository: drillProgressRepository,
+            progressBuilder: pathProgressBuilder,
+            lessons: PathLessonStore(),
+            clock: overrides.clock,
+            makeSessionProgress: makePathSessionProgress,
+            makeSprintProgress: makeSprintProgress
+        )
     }
 
     func makePathSessionProgress() -> SessionProgress {
@@ -138,7 +152,8 @@ final class AppDependencyContainer {
             startingCombo: overrides.startingCombo,
             instrument: instrument,
             focusItems: scope.focusItems,
-            sprint: sprint
+            sprint: sprint,
+            handsFree: makeHandsFreeCoordinator(for: focusedDrill)
         )
     }
 
@@ -167,7 +182,8 @@ final class AppDependencyContainer {
             dailyHistory: dailyHistoryStore,
             playerRecord: ReminderRefreshingPlayerRecord(playerRecord: playerRecordStore, reminder: practiceReminder),
             questsForDay: overrides.questsForDay,
-            session: session
+            session: session,
+            path: pathProgressBuilder
         )
     }
 

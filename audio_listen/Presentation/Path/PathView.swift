@@ -1,65 +1,40 @@
 import SwiftUI
 
 struct PathView: View {
-    private let progressRepository: DrillProgressRepositoryProtocol
-    private let instrument: Instrument
-    private let stages: [PathStage]
-    private let makeSessionProgress: () -> SessionProgress
-    private let sprintBests: SprintBestKeeping
-    private let makeSprintProgress: (Int) -> SprintProgress
     private let onStartSession: (FocusedDrill) -> Void
     private let onContinueSession: () -> Void
     private let onFreePractice: () -> Void
 
+    @StateObject private var viewModel: PathViewModel
     @ObservedObject private var sessionUnderWay: SessionProgress
     private let hasSessionUnderWay: Bool
 
     @EnvironmentObject private var notation: NotationSettings
-    @Environment(\.clock) private var clock
-    @State private var stats: [DrillItemKey: ItemStats]
-    @State private var selectedStageIndex: Int
 
-    private static let sessionColumnWidth: CGFloat = 330
+    private static let sessionColumnWidth: CGFloat = 346
     private static let noteDotSize: CGFloat = 12
     private static let summaryBarWidth: CGFloat = 60
     private static let summaryBarHeight: CGFloat = 8
 
     init(
-        progressRepository: DrillProgressRepositoryProtocol,
-        instrument: Instrument,
+        makeViewModel: @escaping () -> PathViewModel,
         sessionUnderWay: SessionProgress?,
-        sprintBests: SprintBestKeeping,
-        makeSprintProgress: @escaping (Int) -> SprintProgress,
-        makeSessionProgress: @escaping () -> SessionProgress,
         onStartSession: @escaping (FocusedDrill) -> Void,
         onContinueSession: @escaping () -> Void,
         onFreePractice: @escaping () -> Void
     ) {
-        self.progressRepository = progressRepository
-        self.instrument = instrument
-        self.makeSessionProgress = makeSessionProgress
-        self.sprintBests = sprintBests
-        self.makeSprintProgress = makeSprintProgress
+        _viewModel = StateObject(wrappedValue: makeViewModel())
         self.onStartSession = onStartSession
         self.onContinueSession = onContinueSession
         self.onFreePractice = onFreePractice
         hasSessionUnderWay = sessionUnderWay != nil
         _sessionUnderWay = ObservedObject(wrappedValue: sessionUnderWay ?? SessionProgress(tally: SessionTally(goal: SessionGoal.standard.correctAnswers)))
-        let stages = GuidedPath.stages(for: instrument)
-        let stats = progressRepository.loadAll(for: instrument)
-        self.stages = stages
-        _stats = State(initialValue: stats)
-        _selectedStageIndex = State(initialValue: Self.restingStageIndex(in: PathProgress(stages: stages, stats: stats)))
     }
 
-    private static func restingStageIndex(in progress: PathProgress) -> Int {
-        progress.currentStage?.index ?? max(progress.stages.count - 1, 0)
-    }
-
-    private var progress: PathProgress { PathProgress(stages: stages, stats: stats) }
-    private var session: PathSession {
-        PathSessionBuilder.build(progress: progress, stats: stats, universe: instrument.drillUniverse, now: clock.now())
-    }
+    private var instrument: Instrument { viewModel.instrument }
+    private var stages: [PathStage] { viewModel.stages }
+    private var progress: PathProgress { viewModel.progress }
+    private var session: PathSession { viewModel.session }
     private var tallyUnderWay: SessionTally? {
         hasSessionUnderWay && sessionUnderWay.tally.correctCount > 0 ? sessionUnderWay.tally : nil
     }
@@ -68,11 +43,13 @@ struct PathView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 header
-                PathMapView(progress: progress, instrument: instrument, selectedStageIndex: $selectedStageIndex)
+                PathMapView(progress: progress, instrument: instrument, selectedStageIndex: viewModel.selectedStageIndex, onSelect: viewModel.select)
                     .id(progress.furthestStage?.index)
                 HStack(alignment: .top, spacing: Spacing.medium) {
-                    if stages.indices.contains(selectedStageIndex) {
-                        stageCard(stages[selectedStageIndex])
+                    if let lesson = viewModel.lessonOnShow {
+                        PathLessonCard(lesson: lesson, onDismiss: viewModel.dismissLesson)
+                    } else if let stage = viewModel.selectedStage {
+                        stageCard(stage)
                     }
                     sessionCard
                         .frame(width: Self.sessionColumnWidth)
@@ -85,7 +62,7 @@ struct PathView: View {
         .scrollRestingOnLaunchGrid()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { PaperBackdrop(assetName: "bg-progress") }
-        .onAppear(perform: reload)
+        .onAppear(perform: viewModel.reload)
     }
 
     private var header: some View {
@@ -124,39 +101,75 @@ struct PathView: View {
 
     private func stageCard(_ stage: PathStage) -> some View {
         let status = progress.status(of: stage)
-        let learned = progress.learnedCounts[stage.index]
         return VStack(alignment: .leading, spacing: Spacing.small) {
-            Text("Stage \(stage.number) · \(stage.chapter.title)")
-                .eyebrowStyle()
+            HStack(alignment: .center, spacing: Spacing.small) {
+                Text("Stage \(stage.number) · \(stage.chapter.shortTitle)")
+                    .eyebrowStyle()
+                Spacer(minLength: 0)
+                if viewModel.lesson(for: stage) != nil {
+                    Button {
+                        viewModel.showLesson(for: stage)
+                    } label: {
+                        Label("Lesson", systemImage: "book.fill")
+                            .font(Typeface.eyebrow)
+                            .foregroundStyle(Palette.accent)
+                            .frame(minWidth: Sizing.tapTarget, minHeight: Sizing.tapTarget, alignment: .trailing)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.vertical, -Spacing.large)
+                }
+            }
             HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
-                Text("\(instrument.stringLabel(stage.string, style: notation.style)) string")
+                Text(stageTitle(stage))
                     .font(Typeface.stat)
                     .foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
                 sprintBestTag(for: stage)
             }
-            ViewThatFits(in: .horizontal) {
-                noteChipRow(stage.items)
-                VStack(alignment: .leading, spacing: Spacing.small) {
-                    noteChipRow(Array(stage.items.prefix((stage.items.count + 1) / 2)))
-                    noteChipRow(Array(stage.items.dropFirst((stage.items.count + 1) / 2)))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("path-stage-card")
+            if stage.kind == .region {
+                ViewThatFits(in: .horizontal) {
+                    noteChipRow(stage.items)
+                    VStack(alignment: .leading, spacing: Spacing.small) {
+                        noteChipRow(Array(stage.items.prefix((stage.items.count + 1) / 2)))
+                        noteChipRow(Array(stage.items.dropFirst((stage.items.count + 1) / 2)))
+                    }
                 }
             }
-            Text(stageNote(for: stage, status: status, learned: learned))
-                .font(Typeface.caption)
-                .foregroundStyle(status == .complete ? Palette.jade : Palette.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            if status == .complete {
+                HStack(spacing: Spacing.medium) {
+                    Button("Practise these notes") { onStartSession(viewModel.unlockedNotesDrill()) }
+                        .buttonStyle(.sticker(.quiet))
+                        .fixedSize()
+                    Text(howItWasFinished(stage))
+                        .font(Typeface.caption)
+                        .foregroundStyle(Palette.jade)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Text(stageNote(for: stage, status: status))
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Spacer(minLength: 0)
         }
         .padding(Spacing.large)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .paperPanel()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("path-stage-card")
+    }
+
+    private func stageTitle(_ stage: PathStage) -> String {
+        switch stage.kind {
+        case .region: "\(stage.strings.map { instrument.stringLabel($0, style: notation.style) }.joined(separator: ", ")) string"
+        case .boss: "Boss"
+        }
     }
 
     private func sprintBestTag(for stage: PathStage) -> some View {
-        let best = sprintBests.best(forStage: stage.id, instrument: instrument)
+        let best = progress.sprintBest(of: stage)
         return Label(best > 0 ? "Sprint best \(best) / \(SprintRun.target)" : "No sprint yet", systemImage: "stopwatch.fill")
             .font(Typeface.caption)
             .foregroundStyle(best >= SprintRun.target ? Palette.jade : Palette.inkSoft)
@@ -173,7 +186,7 @@ struct PathView: View {
     }
 
     private func noteChip(_ item: DrillItemKey) -> some View {
-        let itemStats = stats[item]
+        let itemStats = viewModel.stats[item]
         let level = MasteryLevel.from(box: itemStats?.box ?? 0, attempts: itemStats?.attempts ?? 0, masteredBox: PathProgress.learnedBox)
         return HStack(spacing: Spacing.xSmall) {
             Circle()
@@ -192,19 +205,40 @@ struct PathView: View {
         .background(Palette.inkFaint, in: .capsule)
     }
 
-    private func stageNote(for stage: PathStage, status: PathStageStatus, learned: Int) -> String {
-        let needed = PathProgress.learnedNeeded(in: stage)
-        let count = "\(learned) of \(stage.items.count) learned."
+    private func howItWasFinished(_ stage: PathStage) -> String {
+        progress.hasLearned(stage) && progress.rule != .sprintOnly
+            ? "\(progress.learnedCounts[stage.index]) of \(stage.items.count) learned"
+            : "Passed by its sprint"
+    }
+
+    private func stageNote(for stage: PathStage, status: PathStageStatus) -> String {
+        let holds = stage.kind == .boss ? "\(bossHolds(stage)) " : ""
+        let count = "\(progress.learnedCounts[stage.index]) of \(stage.items.count) learned."
         switch status {
         case .complete:
-            return "\(count) These notes now come back as reviews. Free practice counts here too."
+            return howItWasFinished(stage)
         case .current:
-            return "\(count) Learn \(needed) to finish this stage. Today's session teaches it."
+            return "\(holds)\(count) \(whatFinishes(stage)) Today's session teaches it."
         case .open:
-            return "\(count) Learn \(needed) to finish this stage. \(CompanionLook.name) comes back to it after stage \((progress.currentStage?.number ?? stage.number))."
+            return "\(holds)\(count) \(whatFinishes(stage)) \(CompanionLook.name) comes back to it after stage \((progress.currentStage?.number ?? stage.number))."
         case .locked:
             let waitingOn = progress.furthestStage.map { "stage \($0.number)" } ?? "the stage before"
-            return "Opens when \(waitingOn) is mostly learned. You can already play these notes in free practice."
+            return "\(holds)Opens when \(waitingOn) is finished. Score \(SprintRun.target) in its sprint to test out of it now."
+        }
+    }
+
+    private func bossHolds(_ stage: PathStage) -> String {
+        guard stage.chapter != .wholeNeck else { return "Every note on the neck." }
+        let strings = stage.strings.map { instrument.stringLabel($0, style: notation.style) }.joined(separator: ", ")
+        return "Every note of this chapter on the \(strings) strings."
+    }
+
+    private func whatFinishes(_ stage: PathStage) -> String {
+        let needed = PathProgress.learnedNeeded(in: stage)
+        switch progress.rule {
+        case .learnThenStars: return "Learn \(needed) to finish this stage."
+        case .sprintOnly: return "Score \(SprintRun.target) in its sprint to finish this stage."
+        case .either: return "Learn \(needed) or score \(SprintRun.target) in its sprint to finish."
         }
     }
 
@@ -236,20 +270,24 @@ struct PathView: View {
             HStack(spacing: Spacing.small) {
                 Button("Continue", action: onContinueSession)
                     .buttonStyle(.sticker(.primary, fillsWidth: true))
-                Button("Restart", action: startSession)
+                Button("Restart") { onStartSession(viewModel.sessionDrill()) }
                     .buttonStyle(.sticker(.quiet, fillsWidth: true))
                     .disabled(session.isEmpty)
             }
         } else {
             HStack(spacing: Spacing.small) {
-                Button(action: startSession) {
+                Button {
+                    onStartSession(viewModel.sessionDrill())
+                } label: {
                     Label("Start session", systemImage: "play.fill")
                 }
                 .buttonStyle(.sticker(.primary, fillsWidth: true))
                 .disabled(session.isEmpty)
-                if stages.indices.contains(selectedStageIndex) {
-                    Button("Sprint") { startSprint(on: stages[selectedStageIndex]) }
-                        .buttonStyle(.sticker(.quiet))
+                if let stage = viewModel.selectedStage {
+                    Button(progress.status(of: stage) == .locked ? "Test out" : "Sprint") {
+                        onStartSession(viewModel.sprintDrill(for: stage))
+                    }
+                    .buttonStyle(.sticker(.quiet))
                 }
             }
         }
@@ -270,40 +308,10 @@ struct PathView: View {
             countText(session.reviewItems.count, singular: "review", plural: "reviews"),
             countText(session.weakItems.count, singular: "weak spot", plural: "weak spots")
         ].compactMap(\.self)
-        return parts.joined(separator: " · ") + ". The goal is \(makeSessionProgress().tally.goal) right answers, and you can keep going after it."
+        return parts.joined(separator: " · ") + ". The goal is \(viewModel.sessionGoal) right answers, and you can keep going after it."
     }
 
     private func countText(_ count: Int, singular: String, plural: String) -> String? {
         count == 0 ? nil : "\(count) \(count == 1 ? singular : plural)"
-    }
-
-    private func startSession() {
-        let planned = session
-        let stageName = planned.stage.map { "stage \($0.number)" } ?? "review"
-        onStartSession(FocusedDrill(
-            origin: .path,
-            title: "Session",
-            detail: planned.newItems.isEmpty
-                ? "\(CompanionLook.name)'s \(stageName) session: \(planned.items.count) notes you have met. Only these are asked."
-                : "\(CompanionLook.name)'s \(stageName) session: \(planned.items.count) notes, \(planned.newItems.count) of them new. Only these are asked.",
-            items: planned.items,
-            session: .count(makeSessionProgress())
-        ))
-    }
-
-    private func startSprint(on stage: PathStage) {
-        let planned = PathSessionBuilder.sprint(for: stage)
-        onStartSession(FocusedDrill(
-            origin: .path,
-            title: "Sprint",
-            detail: "Stage \(stage.number) sprint: \(Int(SprintRun.seconds)) seconds on its \(planned.items.count) notes. The target is \(SprintRun.target) right, and a miss costs only time.",
-            items: planned.items,
-            session: .sprint(makeSprintProgress(stage.id))
-        ))
-    }
-
-    private func reload() {
-        stats = progressRepository.loadAll(for: instrument)
-        selectedStageIndex = Self.restingStageIndex(in: progress)
     }
 }
