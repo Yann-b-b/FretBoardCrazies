@@ -1110,11 +1110,13 @@ gained `playsByEar`, which turns hands-free on for that drill whatever the switc
 before speaking avoids a second owner of the audio session: the pitch adapter already sets
 play-and-record with the speaker as default route each time a drill's engine starts, so the
 speaker never touches the session. Only a round button fits the setup row on a landscape
-iPhone beside the quest strip and two pickers (about 63 points are free). "That was C"
-rather than a bare "C" cannot be mistaken for a new prompt.
+iPhone beside the quest strip and two pickers, and only because in microphone mode the row's
+gaps drop from 12 to 8 points and the two picker chips lose 4 points of padding on each side;
+the tap-mode row is laid out as before. "That was C" rather than a bare "C" cannot be mistaken
+for a new prompt.
 **Considered:** A `DrillPacing` flag for speech (pacing is a value with no callbacks; it cannot
-wait for a speaker). Having the speaker set the audio session itself (two owners, and a
-category change under a running engine stops it). Rebuilding the view model when the switch
+wait for a speaker). Having the speaker set the audio session itself (two owners of one
+shared session). Rebuilding the view model when the switch
 flips, as touch mode does (loses the drill under way when a variant puts the switch beside
 it). A fixture option for hands-free (not needed: the scenarios tap the switch, and a launch
 argument would pin the value so it could not be switched off).

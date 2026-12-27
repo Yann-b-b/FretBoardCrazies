@@ -182,7 +182,7 @@ enum FrameCatalogue {
             try walker.capture("notice", expect: "Microphone access notice with a way to Settings, fully on screen")
         },
         FrameScenario(name: "drill-mic", mode: .instrument, fixture: FrameFixtureConfiguration(pitches: [inTuneA2])) { walker in
-            try walker.capture("setup", expect: "Mic-mode setup, same layout as touch mode")
+            try walker.capture("setup", expect: "Mic-mode setup: the touch-mode layout plus a round outlined ear button (hands-free, off) between the quest strip and the pickers, 'STRINGS Low E' and 'NOTE All notes' in full, nothing truncated")
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.skipUntilPromptIsNot(semitone: semitoneOfA)
             try walker.capture("heard-wrong-note", expect: "Prompt for a note other than A, 'Detected A2', miss marker where A sits on the asked string")
@@ -199,9 +199,9 @@ enum FrameCatalogue {
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("top", expect: "Six icons in the nav rail, instrument tiles with sprites (guitar included) and the first options, labels not truncated")
             try walker.scrollToEnd()
-            try walker.capture("scrolled", expect: "Remaining options down to the Pro row at the end, including 'Path session goal' with 30 notes and 60 notes and a 'Practice reminder' panel whose 'Daily reminder' switch is off and shows no time, nothing hidden under the nav rail")
+            try walker.capture("scrolled", expect: "The end of Settings down to the Pro row: the 'Speech rate' row of the Hands-free panel with Normal selected, the Advanced row under 'More', and a 'Practice reminder' panel whose 'Daily reminder' switch is off and shows no time, nothing hidden under the nav rail")
             try walker.turnOnSwitch("Left-handed")
-            try walker.capture("left-handed", expect: "Game section with a 'Left-handed' row under Touch mode, its switch on, its caption on one line, the Pro row still on screen")
+            try walker.capture("left-handed", expect: "Game section with a 'Left-handed' row under Touch mode, its switch on, its caption on one line; under it the Hands-free panel, its switch off and greyed with the line saying hands-free needs the microphone, and the Speech rate row")
             try walker.tapSwitch("Daily reminder", effect: .changesThePicture)
             try walker.scrollToEnd()
             try walker.capture("reminder-on", expect: "'Daily reminder' switch on, a 'Remind me at' row under it with a time of 7:00 PM, no permission notice, Pro row still at the end, nothing cut off")
@@ -285,13 +285,13 @@ enum FrameCatalogue {
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("top", expect: "Note names section with 'do ré mi' selected, above the Game options")
             try walker.scrollToEnd()
-            try walker.capture("scrolled", expect: "Game options reachable after scrolling, nothing cut off at the bottom")
+            try walker.capture("scrolled", expect: "The end of Settings reachable after scrolling: Speech rate, the Advanced row, the Daily reminder switch and the Pro row, nothing cut off at the bottom")
         },
         FrameScenario(name: "settings-fret-range", launchArguments: upperHalfFretsArguments) { walker in
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("top", expect: "Frets to drill section with three choices, '6–11' selected, no 'Limit targets' switch left")
             try walker.scrollToEnd()
-            try walker.capture("scrolled", expect: "Countdown and Touch mode switches and the Pro row at the end, nothing cut off")
+            try walker.capture("scrolled", expect: "The end of Settings: Speech rate, the Advanced row, the Daily reminder switch and the Pro row, nothing cut off")
         },
         FrameScenario(name: "drill-fret-range", launchArguments: upperHalfFretsArguments) { walker in
             try walker.tapButton("Start", effect: .shows("End"))

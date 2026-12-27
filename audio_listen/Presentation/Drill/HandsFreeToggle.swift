@@ -9,6 +9,7 @@ struct HandsFreeToggle: View {
     static let title = "Hands-free"
     static let explanation = "The app says each note, then listens for it"
     static let needsMicrophoneNotice = "Hands-free needs the microphone. Turn off Touch mode to use it."
+    private static let unavailableOpacity = 0.5
 
     let layout: Layout
 
@@ -47,7 +48,7 @@ struct HandsFreeToggle: View {
                     }
                 }
                 .paperPanel(cornerRadius: Sizing.tapTarget / 2)
-                .opacity(touchMode ? 0.5 : 1)
+                .opacity(touchMode ? Self.unavailableOpacity : 1)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
