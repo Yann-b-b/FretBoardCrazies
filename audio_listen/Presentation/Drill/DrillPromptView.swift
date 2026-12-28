@@ -4,6 +4,7 @@ struct DrillPromptView: View {
     let prompt: DrillPrompt
     let reveal: Bool
     let upcomingPrompt: DrillPrompt?
+    let feedback: DrillAnswerFeedback
     let wrongPosition: FretPosition?
     let instrument: Instrument
     let fretboardMinHeight: CGFloat
@@ -70,10 +71,17 @@ struct DrillPromptView: View {
     }
 
     private func promptRow(_ prompt: some View) -> some View {
-        prompt
-            .frame(maxWidth: .infinity)
-            .frame(height: promptHeight)
-            .overlay(alignment: .trailing) { upcomingPromptPreview }
+        HStack(spacing: Spacing.xLarge) {
+            feedback
+                .frame(maxWidth: .infinity, alignment: .leading)
+            prompt
+                .fixedSize()
+                .layoutPriority(1)
+                .jigglesAtVeryHighCombos(leaningFirstTowards: .topTrailing)
+            upcomingPromptPreview
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .frame(height: promptHeight)
     }
 
     @ViewBuilder
@@ -90,6 +98,9 @@ struct DrillPromptView: View {
             .padding(.trailing, Spacing.small)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("upcoming-prompt")
+            .jigglesAtVeryHighCombos(leaningFirstTowards: .bottomLeading)
+        } else {
+            Color.clear
         }
     }
 

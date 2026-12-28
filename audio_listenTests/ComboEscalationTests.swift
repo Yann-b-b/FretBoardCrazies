@@ -1,4 +1,3 @@
-import CoreGraphics
 import Testing
 @testable import audio_listen
 
@@ -24,14 +23,5 @@ struct ComboEscalationTests {
     @Test func rainbowOnlyAtTierFour() {
         #expect(ComboEscalation.visual(for: 49).rainbow == false)
         #expect(ComboEscalation.visual(for: 50).rainbow == true)
-    }
-
-    @Test func wiggleResetsAtMotionTierEntryAndGrows() {
-        #expect(ComboEscalation.visual(for: 2).wiggleAmplitude == 0)
-        #expect(ComboEscalation.visual(for: 14).wiggleAmplitude > ComboEscalation.visual(for: 2).wiggleAmplitude)
-        #expect(ComboEscalation.visual(for: 15).wiggleAmplitude == 0)
-        #expect(ComboEscalation.visual(for: 25).wiggleAmplitude == 0)
-        #expect(ComboEscalation.visual(for: 49).wiggleAmplitude > ComboEscalation.visual(for: 25).wiggleAmplitude)
-        #expect(ComboEscalation.visual(for: 50).wiggleAmplitude == ComboEscalation.maxWiggle)
     }
 }

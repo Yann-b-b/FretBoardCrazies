@@ -347,9 +347,7 @@ enum WalkthroughCatalogue {
             .tap("Back to Progress", effect: .hides("Back to Progress")),
             .pause(glance)
         ]),
-        Walkthrough(name: "space-quiet", fixture: intoSpaceTwice, launchArguments: ["-spaceMode", "quiet"], steps: acrossAnEarlyStepThenTheLast),
-        Walkthrough(name: "space-medium", fixture: intoSpaceTwice, launchArguments: ["-spaceMode", "medium"], steps: acrossAnEarlyStepThenTheLast),
-        Walkthrough(name: "space-full", fixture: intoSpaceTwice, launchArguments: ["-spaceMode", "full"], steps: acrossAnEarlyStepThenTheLast)
+        Walkthrough(name: "space", fixture: intoSpaceTwice, launchArguments: ["-spaceMode", "on"], steps: acrossAnEarlyStepThenTheLast)
     ]
 
     static func walkthrough(named name: String) throws -> Walkthrough {

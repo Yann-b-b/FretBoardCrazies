@@ -1,18 +1,32 @@
 import Foundation
 
-enum SpaceStrength: String, CaseIterable {
-    case off, quiet, medium, full
+enum SpaceMode: RawRepresentable, Equatable {
+    case off, on
 
-    static let standard = SpaceStrength.medium
+    static let standard = SpaceMode.on
+    private static let strengthsSavedBeforeTheSwitch = ["quiet", "medium", "full"]
 
-    var title: String {
-        switch self {
-        case .off: "Off"
-        case .quiet: "Quiet"
-        case .medium: "Medium"
-        case .full: "Full"
+    init(isOn: Bool) {
+        self = isOn ? .on : .off
+    }
+
+    init?(rawValue: String) {
+        switch rawValue {
+        case "off": self = .off
+        case "on": self = .on
+        case let saved where Self.strengthsSavedBeforeTheSwitch.contains(saved): self = .on
+        default: return nil
         }
     }
+
+    var rawValue: String {
+        switch self {
+        case .off: "off"
+        case .on: "on"
+        }
+    }
+
+    var isOn: Bool { self == .on }
 }
 
 enum SpaceDepth {
@@ -37,56 +51,36 @@ struct SpaceScene: Equatable {
 
     static let room = SpaceScene()
 
-    private static let quietDarkness: [Double] = [0.55, 0.6, 0.65, 0.69, 0.73, 0.77, 0.8, 0.83, 0.86, 0.89, 0.92]
-    private static let quietStars: [Double] = [14, 24, 36, 50, 64, 80, 98, 118, 142, 170, 200]
+    private static let darknessAtEachStep: [Double] = [0.62, 0.7, 0.77, 0.83, 0.88, 0.92, 0.95, 0.97, 0.98, 0.99, 1]
+    private static let starsAtEachStep: [Double] = [30, 50, 75, 100, 125, 150, 175, 200, 230, 260, 300]
+    private static let meteorsAtEachStep: [Double] = [0, 0, 1, 2, 2, 3, 3, 4, 5, 6, 8]
+    private static let planetsAtEachStep: [Double] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3]
+    private static let colourShiftAtEachStep: [Double] = [0, 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1]
+    private static let nebulaAtEachStep: [Double] = [0, 0, 0, 0, 0, 0.25, 0.4, 0.55, 0.7, 0.85, 1]
+    private static let auroraAtEachStep: [Double] = [0, 0, 0, 0, 0, 0, 0, 0, 0.35, 0.7, 1]
+    private static let warpAtEachStep: [Double] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.4, 1]
 
-    private static let mediumDarkness: [Double] = [0.6, 0.66, 0.72, 0.77, 0.82, 0.86, 0.9, 0.93, 0.95, 0.96, 0.97]
-    private static let mediumStars: [Double] = [16, 28, 44, 62, 80, 100, 120, 140, 165, 190, 220]
-    private static let mediumMeteors: [Double] = [0, 0, 0, 1, 1, 2, 2, 2, 3, 4, 6]
-    private static let mediumPlanets: [Double] = [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
+    static var mostStars: Int { Int(starsAtEachStep[SpaceDepth.deepestStep - 1]) }
 
-    private static let fullDarkness: [Double] = [0.62, 0.7, 0.77, 0.83, 0.88, 0.92, 0.95, 0.97, 0.98, 0.99, 1]
-    private static let fullStars: [Double] = [20, 36, 58, 82, 105, 130, 155, 180, 210, 240, 280]
-    private static let fullMeteors: [Double] = [0, 0, 1, 2, 2, 3, 3, 4, 5, 6, 8]
-    private static let fullPlanets: [Double] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3]
-    private static let fullColourShift: [Double] = [0, 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1]
-    private static let fullNebula: [Double] = [0, 0, 0, 0, 0, 0.25, 0.4, 0.55, 0.7, 0.85, 1]
-    private static let fullAurora: [Double] = [0, 0, 0, 0, 0, 0, 0, 0, 0.35, 0.7, 1]
-    private static let fullWarp: [Double] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.4, 1]
-
-    static func scene(strength: SpaceStrength, step: Int) -> SpaceScene {
+    static func scene(step: Int) -> SpaceScene {
         guard step >= 1 else { return .room }
         let index = min(step, SpaceDepth.deepestStep) - 1
-        switch strength {
-        case .off:
-            return .room
-        case .quiet:
-            return SpaceScene(darkness: quietDarkness[index], starCount: quietStars[index])
-        case .medium:
-            return SpaceScene(
-                darkness: mediumDarkness[index],
-                starCount: mediumStars[index],
-                meteorCount: mediumMeteors[index],
-                planetCount: mediumPlanets[index]
-            )
-        case .full:
-            return SpaceScene(
-                darkness: fullDarkness[index],
-                starCount: fullStars[index],
-                meteorCount: fullMeteors[index],
-                planetCount: fullPlanets[index],
-                colourShift: fullColourShift[index],
-                nebula: fullNebula[index],
-                aurora: fullAurora[index],
-                warp: fullWarp[index]
-            )
-        }
+        return SpaceScene(
+            darkness: darknessAtEachStep[index],
+            starCount: starsAtEachStep[index],
+            meteorCount: meteorsAtEachStep[index],
+            planetCount: planetsAtEachStep[index],
+            colourShift: colourShiftAtEachStep[index],
+            nebula: nebulaAtEachStep[index],
+            aurora: auroraAtEachStep[index],
+            warp: warpAtEachStep[index]
+        )
     }
 
-    static func scene(strength: SpaceStrength, depth: Double) -> SpaceScene {
+    static func scene(depth: Double) -> SpaceScene {
         let clamped = min(max(depth, 0), Double(SpaceDepth.deepestStep))
-        let shallower = scene(strength: strength, step: Int(clamped.rounded(.down)))
-        let deeper = scene(strength: strength, step: Int(clamped.rounded(.up)))
+        let shallower = scene(step: Int(clamped.rounded(.down)))
+        let deeper = scene(step: Int(clamped.rounded(.up)))
         return shallower.blended(towards: deeper, by: clamped - clamped.rounded(.down))
     }
 

@@ -1671,3 +1671,47 @@ plus ten letters, in each notation, and checks the braces resolve.
 `path-ukulele`, `path-banjo` scenarios (a `reason` frame each, `map` expect texts) and a new
 `path-mandolin` scenario. Frames are not captured or approved yet; `light|dark/path-bass-map`,
 `path-ukulele-map` will differ from their approved copies because the link is new there.
+## 2026-12-28 — Drill second pass: where the feedback sits, how space travels, how much the screen jiggles
+**Choice:** Details settled while building the second pass on `roots2-drill`:
+- Answer feedback sits at the left end of the prompt row, directly under the header: Riff (idle,
+  "oops" on a wrong tap, cheering on a right answer), then on a right answer a small check sticker
+  with "Correct!" over the reaction time on a paper capsule. The prompt stays centred and the
+  "Next" preview keeps the right end; the three share the row as columns so they cannot overlap.
+  When the answer also earns something (trophy, gift, quest, far goal, session goal) the jade pill
+  stands beside the check where "Correct!" and the time would, on two lines at most and without its
+  icon, because the column is about 200 points wide on an iPhone.
+- The bottom row no longer changes on an answer. It keeps the tap hint (or the microphone's
+  "Detected" readout, or the countdown number) at the left and Skip, End, Next at the right, also
+  while the right answer is shown. The microphone readout and the countdown were left at the bottom:
+  they are not answer feedback and the top row has no room for them.
+- The flame badge has no animation left: no wiggle, no hue cycling on the flame or the number, no
+  bouncy pop when the badge appears (it fades in) and no spring when it grows. It still grows a
+  little over combos 2 to 5, shows the large flame from 15 and a rainbow number from 50, all still.
+- Space mode is one switch, the last row of the Game panel in Settings, on by default. The saved
+  `spaceMode` value stays a string: `off` and `on`; a saved `quiet`, `medium` or `full` reads as on,
+  so nobody's choice is lost. The launch argument is `-spaceMode on|off`.
+- The scene flies forward: every star, meteor and planet leaves a vanishing point at the centre of
+  the screen (behind the fretboard) and moves outward, growing, with a short trail once it is fast.
+  Stars added at deeper steps cross faster (14 seconds for the first star down to 2.4 for the
+  300th), so deeper steps are both denser and faster without the sky ever jumping when the step
+  changes. Star counts per step went up (30 to 300, were 20 to 280) because the fretboard hides the
+  middle of the field. Planets take 38 to 61 seconds to pass and come back on a new heading.
+- Jiggle: from a combo of 500 each right answer nudges the title, tags, prompt, "Next" preview,
+  Riff and feedback, bottom status and buttons by 1.5 points for a third of a second, each part
+  towards its own corner; 2.25 points from 1000, 3 points from 2000. The fretboard, the speed bar
+  (it has its own shake) and the flame badge (it never moves) are left out. It applies in every
+  drill mode, not only free practice.
+**Why:** The left end of the prompt row was the only free place level with the prompt in landscape;
+putting the feedback in the header would have pushed the speed bar and flame around. Per-star
+speeds keep the picture a pure function of the clock, which is what lets a fixture show one fixed
+instant and avoids a lurch when the combo crosses a step.
+**Considered:** Feedback inside the header row (crowds the header, which already drops the belt
+name to fit). Keeping "Correct!" next to the announcement pill (does not fit beside the prompt).
+A single scene speed that rises with the step (stars would jump whenever it changed unless the
+view kept a running distance). A continuous shake at high combos (makes the prompt harder to read;
+a short nudge per answer was chosen). A Bool setting for space mode (a saved "medium" would have
+read as off).
+**Prompted by:** The owner's review of the drill videos on 2026-12-28.
+**Touches:** `DrillAnswerFeedback`, `DrillPromptView`, `DrillControlRow`, `DrillView`,
+`ComboBadge`, `ComboEscalation`, `DrillHeader`, `SpaceDepth`, `SpaceFlight`, `SpaceBackdrop`,
+`ComboJiggle`, `ComboJiggleEffect`, `SettingsView`, the frame and walkthrough catalogues.

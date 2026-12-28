@@ -20,29 +20,43 @@ struct SpaceDepthTests {
     }
 }
 
+struct SpaceModeTests {
+    @Test func spaceModeIsOnUntilThePlayerSwitchesItOff() {
+        #expect(SpaceMode.standard == .on)
+        #expect(SpaceMode.standard.isOn)
+        #expect(!SpaceMode.off.isOn)
+    }
+
+    @Test func theSwitchRoundTripsThroughItsSavedValue() {
+        #expect(SpaceMode(rawValue: SpaceMode.on.rawValue) == .on)
+        #expect(SpaceMode(rawValue: SpaceMode.off.rawValue) == .off)
+        #expect(SpaceMode(isOn: true) == .on)
+        #expect(SpaceMode(isOn: false) == .off)
+    }
+
+    @Test(arguments: ["quiet", "medium", "full"])
+    func aStrengthSavedBeforeTheSwitchCountsAsOn(saved: String) {
+        #expect(SpaceMode(rawValue: saved) == .on)
+    }
+
+    @Test func offSavedBeforeTheSwitchStaysOff() {
+        #expect(SpaceMode(rawValue: "off") == .off)
+    }
+
+    @Test func anUnknownSavedValueIsNotASpaceMode() {
+        #expect(SpaceMode(rawValue: "sideways") == nil)
+    }
+}
+
 struct SpaceSceneTests {
     private static let steps = Array(1...SpaceDepth.deepestStep)
-    private static let strengthsThatDraw: [SpaceStrength] = [.quiet, .medium, .full]
 
-    @Test func mediumIsTheStandardStrength() {
-        #expect(SpaceStrength.standard == .medium)
-        #expect(SpaceStrength(rawValue: "medium") == .medium)
-        #expect(SpaceStrength.allCases.map(\.title) == ["Off", "Quiet", "Medium", "Full"])
+    @Test func stepZeroIsTheRoom() {
+        #expect(SpaceScene.scene(step: 0) == .room)
     }
 
-    @Test(arguments: SpaceStrength.allCases)
-    func stepZeroIsTheRoom(strength: SpaceStrength) {
-        #expect(SpaceScene.scene(strength: strength, step: 0) == .room)
-    }
-
-    @Test(arguments: steps)
-    func offNeverLeavesTheRoom(step: Int) {
-        #expect(SpaceScene.scene(strength: .off, step: step) == .room)
-    }
-
-    @Test(arguments: strengthsThatDraw)
-    func theSkyDarkensAndFillsWithStarsStepByStep(strength: SpaceStrength) {
-        let scenes = Self.steps.map { SpaceScene.scene(strength: strength, step: $0) }
+    @Test func theSkyDarkensAndFillsWithStarsStepByStep() {
+        let scenes = Self.steps.map { SpaceScene.scene(step: $0) }
         #expect(scenes[0].starCount > 0)
         for (shallower, deeper) in zip(scenes, scenes.dropFirst()) {
             #expect(deeper.darkness > shallower.darkness)
@@ -51,26 +65,11 @@ struct SpaceSceneTests {
             #expect(deeper.planetCount >= shallower.planetCount)
         }
         #expect(scenes.allSatisfy { $0.darkness <= 1 })
+        #expect(Double(SpaceScene.mostStars) == scenes[10].starCount)
     }
 
-    @Test(arguments: steps)
-    func quietIsAStarFieldOnly(step: Int) {
-        let scene = SpaceScene.scene(strength: .quiet, step: step)
-        #expect(scene == SpaceScene(darkness: scene.darkness, starCount: scene.starCount))
-    }
-
-    @Test func mediumAddsMeteorsThenOneDistantPlanetAndNothingElse() {
-        let scenes = Self.steps.map { SpaceScene.scene(strength: .medium, step: $0) }
-        #expect(scenes[2].meteorCount == 0)
-        #expect(scenes[3].meteorCount == 1)
-        #expect(scenes[6].planetCount == 0)
-        #expect(scenes[7].planetCount == 1)
-        #expect(scenes[10].planetCount == 1)
-        #expect(scenes.allSatisfy { $0.colourShift == 0 && $0.nebula == 0 && $0.aurora == 0 && $0.warp == 0 })
-    }
-
-    @Test func fullGoesFromStarsToMeteorsToPlanetsToAFinale() {
-        let scenes = Self.steps.map { SpaceScene.scene(strength: .full, step: $0) }
+    @Test func theJourneyGoesFromStarsToMeteorsToPlanetsToAFinale() {
+        let scenes = Self.steps.map { SpaceScene.scene(step: $0) }
         #expect(scenes[1].meteorCount == 0)
         #expect(scenes[2].meteorCount > 0)
         #expect(scenes[3].planetCount == 0)
@@ -81,34 +80,25 @@ struct SpaceSceneTests {
         #expect(scenes[10].planetCount == 3)
     }
 
-    @Test(arguments: steps)
-    func eachStrengthIsAtLeastAsBusyAsTheOneBelow(step: Int) {
-        let quiet = SpaceScene.scene(strength: .quiet, step: step)
-        let medium = SpaceScene.scene(strength: .medium, step: step)
-        let full = SpaceScene.scene(strength: .full, step: step)
-        #expect(medium.starCount >= quiet.starCount && full.starCount >= medium.starCount)
-        #expect(full.meteorCount >= medium.meteorCount && full.planetCount >= medium.planetCount)
-    }
-
     @Test func aStepPastTheDeepestIsTheDeepest() {
-        #expect(SpaceScene.scene(strength: .full, step: 40) == SpaceScene.scene(strength: .full, step: 11))
+        #expect(SpaceScene.scene(step: 40) == SpaceScene.scene(step: 11))
     }
 
     @Test func aDepthBetweenTwoStepsBlendsThem() {
-        let halfway = SpaceScene.scene(strength: .medium, depth: 3.5)
-        let third = SpaceScene.scene(strength: .medium, step: 3)
-        let fourth = SpaceScene.scene(strength: .medium, step: 4)
-        #expect(abs(halfway.starCount - (third.starCount + fourth.starCount) / 2) < 1e-9)
+        let halfway = SpaceScene.scene(depth: 2.5)
+        let second = SpaceScene.scene(step: 2)
+        let third = SpaceScene.scene(step: 3)
+        #expect(abs(halfway.starCount - (second.starCount + third.starCount) / 2) < 1e-9)
         #expect(abs(halfway.meteorCount - 0.5) < 1e-9)
-        #expect(SpaceScene.scene(strength: .medium, depth: 4) == fourth)
-        #expect(SpaceScene.scene(strength: .medium, depth: 0) == .room)
-        #expect(SpaceScene.scene(strength: .medium, depth: -2) == .room)
-        #expect(SpaceScene.scene(strength: .medium, depth: 99) == SpaceScene.scene(strength: .medium, step: 11))
+        #expect(SpaceScene.scene(depth: 3) == third)
+        #expect(SpaceScene.scene(depth: 0) == .room)
+        #expect(SpaceScene.scene(depth: -2) == .room)
+        #expect(SpaceScene.scene(depth: 99) == SpaceScene.scene(step: 11))
     }
 
     @Test func fadingOutFromTheFirstStepPassesThroughAFainterSky() {
-        let fading = SpaceScene.scene(strength: .quiet, depth: 0.25)
-        let first = SpaceScene.scene(strength: .quiet, step: 1)
+        let fading = SpaceScene.scene(depth: 0.25)
+        let first = SpaceScene.scene(step: 1)
         #expect(fading.darkness > 0 && fading.darkness < first.darkness)
     }
 }

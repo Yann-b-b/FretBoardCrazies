@@ -55,11 +55,11 @@ enum FrameCatalogue {
         FrameScenario(name: "drill-touch") { walker in
             try walker.capture("setup", expect: "Seven icons in the nav rail (Path, Drill, a Toolbox wrench-and-screwdriver third, Progress, Collection, Tuner, Settings) with Drill selected, the whole rail on screen, title, belt tag with Today 0, a daily-quest strip (Quests, three empty rings, a gift with 0/3) at the left of the setup row, string and note pickers, whole fretboard, Start button fully visible")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "Note letter and 'on string N' prompt, asked string glowing, small Riff beside the tap hint, Skip End Next all visible")
+            try walker.capture("prompt", expect: "Note letter and 'on string N' prompt in the middle of the row under the header, small Riff alone at the left end of that row, the 'Next' preview at its right end, asked string glowing; in the bottom row only the tap hint at the left and Skip End Next at the right, no Riff there")
             try walker.tapWrongFret()
-            try walker.capture("wrong-tap", expect: "A miss-coloured marker on the tapped fret of the asked string, prompt unchanged, Riff beside the status with raised brows and a sweat drop, readable at this size")
+            try walker.capture("wrong-tap", expect: "A miss-coloured marker on the tapped fret of the asked string, prompt unchanged, Riff at the left end of the prompt row with raised brows and a sweat drop, readable at this size; the bottom row exactly as before the tap")
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the right fret, Riff cheering beside 'Correct!' with a reaction time, Today count 1 with nothing after it: no flame and no streak number")
+            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the right fret; at the left end of the prompt row Riff cheering, a small check sticker, and 'Correct!' over a reaction time, clear of the prompt in the middle and the 'Next' preview at the right; the bottom row unchanged, still the tap hint and the buttons, nothing popped up there; Today count 1 with nothing after it: no flame and no streak number")
             try walker.tapButton("Next", effect: .changesThePicture)
             try walker.capture("next-prompt", expect: "A different prompt after Next, no leftover markers")
             try walker.tapButton("End", effect: .shows("Start"))
@@ -80,15 +80,15 @@ enum FrameCatalogue {
             try walker.capture("counting", after: 0.2, expect: "Countdown number in the control row, about the size of the prompt letter, with the upcoming prompt above a fully visible fretboard")
         },
         comboScenario(name: "combo-small-flame", startingCombo: 1, expect: "Small flame and '2 combo' badge in the header, fretboard not shifted"),
-        comboScenario(name: "combo-tier-one-peak", startingCombo: 13, expect: "Small flame held at the left end of its widest wiggle with '14 combo' in full, a small speed bar left of it, gap between flame and number, title in full on a paper capsule over the first dusk-blue step of space; the belt tag makes room by showing the belt picture without its name, then Today 1"),
+        comboScenario(name: "combo-tier-one-peak", startingCombo: 13, expect: "Small flame upright and centred at the left of its badge with '14 combo' in full, a small speed bar left of it, gap between flame and number, title in full on a paper capsule over the first dusk-blue step of space; the belt tag makes room by showing the belt picture without its name, then Today 1"),
         comboScenario(name: "combo-large-flame", startingCombo: 14, expect: "Large calm flame with '15 combo'"),
-        comboScenario(name: "combo-re-energised", startingCombo: 24, expect: "Large flame with '25 combo', held still where its wiggle starts again"),
-        comboScenario(name: "combo-rainbow", startingCombo: 49, expect: "Rainbow number and a flame held at the left end of its wiggle with '50 combo' in full, a small speed bar left of it, title in full on a paper capsule over a dusk sky with stars (space at its third step); the belt tag makes room by showing the belt picture without its name, nothing in the header touching"),
+        comboScenario(name: "combo-re-energised", startingCombo: 24, expect: "Large flame with '25 combo', upright and centred at the left of its badge exactly as at 15"),
+        comboScenario(name: "combo-rainbow", startingCombo: 49, expect: "Rainbow number and an upright, centred flame in its usual colours with '50 combo' in full, a small speed bar left of it, title in full on a paper capsule over a dusk sky whose stars stream outward from behind the fretboard (space at its third step); the belt tag makes room by showing the belt picture without its name, nothing in the header touching"),
         FrameScenario(name: "belt-promotion", fixture: FrameFixtureConfiguration(progress: .nearYellowBelt)) { walker in
             try walker.capture("before", expect: "White belt in the header tag")
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("celebration", expect: "Star burst held behind the yellow belt in the header tag, 'Correct!' below the board")
+            try walker.captureWhileCorrect("celebration", expect: "Star burst held behind the yellow belt in the header tag, 'Correct!' at the left of the prompt row beside Riff")
             try walker.tapButton("Next", effect: .changesThePicture)
             try walker.capture("after", expect: "Yellow belt in the header tag, celebration gone, drill usable")
         },
@@ -148,7 +148,7 @@ enum FrameCatalogue {
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("prompt", expect: "A prompt for one of the weak notes, usual drill layout")
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "'Correct!' with Riff cheering, Today count 1")
+            try walker.captureWhileCorrect("correct", expect: "'Correct!' with Riff cheering at the left of the prompt row, Today count 1")
             try walker.tapButton("End", effect: .shows("Start"))
             try walker.tapButton("Back to Progress", effect: .hides("Back to Progress"))
             try walker.capture("back", expect: "Back on the Progress page with Progress selected in the rail")
@@ -200,7 +200,7 @@ enum FrameCatalogue {
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("top", expect: "Seven icons in the nav rail, all on screen, instrument tiles with sprites (guitar included) and the first options, labels not truncated")
             try walker.scrollDown(points: 260)
-            try walker.capture("middle", expect: "The middle of Settings: the 'Path session goal' row with its choices, a 'Space mode' row with Off, Quiet, Medium and Full (Medium selected) under it, then the Game panel starting with Countdown, labels in full, nothing hidden under the nav rail")
+            try walker.capture("middle", expect: "The middle of Settings: the 'Path session goal' row with its choices, then directly the Game panel starting with Countdown (no separate 'Space mode' row of choices any more), labels in full, nothing hidden under the nav rail")
             try walker.scrollToEnd()
             try walker.capture("scrolled", expect: "The end of Settings down to the Pro row: the 'Speech rate' row of the Hands-free panel with Normal selected, the Advanced row under 'More', and a 'Practice reminder' panel whose 'Daily reminder' switch is off and shows no time, nothing hidden under the nav rail")
             try walker.turnOnSwitch("Left-handed")
@@ -239,7 +239,7 @@ enum FrameCatalogue {
             try walker.tapWrongFret()
             try walker.capture("wrong-tap", expect: "A miss-coloured marker on the asked string at a fret other than the one the correct frame marks, nut still at the right edge")
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the asked string, counted from the nut at the right edge, 'Correct!' in the control row")
+            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the asked string, counted from the nut at the right edge, 'Correct!' in the prompt row above the board")
         },
         FrameScenario(name: "progress-left-handed", fixture: FrameFixtureConfiguration(progress: .midway, leftHanded: true)) { walker in
             try walker.tapButton("Progress", effect: .selectsTheButton)
@@ -406,7 +406,7 @@ enum FrameCatalogue {
             try walker.capture("one-to-go", expect: "Session tag '29 / 30' in the header, start button reading 'Continue'")
             try walker.tapButton("Continue", effect: .shows("End"))
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("goal-reached", expect: "A capsule saying the session goal of 30 notes is reached and the player can keep going, in full beside 'Correct!', session tag '30 / 30' in jade with a tick")
+            try walker.captureWhileCorrect("goal-reached", expect: "A capsule saying the session goal of 30 notes is reached and the player can keep going, in full on a jade pill of at most two lines beside Riff and the check sticker at the left of the prompt row (the pill stands where 'Correct!' and the time would), clear of the prompt, session tag '30 / 30' in jade with a tick")
             try walker.tapButton("Next", effect: .changesThePicture)
             try walker.capture("past-goal", expect: "A new prompt: play goes on after the goal, the announcement gone, tag still ticked")
             try walker.tapCorrectFret()
@@ -525,7 +525,7 @@ enum FrameCatalogue {
         FrameScenario(name: "trophy-earned", fixture: FrameFixtureConfiguration(collection: .trophyReady)) { walker in
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("announced", expect: "'Trophy earned: First notes' capsule in full beside 'Correct!', Today count 10, an accent dot on the Collection icon")
+            try walker.captureWhileCorrect("announced", expect: "'Trophy earned: First notes' on a jade pill in full beside Riff and the check sticker at the left of the prompt row, clear of the prompt, Today count 10, an accent dot on the Collection icon")
             try walker.tapButton("End", effect: .shows("Start"))
             try walker.tapButton("Collection", effect: .selectsTheButton)
             try walker.scrollDown(points: notesPlayedShelfPoints)
@@ -543,7 +543,7 @@ enum FrameCatalogue {
             try walker.capture("drill", expect: "Quest strip with two rings done and the third nearly full, gift at 2/3, Today count 19")
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("announced", expect: "'Gift for Riff: Teal feathers' capsule in full beside 'Correct!', Today count 20")
+            try walker.captureWhileCorrect("announced", expect: "'Gift for Riff: Teal feathers' on a jade pill in full beside Riff and the check sticker at the left of the prompt row, clear of the prompt, Today count 20")
             try walker.tapButton("End", effect: .shows("Start"))
             try walker.capture("ended", expect: "Quest strip with three rings ticked and the gift back at 0/3")
             try walker.tapButton("Collection", effect: .selectsTheButton)
@@ -555,14 +555,14 @@ enum FrameCatalogue {
         FrameScenario(name: "drill-quest-done", fixture: FrameFixtureConfiguration(startingCombo: questCombo - 1)) { walker in
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "'Quest done: On a roll' capsule in full beside 'Correct!', not overlapping the buttons or Riff")
+            try walker.captureWhileCorrect("correct", expect: "'Quest done: On a roll' on a jade pill in full beside the check sticker at the left of the prompt row, not overlapping Riff or the prompt; nothing new in the bottom row")
             try walker.tapButton("End", effect: .shows("Start"))
             try walker.capture("ended", expect: "Quest strip shows one ring filled")
         },
         FrameScenario(name: "drill-looks-pro", fixture: FrameFixtureConfiguration(progress: .complete, collection: .allEarned, subscribed: true, startingCombo: 14), launchArguments: proLookArguments) { walker in
             try walker.capture("setup", expect: "Midnight fretboard, legible strings and fret markers")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "Golden Riff with crown and star shades beside the status, small and not touching the buttons")
+            try walker.capture("prompt", expect: "Golden Riff with crown and star shades at the left end of the prompt row, small and not touching the prompt or the header")
             try walker.tapCorrectFret()
             try walker.captureWhileCorrect("correct", expect: "Slate marker with a readable note letter, large golden flame with '15 combo'")
         },

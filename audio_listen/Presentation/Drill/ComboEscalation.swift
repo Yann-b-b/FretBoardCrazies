@@ -1,5 +1,3 @@
-import CoreGraphics
-
 enum ComboTier: Int {
     case none, one, two, three, four
 
@@ -22,37 +20,15 @@ enum FlameSize {
 
 struct ComboVisual {
     let flameSize: FlameSize
-    let wiggleAmplitude: CGFloat
     let rainbow: Bool
 }
 
 enum ComboEscalation {
-    static let maxWiggle: CGFloat = 10
-
     static func visual(for combo: Int) -> ComboVisual {
         let tier = ComboTier.tier(for: combo)
         return ComboVisual(
             flameSize: (tier == .none || tier == .one) ? .small : .large,
-            wiggleAmplitude: wiggle(for: combo, tier: tier),
             rainbow: tier == .four
         )
-    }
-
-    private static func wiggle(for combo: Int, tier: ComboTier) -> CGFloat {
-        switch tier {
-        case .none, .two:
-            0
-        case .one:
-            ramp(combo, start: 2, end: ComboTier.tier2Threshold - 1)
-        case .three:
-            ramp(combo, start: ComboTier.tier3Threshold, end: ComboTier.tier4Threshold - 1)
-        case .four:
-            maxWiggle
-        }
-    }
-
-    private static func ramp(_ combo: Int, start: Int, end: Int) -> CGFloat {
-        let fraction = CGFloat(combo - start) / CGFloat(end - start)
-        return maxWiggle * min(max(fraction, 0), 1)
     }
 }
