@@ -1,90 +1,107 @@
-# Stars, speed bar, neck flip and tap sound (draft)
+# Learning order, stars, speed and space (draft)
 
-Status: draft, started 2026-12-28 from the owner's first notes on the three variants
-(`next-trail`, `next-neck`, `next-daily`). The owner has more notes to come and has not yet
-tried hands-free mode. Nothing here is approved; open questions are at the end.
+Status: draft, second pass on 2026-12-28 after the owner's answers. Not approved. The
+learning-order section waits on a research report that is still being gathered; everything else
+is decided unless marked "proposed".
 
 Previous round: `2026-12-26-path-unlock-and-toolbox-design.md`. Comparison page:
 https://claude.ai/artifact/BdhSVxUg1HMqMjWEzLKD3e
 
-## What the owner asked for
+## What this round is about
 
-### 1. Stars from one minute: 10, 30, 60
+The Path must teach the notes in an order that has a reason, one that sets the player up for
+chords and whatever follows. The flip between trail and neck is only worth building if the
+segments on the neck mean something. So the variants of this round differ in the learning
+order they put forward, not in layout.
 
-Every stage of the Path gives stars from its one-minute sprint: one star at 10 right answers,
-two at 30, three at 60. This is the star rule for every Path, not one variant's.
+- Research first: how people memorise the fretboard, the competing methods and the reasons
+  given for each, and what learning science says. Report to be linked here.
+- If the research shows a consensus, one build is made and this spec says why. If it shows
+  competing schools, up to three variants are built, one per school.
+- Each order is a different list of `PathStage`s. `PathProgress`, the pass rule, stars, bosses
+  and lessons are shared, so a variant is mostly data plus its lesson text.
 
-- Today: `PathStars.scores` is 20, 40, 60 and only `next-trail` draws stars.
-- Change: `PathStars.scores` becomes `[10, 30, 60]`. Stars are drawn on every stage wherever
-  the Path is shown, including bosses.
-- Free play per segment: any segment the player can reach offers an untimed drill on its notes,
-  for as long as they like. Today "Practise these notes" appears only on finished stages and
-  covers all unlocked notes at once; this adds a per-segment version on unfinished stages too.
+## Decided, same in every variant
 
-### 2. Speed bar: small, beside the flame, driven by sub-second answers
+### Stars: 10, 30, 60 in one minute, and a star finishes the stage
 
-The bar shrinks and sits next to the combo flame in the drill header instead of taking its own
-row. It reacts to real speed.
+- `PathStars.scores` becomes `[10, 30, 60]` (today 20, 40, 60).
+- A stage is finished when it has at least one star. Learning the notes without a sprint no
+  longer finishes it. The pass rule becomes sprint-only with the bar at 10; the `.either` and
+  `.learnThenStars` rules go.
+- Returning players: a stage whose notes are already learned shows as ready to sprint, not
+  finished. Proposed: nothing already unlocked is locked again.
+- Stars are drawn on every stage, bosses included.
+- Free play per segment: every reachable segment offers an untimed drill on its own notes.
+- Proposed use for stars: the total star count unlocks appearance items through a new
+  `Cosmetic.UnlockRule.stars(Int)`. Today stars unlock nothing; cosmetics unlock by trophy,
+  belt, gift, far goal or Pro. Nothing free today becomes paid, and no existing item changes
+  its rule; star items are new ones.
 
-- Today: `SpeedMeter` is the combo divided by 12; an answer keeps the combo if it lands within
-  three seconds. The bar is full at a 12 combo, whatever the pace.
-- Change, as described by the owner:
-  - An answer in under one second pushes the bar up.
-  - The bar drains slowly on its own.
-  - When the recent average is well under one second, the bar goes rainbow.
-  - When the player is very fast the bar shakes.
-- Proposed numbers, to be tuned on the phone: each sub-second answer adds 0.15; the bar drains
-  0.05 a second; rainbow when the bar is full and the last eight answers average under one
-  second; shake at rainbow only. Shake checks `ambientMotionEnabled` and the system's Reduce
-  Motion setting.
-- `SpeedMeter` becomes a small value type fed with answer times and the clock, tested without
-  sleeping. The sparks stay as they are.
+### Speed bar: small, beside the flame, driven by fast answers
 
-### 3. Trail and neck in one Path, with a flip
+- Shown in the sprint and in free practice.
+- A fast answer raises it; it drains slowly; it goes rainbow when the recent average is fast;
+  it shakes at that point.
+- Fast means under 1 second in touch mode and under 2 seconds in microphone mode.
+- Proposed numbers, to tune on the phone: +0.15 per fast answer, drain 0.05 a second, rainbow
+  when full and the last eight answers average under the threshold. Shake follows
+  `ambientMotionEnabled` and Reduce Motion.
+- `SpeedMeter` becomes a value type fed with answer times and the clock.
 
-The Path keeps the trail as its map and gains a flip to the neck view: the fretboard showing
-the segments already done and the ones coming. One control switches between the two; the stage
-card and its actions stay the same underneath.
+### Space mode behind the drill
 
-- `NeckMapView` exists on `next-neck`, already left-handed, for all five instruments and for
-  retunings. `PathMapView` with stars exists on `next-trail`.
-- The owner's note on this stops mid-sentence ("The only way that works is if you are able to
-  keep"). See the first open question.
+As a fast run goes on, the background leaves the room and drifts into space: first a few stars,
+then more, then meteors, then planets. It fades back when the run breaks.
 
-### 4. Touch mode plays the note
+- Driven by the same meter: depth rises while the bar stays in rainbow and falls when it drains.
+- Three strengths are built so the owner can compare: quiet (a star field only), medium (stars
+  and the odd meteor), full (stars, meteors, planets, colour shift). If there are three
+  learning-order variants each carries one strength; if there is one build, strength is a
+  setting for the review.
+- The fretboard and prompt stay fully readable at every depth. Follows `ambientMotionEnabled`
+  and Reduce Motion; under a fixture a depth is set directly so each stage has a frame.
+- Open: the owner wrote "crazy heights of scores under 3". Read here as a long run of fast
+  answers. To confirm.
 
-Tapping a fret in touch mode sounds the note at that fret, as the instrument would.
+### Trail with a flip to the neck
 
-- Today touch mode is silent apart from the combo sounds. `SynthChordPlayer` already synthesises
-  pitches for the Toolbox.
-- Change: a single-note player behind a Domain protocol, played on every tap, right or wrong,
-  at the pitch of the tapped string and fret under the current tuning. It follows
-  `soundEffectsEnabled`, so frame capture stays silent.
-- Risk already known: `SynthChordPlayer.prepare()` sets the audio session to playback. Touch
-  mode does not use the microphone, so the risk is only when switching modes; the session must
-  go back to play-and-record when microphone mode starts.
+The trail is the map. One control flips it to the neck, which shows the segments done and the
+ones coming. Same stage card under both. `NeckMapView` comes from `next-neck`, the trail with
+stars from `next-trail`. The neck regions follow whatever learning order the variant uses.
 
-## Proposed base
+### Boss
 
-Start from `next-trail` (stars and Toolbox tab already there), bring `NeckMapView` across from
-`next-neck`, and keep the pass rule that lets a stage be finished by learning or by a sprint.
-`next-daily`'s plan rows are not part of this draft unless the owner asks for them.
+The boss look and behaviour of variant A (`next-trail`) is the one kept.
 
-## Open questions for the owner
+### Touch mode plays the note
 
-1. The neck-flip note was cut off: "The only way that works is if you are able to keep…". Keep
-   what? (Guesses: keep the same stage selected across the flip; keep the trail as the default;
-   keep the neck readable at phone size.)
-2. Does a stage need a star to count as finished, or do stars stay a bonus on top of learning
-   the notes? With one star at 10, requiring a star would be a light gate.
-3. Speed bar in free practice as well as in the sprint, or sprint only?
-4. Microphone mode rarely gets under one second because of detection time. Same one-second
-   threshold there, or a looser one?
-5. Should a wrong tap sound the tapped note too, or only a right one?
-6. Tools: Toolbox tab open from day one (trail) or unlocking along the Path (neck)?
-7. Still to come from the owner: more notes, and a first try of hands-free on the phone.
+A right tap sounds the note at that string and fret under the current tuning. A wrong tap is
+silent. Single-note player behind a Domain protocol, follows `soundEffectsEnabled`. The audio
+session must return to play-and-record when microphone mode starts.
+
+### Hands-free and play by ear
+
+The ear toggle stays where it is in free practice. Passed stages on the Path offer "Play it by
+ear", as `next-neck` does. No other hands-free change until the owner has heard it on the
+phone.
+
+### Day streak
+
+The owner finds the day streak hard to see. Proposed: move it out of the small tag above the
+mascot into the Path header as a flame with the day count and the seven day-dots from
+`next-daily`. To be shown as a frame before it is settled.
+
+## Open
+
+1. The learning order, pending research.
+2. What "under 3" means for space mode.
+3. Which appearance items stars unlock, and at what counts.
+4. Tools: open from day one or unlocking along the Path. The owner asked what the tools are;
+   answered in conversation, decision still to come.
+5. The owner's remaining notes.
 
 ## Not in this draft
 
-Hands-free changes, Today plan rows, anything pushed or merged. A plan with tasks follows once
-the owner has finished their notes and answered the questions above.
+Anything pushed or merged. A task plan follows once the research is in and the owner has
+chosen.

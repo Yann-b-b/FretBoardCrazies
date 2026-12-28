@@ -1276,3 +1276,20 @@ visual and passed the unit tests).
 change.
 **Touches:** The three variant branches; scenarios outside each variant's representative set
 still carry six-icon baselines and will show as changed on a full run.
+
+## 2026-12-28 — Next round varies the learning order; a star finishes a stage
+**Choice:** The next variants differ in the order the Path teaches notes, chosen from research
+into how the fretboard is memorised; if the research shows a consensus only one build is made.
+Shared by all: stars at 10, 30 and 60 right answers in a minute, at least one star needed to
+finish a stage, the speed bar small beside the flame and shown in free practice too (fast is
+under 1 second by touch, under 2 by microphone), a space background that deepens with a fast
+run in three strengths, the trail with a flip to the neck, variant A's boss, a right tap in
+touch mode sounding its note and a wrong one staying silent. Long form:
+`docs/superpowers/specs/2026-12-28-stars-speed-bar-and-neck-flip-draft.md`.
+**Why:** The owner judged that the trail and neck flip only earn their place if the order of
+the segments has a reason that leads on to chords. Layout was explored last round.
+**Considered:** Three more layout variants (already compared); stars as a bonus on top of
+learning (the owner wants the sprint to be the gate).
+**Prompted by:** The owner's review of `next-trail`, `next-neck` and `next-daily` on 2026-12-28.
+**Touches:** `Domain/Models/GuidedPath.swift`, `SpeedMeter.swift`, `Cosmetic.swift`, the Path
+and Drill presentation, a new single-note player.
