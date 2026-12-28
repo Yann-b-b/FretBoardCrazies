@@ -124,3 +124,28 @@ These override anything above that disagrees.
 - Day streak: not the Path-header flame. It goes on the opening screen, small. Design open.
 - With one build, the three space-mode strengths become a choice for the owner to make on the
   phone rather than three branches.
+
+## Owner's fourth answers, 2026-12-28
+
+These override anything above that disagrees.
+
+- Path covers frets 0 to 12. Accidentals follow what teachers recommend. Mixed stages are bosses.
+- Each stage says why it comes now and why it matters; wording comes from a second research
+  report. No links from stages into tools this round.
+- The results page carries a "what to do next" section, including when to start which chords.
+  Walkthrough videos are delivered at double speed.
+- Fretboard colours unlock by star total instead of by trophy. Trophies stay on the shelf only.
+  No new star colours. A board a player already owns stays owned. Midnight stays Pro.
+- Space mode: free practice only, background only, eleven steps at combos of 10, 25, 50, 100,
+  200, 300, 400, 500, 750, 1000 and 2000. Three strengths, each shown in a video.
+- Trail opens first; the last view chosen is remembered.
+- Tap sound has its own switch, on by default, with one plucked sound per instrument.
+- Hands-free: right and wrong keep their sounds, no voice; an unanswered prompt is repeated
+  once after 6 seconds.
+- Day streak: no badge or dots. The drill setup screen, where touch or microphone is chosen,
+  states the number of days in words.
+- Orders for bass, ukulele and banjo come from a third research report.
+- Everything in this round is free.
+- Open: whether per-note progress should become a gradient by answer speed. Today a note has
+  five boxes, 0 to 4; a right answer within 3 seconds moves it up one, a miss moves it down
+  one, box 2 counts as learned on the Path and box 4 as mastered.
