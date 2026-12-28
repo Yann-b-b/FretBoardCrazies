@@ -137,7 +137,10 @@ extension FrameCatalogue {
             launchArguments: ["-audio_listen_selected_instrument", "ukulele"],
             instrument: .ukulele
         ) { walker in
-            try walker.capture("map", expect: "The ukulele's trail of 20 stages under 'First position', stage 1 named 'C, E' with '0/3', a 'Boss' fourth, header naming Ukulele; the stage 1 card 'C, E strings' with chips C D E and the line 'The C major scale begins on the lowest-pitched string.', no 'Why it matters' link")
+            try walker.capture("map", expect: "The ukulele's trail of 20 stages under 'First position', stage 1 named 'C, E' with '0/3', a 'Boss' fourth, header naming Ukulele; the stage 1 card 'C, E strings' with chips C D E and the line 'The C major scale begins on the lowest-pitched string.', a small 'Why it matters' link with a book at the card's top right")
+            try walker.tapButton("Why it matters", effect: .shows("Got it"))
+            try walker.capture("reason", expect: "Riff's reason card across the whole row under the ukulele's trail: 'Why stage 1 comes now · C, E strings', the line 'The C major scale begins on the lowest-pitched string.' in bold, then 'Open C is the lowest note on a ukulele with a high string 4, and the home note of the key of C. C and E are also two of the three notes in a C chord.', no 'Good time to learn' line, 'Got it' under Riff, the card ending above the bottom of the screen")
+            try walker.tapButton("Got it", effect: .shows("Why it matters"))
             try walker.tapButton("Neck view", effect: .selectsTheButton)
             try walker.capture("neck", expect: "The ukulele's four-string neck: C and D on the C string and open E as dark named dots inside accent outlines, fog elsewhere, six boss pills (4, 8, 11, 14, 19, 20) in two columns inside the panel")
         },
@@ -147,9 +150,22 @@ extension FrameCatalogue {
             launchArguments: ["-audio_listen_selected_instrument", "banjo"],
             instrument: .banjo
         ) { walker in
-            try walker.capture("map", expect: "The banjo's trail of 20 stages under 'Barre string', stage 1 named 'Open strings' with '0/5', a 'Boss' fourth, header naming Banjo; the stage 1 card 'Open strings' with five chips and the line 'Only three names, and together the open G chord.', and Riff's reason card not shown because its reason was read")
+            try walker.capture("map", expect: "The banjo's trail of 20 stages under 'Barre string', stage 1 named 'Open strings' with '0/5', a 'Boss' fourth, header naming Banjo; the stage 1 card 'Open strings' with five chips and the line 'Only three names, and together the open G chord.', a small 'Why it matters' link with a book at the card's top right, and Riff's reason card not shown because its reason was read")
+            try walker.tapButton("Why it matters", effect: .shows("Got it"))
+            try walker.capture("reason", expect: "Riff's reason card across the whole row under the banjo's trail: 'Why stage 1 comes now · Open strings', the line 'Only three names, and together the open G chord.' in bold, then 'Strummed open, the banjo plays a G chord, so a song in G starts with no fingers down. Strings 1 and 4 are both D, an octave apart, and strings 3 and 5 are both G.', a quiet last line 'Good time to learn: open G, C and D7', 'Got it' under Riff, the card ending above the bottom of the screen")
+            try walker.tapButton("Got it", effect: .shows("Why it matters"))
             try walker.tapButton("Neck view", effect: .selectsTheButton)
             try walker.capture("neck", expect: "The banjo's five-string neck: the short fifth string starting at fret 5 with its open G there, the four long strings' open notes at fret 0, all as dark named dots inside accent outlines, fog elsewhere and none left of fret 5 on the short string, seven boss pills in two columns inside the panel")
+        },
+        FrameScenario(
+            name: "path-mandolin",
+            fixture: FrameFixtureConfiguration(startingTab: .path),
+            launchArguments: ["-audio_listen_selected_instrument", "mandolin"],
+            instrument: .mandolin
+        ) { walker in
+            try walker.capture("map", expect: "The mandolin's trail of 19 stages under 'First position', stage 1 named 'Open strings' with '0/4', a 'Boss' fourth, header naming Mandolin; the stage 1 card 'Open strings' with four chips G D A E and the line 'The four open strings come first.', a small 'Why it matters' link with a book at the card's top right, the card ending above the bottom of the screen")
+            try walker.tapButton("Why it matters", effect: .shows("Got it"))
+            try walker.capture("reason", expect: "Riff's reason card across the whole row under the mandolin's trail: 'Why stage 1 comes now · Open strings', the line 'The four open strings come first.' in bold, then 'The mandolin is tuned in fifths, like a violin, so a fingering learnt on one string works on the next. Open G, D and A are the home notes of the keys of G, D and A.', no 'Good time to learn' line, 'Got it' under Riff, the card ending above the bottom of the screen")
         }
     ]
 }

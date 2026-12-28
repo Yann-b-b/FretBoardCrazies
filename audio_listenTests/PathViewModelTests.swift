@@ -83,13 +83,19 @@ struct PathViewModelTests {
         #expect(viewModel.stageWhoseReasonIsOnShow == nil)
     }
 
-    @Test func aStageWithNothingMoreToReadOpensNoReasonCard() throws {
-        let bassViewModel = makeViewModel(Instruments.bass)
-        #expect(bassViewModel.stages[0].reason?.hasMoreToRead == false)
-        #expect(bassViewModel.stageWhoseReasonIsOnShow == nil)
-        bassViewModel.showReason(for: bassViewModel.stages[0])
-        #expect(bassViewModel.stageWhoseReasonIsOnShow == nil)
+    @Test(arguments: ["bass", "ukulele", "banjo", "mandolin"])
+    func everyOtherInstrumentOpensItsFirstReasonCardLikeTheGuitar(instrumentID: String) throws {
+        let viewModel = makeViewModel(try #require(Instruments.all.first { $0.id == instrumentID }))
+        let firstStage = viewModel.stages[0]
+        #expect(firstStage.reason?.whyItMatters != nil)
+        #expect(viewModel.stageWhoseReasonIsOnShow == firstStage)
+        viewModel.dismissReason()
+        #expect(viewModel.stageWhoseReasonIsOnShow == nil)
+        viewModel.showReason(for: firstStage)
+        #expect(viewModel.stageWhoseReasonIsOnShow == firstStage)
+    }
 
+    @Test func aStageWithNothingMoreToReadOpensNoReasonCard() throws {
         let dropD = try #require(Tunings.common(for: Instruments.guitar).first { $0.id == "drop-d" })
         let retuned = makeViewModel(Instruments.guitar.retuned(to: dropD))
         #expect(retuned.stageWhoseReasonIsOnShow == nil)

@@ -1647,3 +1647,27 @@ finishes its stage).
 `SprintRunTests`, `FrameCatalogue`, `FrameCatalogue+Path`, `FrameCatalogue+Stars`,
 `WalkthroughCatalogue`. Approved frames that show a sprint score, a star row or the stage-card
 finish line are stale until the integration pass recaptures them.
+## 2026-12-28 — "Why it matters" cards for bass, ukulele, banjo and mandolin, held to what the tuning proves
+**Choice:** Every stage of the bass, ukulele, banjo and mandolin orders now carries a `matters`
+text (24, 20, 20 and 19 cards), in the guitar cards' length and wording, with note names in braces.
+Each card names something playable that the stage's own notes give: a chord root, a chord shape
+and the string that names it, an octave or same-pitch match, a scale. Every fret, note and chord
+fingering in the cards was worked out from the tuning (bass EADG, ukulele high-G GCEA, banjo
+gDGBD, mandolin GDAE) and from the stage's positions, not copied from the research table. No card
+cites a teacher or a site. No `learn` line was added: the research's chord-wise lists were already
+all in the files. No stage order, note, id or `now` line changed.
+**Why:** The owner wants all five instruments reviewable together. The research marks the banjo
+and mandolin orders, and half the ukulele one, as its own construction, so a card there can only
+honestly state what follows from the tuning.
+**Considered:** Quoting sources as the guitar cards do in two places (the research did not read a
+source for most of these stages). Adding `learn` lines of my own for stages the research is silent
+on (nothing to ground them). Leaving the last "find it everywhere" bosses without a card (the app
+would then show the link on some stages and not others).
+**Prompted by:** The owner's second-pass review on 2026-12-28. Nothing in the app gated the card
+to guitar; the link and Riff's card appear whenever a stage has `matters` or `learn`, so the texts
+alone switch them on. A new unit test holds every instrument's cards to the longest guitar card
+plus ten letters, in each notation, and checks the braces resolve.
+**Touches:** `PathOrders+Bass/Ukulele/Banjo/Mandolin`, `PathOrderTests`, the `path-bass`,
+`path-ukulele`, `path-banjo` scenarios (a `reason` frame each, `map` expect texts) and a new
+`path-mandolin` scenario. Frames are not captured or approved yet; `light|dark/path-bass-map`,
+`path-ukulele-map` will differ from their approved copies because the link is new there.
