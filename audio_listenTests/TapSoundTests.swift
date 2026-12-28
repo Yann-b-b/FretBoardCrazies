@@ -183,6 +183,17 @@ struct TapSoundDrillTests {
         #expect(drill.player.played.isEmpty)
     }
 
+    @Test func aDrillThatWasLeftMakesThePlayerReadyAgainAtItsNextPrompt() async {
+        let drill = TappedDrill()
+        drill.viewModel.start()
+        drill.viewModel.leaveDrill()
+        await drill.tap(drill.rightPosition)
+        #expect(drill.player.played.count == 1)
+        drill.scheduler.firePendingAfter()
+        #expect(drill.promptOnScreen != nil)
+        #expect(drill.player.prepareCount == 2)
+    }
+
     @Test func leavingTheDrillStopsThePlayer() {
         let drill = TappedDrill()
         drill.viewModel.start()

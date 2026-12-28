@@ -187,10 +187,11 @@ final class DrillViewModel: ObservableObject {
     func leaveDrill() {
         leaveHandsFreeDrill()
         notePlayer.stop()
-        guard touchSubmit == nil, engineStarted else { return }
+        guard engineStarted else { return }
+        engineStarted = false
+        guard touchSubmit == nil else { return }
         if state != .idle { halt() }
         input.stop()
-        engineStarted = false
     }
 
     private func halt() {
