@@ -1375,3 +1375,40 @@ tab with every tool open.
 `next-core` (would mean rebuilding the trail and the boss).
 **Prompted by:** The owner's go-ahead on 2026-12-28, with the instruction to run unattended.
 **Touches:** Branches `next-roots`, `roots-pkg-speed`, `roots-pkg-audio`, `roots-pkg-stars`.
+## 2026-12-28 — Right taps sound a synthesised pluck; hands-free speaks the target and nothing else
+**Choice:** A right tap in touch mode sounds its note through `PluckedNotePlayer`, behind the
+Domain protocol `NotePlaying`. The sound is a sum of decaying harmonics of the exact
+equal-tempered frequency (`PluckedStringVoice`), shaped per instrument family by
+`PluckedStringTimbre`: guitar, bass, ukulele, banjo and mandolin each have their own pluck
+position, harmonic roll-off, sustain and damping, and the mandolin sounds two strings three
+cents apart. The player never sets the audio session. A touch drill keeps the `.ambient`
+category `TouchInputSource` already chose, so notes follow the ring/silent switch like the combo
+sounds; the microphone adapter still sets play-and-record each time it starts. The real player
+is only handed to a drill in touch mode with sound effects on (`TapSound.isAvailable`); every
+other drill gets `SilentNotePlayer`. The engine is started when the drill's input starts and
+paused when the drill is left. The switch "Play notes on tap" (`playNotesOnTap`, on until
+chosen) is read at each tap. Hands-free now speaks only "note, string": "Right", "That was D"
+and the spoken announcements (quest done, trophy earned, goal reached) are gone, a right answer
+moves on after the usual one-second hold, and a prompt not yet answered right is said once more
+six seconds after the app started listening. A wrong note does not cancel that repeat, and the
+reaction time of a repeated prompt still counts from its first saying.
+**Why:** Harmonics summed at the note's frequency are in tune by construction, where a
+Karplus-Strong delay line needs fractional-delay correction to stay within a cent on high
+notes. Leaving the session alone means touch mode can never take the microphone's category
+away. The microphone hears stray notes all the time, so "nothing heard" would have been an
+unreliable test for an unanswered prompt.
+**Considered:** Karplus-Strong (pitch error of tens of cents above the twelfth fret without
+extra filtering); bundled samples (licence and size); `.playback` so notes ignore the silent
+switch (a second category for touch mode, and a surprise for a muted phone); one shared
+`AudioSessionUse` type for all three categories (would have meant rewriting the microphone
+path, which cannot be checked without a device); repeating the prompt only when no note at all
+was heard; restarting the reaction clock after the repeat (would count a prompt heard twice as
+a fast answer).
+**Prompted by:** The owner's fourth answers on 2026-12-28: a tap sound with its own switch and
+one plucked sound per instrument; hands-free with no voice after the answer and one repeat
+after six seconds.
+**Touches:** `Domain/Protocols/NotePlaying.swift`, `Domain/UseCases/TapSound.swift`,
+`Infrastructure/Audio/Plucked*.swift`, `SilentNotePlayer.swift`, `TapSoundStore.swift`,
+`DI/AppDependencyContainer+TapSound.swift`, `DrillViewModel.swift`, `HandsFreeCoordinator.swift`,
+`SpokenPrompt.swift`, `SettingsView.swift`. Nobody has heard the sound yet; the timbre numbers
+are a first guess to tune on a phone.
