@@ -36,6 +36,8 @@ final class DrillViewModel: ObservableObject {
     private let pacing: DrillPacing
     private let randomUnit: () -> Double
     private let startingCombo: Int
+    private let startingComboOfLaterRuns: Int?
+    private var hasEndedARun = false
     private let startingFastAnswers: Int
     private let speedPace: SpeedPace
     private let instrument: Instrument
@@ -75,6 +77,7 @@ final class DrillViewModel: ObservableObject {
         pacing: DrillPacing,
         randomUnit: @escaping () -> Double,
         startingCombo: Int = 0,
+        startingComboOfLaterRuns: Int? = nil,
         startingFastAnswers: Int = 0,
         instrument: Instrument = Instruments.guitar,
         focusItems: Set<DrillItemKey>? = nil,
@@ -101,6 +104,7 @@ final class DrillViewModel: ObservableObject {
         self.pacing = pacing
         self.randomUnit = randomUnit
         self.startingCombo = startingCombo
+        self.startingComboOfLaterRuns = startingComboOfLaterRuns
         self.startingFastAnswers = startingFastAnswers
         let speedPace = touchSubmit == nil ? SpeedPace.microphone : SpeedPace.touch
         self.speedPace = speedPace
@@ -138,7 +142,7 @@ final class DrillViewModel: ObservableObject {
         countdownToken = nil
         autoAdvanceToken = nil
         if state == .idle {
-            comboCount = startingCombo
+            comboCount = hasEndedARun ? startingComboOfLaterRuns ?? startingCombo : startingCombo
             speedMeter = .primed(pace: speedPace, fastAnswers: startingFastAnswers, at: clock.now())
         }
         upcomingPrompt = nil
@@ -225,6 +229,7 @@ final class DrillViewModel: ObservableObject {
         detectedNote = nil
         upcomingPrompt = nil
         comboCount = 0
+        hasEndedARun = true
     }
 
     func skip() {

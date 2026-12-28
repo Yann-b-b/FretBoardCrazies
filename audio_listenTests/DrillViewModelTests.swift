@@ -465,6 +465,7 @@ struct DrillViewModelUpcomingPromptTests {
         clock: FakeClock,
         scheduler: FakeScheduler,
         startingCombo: Int,
+        startingComboOfLaterRuns: Int? = nil,
         playerRecordStore: PlayerRecordStore,
         quests: [Quest] = [],
         focusItems: Set<DrillItemKey>? = nil,
@@ -496,6 +497,7 @@ struct DrillViewModelUpcomingPromptTests {
             pacing: .session(countdownEnabled: false),
             randomUnit: randomUnit,
             startingCombo: startingCombo,
+            startingComboOfLaterRuns: startingComboOfLaterRuns,
             focusItems: focusItems
         )
     }
@@ -508,6 +510,22 @@ struct DrillViewModelUpcomingPromptTests {
     private func currentPrompt(of viewModel: DrillViewModel) -> DrillPrompt? {
         if case .playing(_, let prompt) = viewModel.state { return prompt }
         return nil
+    }
+
+    @Test @MainActor func aSecondRunCanBeGivenItsOwnStartingCombo() {
+        let viewModel = makeViewModel(
+            source: StubNoteInputSource(),
+            clock: FakeClock(),
+            scheduler: FakeScheduler(),
+            startingCombo: 95,
+            startingComboOfLaterRuns: 1994,
+            playerRecordStore: isolatedRecordStore()
+        )
+        viewModel.start()
+        #expect(viewModel.comboCount == 95)
+        viewModel.stop()
+        viewModel.start()
+        #expect(viewModel.comboCount == 1994)
     }
 
     @Test @MainActor func noUpcomingPromptBelowThePreviewStreak() {

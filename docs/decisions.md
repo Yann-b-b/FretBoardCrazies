@@ -1547,3 +1547,44 @@ player looks for which notes are slow.
 eight bosses); the legend over the board (hides notes).
 **Prompted by:** The coordinator's instruction after the stars package merged.
 **Touches:** `Presentation/Path/NeckMapView.swift`, `PathView.swift`, `ContentView.swift`.
+
+## 2026-12-28 — Hands-free answers get a right and a wrong sound; Next keeps the combo; a locked stage names the stage before it
+**Choice:** While hands-free is on, every right answer plays `answer-right.wav` (two quick high
+notes) and a wrong note plays `answer-wrong.wav` (two low buzzy notes falling a tritone), both
+made by `scripts/generate_combo_sounds.py` and played through `BundledAnswerCuePlayer` behind the
+Domain protocol `AnswerCuePlaying`. The combo sounds are not played while hands-free is on
+(`DrillViewModel.playsComboSounds`), so one answer makes one sound that always means the same
+thing; every other mode sounds as before. The wrong sound takes listening away for half a second
+(`AnswerCue.secondsHeldFromListening`), the way speech does, so the microphone cannot hear it as a
+played note; a spoken repeat that starts meanwhile wins. `WrongNoteCueGate` decides whether a
+wrong note deserves the sound: the same note heard again within a second is the same note still
+ringing and stays silent, and whenever listening starts again the last note heard, the right one
+included, is taken to have been ringing all along. The sounds go through `AVAudioPlayer` like
+the combo sounds and never touch the audio session. Under a fixture, or with sound effects off,
+the player is `SilentAnswerCuePlayer`.
+- The Next button in free practice calls `start()`, which used to put the combo back to its
+  starting value. It now does that only from idle, so Next moves on with the combo kept and no
+  miss recorded. Skip still records a miss and clears the combo.
+- A locked stage's card reads "Opens when stage N is finished." with N the stage just before it
+  (`PathStageNaming.whatOpens`), not the furthest stage the player has reached.
+- For the walkthrough videos a fixture can give the runs after the first their own starting combo
+  (`startingComboOfLaterRuns`), so one recording shows an early space step and then the last.
+**Why:** The owner's fourth answers kept "right and wrong sounds" for hands-free but the app had
+no wrong sound and no right sound below a combo of 2, so a player looking away heard nothing. A
+detector that reports a held note several times a second would otherwise buzz on every report,
+and the note just answered right is usually still ringing when the next prompt is listened for.
+With space mode running to a combo of 2000, a button that silently zeroed the combo threw the
+player back to the room.
+**Considered:** Keeping the combo sounds and adding the right sound only below a combo of 2 (the
+"right" sound would change from answer to answer). Buzzing at most once per prompt (a second,
+different wrong note would be silent). Synthesising the sounds live in an audio engine (a second
+engine next to the microphone's, for two fixed sounds). Making Skip keep the combo too (a skip
+records a miss, and a miss ends a run everywhere else).
+**Prompted by:** The integration pass after the four roots-round packages were merged.
+**Touches:** `Domain/Models/AnswerCue.swift`, `Domain/Protocols/AnswerCuePlaying.swift`,
+`Domain/UseCases/WrongNoteCueGate.swift`, `Infrastructure/Audio/BundledAnswerCuePlayer.swift`,
+`SilentAnswerCuePlayer.swift`, `BundledSoundBank.swift` (moved out of `ComboSoundPlayer.swift`),
+`DI/AppDependencyContainer+HandsFree.swift`, `DrillViewModel.swift`, `DrillView.swift`,
+`PathStageNaming.swift`, `PathView.swift`, `FrameFixture.swift`, `LaunchOverrides.swift`,
+`WalkthroughCatalogue.swift`, `Sounds/answer-*.wav`. Nobody has heard the two sounds on a device;
+whether a quiet room's stray detections make the wrong sound a nuisance has to be tried on a phone.

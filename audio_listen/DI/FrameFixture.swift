@@ -55,6 +55,7 @@ struct FrameFixture: Decodable {
     let subscribed: Bool
     let unseenUnlocks: Bool
     let startingCombo: Int
+    let startingComboOfLaterRuns: Int?
     let startingFastAnswers: Int
     let startingSessionCount: Int
     let startingTab: String?
@@ -81,6 +82,7 @@ struct FrameFixture: Decodable {
             clock: motion ? RunningClock(startingAt: Self.referenceDate) : FixedClock(date: Self.referenceDate),
             scheduler: motion ? TimerDrillScheduler() : HeldScheduler(),
             startingCombo: startingCombo,
+            startingComboOfLaterRuns: startingComboOfLaterRuns,
             startingFastAnswers: startingFastAnswers,
             startingSessionCount: startingSessionCount,
             startingSprintRun: startingSprintRun,

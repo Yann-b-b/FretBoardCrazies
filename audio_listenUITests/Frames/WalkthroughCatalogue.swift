@@ -25,7 +25,7 @@ enum WalkthroughCatalogue {
     private static let answersBeforeTheGoal = 4
     private static let answersPastTheGoal = 2
     private static let answersThatFinishTheFirstStage = 4
-    private static let oneAnswerShortOfTheFirstStar = 19
+    private static let oneAnswerShortOfTheFirstStar = 9
     private static let sprintOneAnswerFromItsFirstStar = FrameFixtureConfiguration.Sprint(
         secondsLeft: 50,
         correctCount: oneAnswerShortOfTheFirstStar,
@@ -35,10 +35,15 @@ enum WalkthroughCatalogue {
     private static let comboTwoShortOfAFullSpeedBar = 10
     private static let fastAnswersTwoShortOfARainbowBar = 6
     private static let answersThatFillTheSpeedBar = 6
-    private static let comboSixShortOfTheLastSpaceStep = 1994
+    private static let comboFourShortOfTheFourthSpaceStep = 96
+    private static let comboFourShortOfTheLastSpaceStep = 1996
     private static let fastAnswersForARainbowBar = 8
-    private static let answersAcrossTheLastSpaceStep = 12
+    private static let answersAcrossASpaceStep = 7
+    private static let stagesBeforeTheFirstBoss = [1, 2, 3, 4]
+    private static let regionStage = "Stage 7"
+    private static let octaveStage = "Stage 13"
     private static let bossStage = "Stage 5"
+    private static let finalBossStage = "Stage 24"
     private static let silence = FrameFixtureConfiguration.ScriptedPitch(midiNumber: -1, centsOffset: 0, amplitude: 0)
     private static let playedA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
     private static let oneA2EveryTwoAndAHalfSeconds = Array(repeating: silence, count: 9) + [playedA2]
@@ -48,6 +53,7 @@ enum WalkthroughCatalogue {
         progress: FrameFixtureConfiguration.Progress = .empty,
         collection: FrameFixtureConfiguration.Collection = .none,
         startingCombo: Int = 0,
+        startingComboOfLaterRuns: Int? = nil,
         startingFastAnswers: Int = 0,
         startingSessionCount: Int = 0,
         startingTab: FrameFixtureConfiguration.Tab? = .drill,
@@ -60,6 +66,7 @@ enum WalkthroughCatalogue {
             progress: progress,
             collection: collection,
             startingCombo: startingCombo,
+            startingComboOfLaterRuns: startingComboOfLaterRuns,
             startingFastAnswers: startingFastAnswers,
             startingSessionCount: startingSessionCount,
             startingTab: startingTab,
@@ -72,15 +79,25 @@ enum WalkthroughCatalogue {
         )
     }
 
-    private static let deepInSpace = recorded(startingCombo: comboSixShortOfTheLastSpaceStep, startingFastAnswers: fastAnswersForARainbowBar)
-    private static let acrossTheLastSpaceStep: [WalkthroughStep] = [
+    private static let intoSpaceTwice = recorded(
+        startingCombo: comboFourShortOfTheFourthSpaceStep,
+        startingComboOfLaterRuns: comboFourShortOfTheLastSpaceStep,
+        startingFastAnswers: fastAnswersForARainbowBar
+    )
+    private static let acrossAnEarlyStepThenTheLast: [WalkthroughStep] = [
         .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
+        .tap("Start", effect: .shows("End")),
+        .pause(glance),
+        .answerCorrectly(times: answersAcrossASpaceStep),
+        .pause(glance),
+        .tap("End", effect: .shows("Start")),
         .pause(glance),
         .tap("Start", effect: .shows("End")),
-        .answerCorrectly(times: answersAcrossTheLastSpaceStep),
+        .pause(glance),
+        .answerCorrectly(times: answersAcrossASpaceStep),
         .pause(read),
         .tap("End", effect: .shows("Start")),
-        .pause(read)
+        .pause(glance)
     ]
 
     static let walkthroughs: [Walkthrough] = [
@@ -95,8 +112,8 @@ enum WalkthroughCatalogue {
                 .pause(glance),
                 .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
                 .pause(read),
-                .tap("Got it", effect: .shows("Lesson")),
-                .pause(glance),
+                .tap("Got it", effect: .shows("Why it matters")),
+                .pause(read),
                 .tap("Start session", effect: .shows("Start")),
                 .pause(glance),
                 .tap("Start", effect: .shows("End")),
@@ -104,9 +121,32 @@ enum WalkthroughCatalogue {
                 .tap("End", effect: .shows("Continue")),
                 .tap("Back to the Path", effect: .shows("Got it")),
                 .pause(read),
-                .tap("Got it", effect: .shows("Lesson")),
+                .tap("Got it", effect: .shows("Why it matters")),
                 .pause(read),
                 .tapWithoutWaiting("Stage 1"),
+                .pause(read)
+            ]
+        ),
+        Walkthrough(
+            name: "path-flip",
+            fixture: recorded(progress: .pathPastFirstBoss, startingTab: .path),
+            steps: [
+                .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
+                .pause(read),
+                .tap("Neck view", effect: .selectsTheButton),
+                .pause(read),
+                .tapWithoutWaiting(regionStage),
+                .pause(read),
+                .tapWithoutWaiting(octaveStage),
+                .pause(read),
+                .tap("Why it matters", effect: .shows("Got it")),
+                .pause(read),
+                .tap("Got it", effect: .shows("Why it matters")),
+                .tapWithoutWaiting(bossStage),
+                .pause(read),
+                .tapWithoutWaiting(finalBossStage),
+                .pause(read),
+                .tap("Trail view", effect: .selectsTheButton),
                 .pause(read)
             ]
         ),
@@ -138,15 +178,14 @@ enum WalkthroughCatalogue {
         Walkthrough(
             name: "boss",
             fixture: recorded(
-                progress: .pathPastFirstBoss,
                 startingTab: .path,
-                habit: FrameFixtureConfiguration.Habit(streakDays: 3),
+                path: FrameFixtureConfiguration.PathOptions(unseenLessons: true, testedOutStageNumbers: stagesBeforeTheFirstBoss),
                 sprint: sprintOneAnswerFromItsFirstStar
             ),
             steps: [
                 .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
-                .pause(glance),
-                .tapWithoutWaiting(bossStage),
+                .pause(read),
+                .tap("Got it", effect: .shows("Why it matters")),
                 .pause(read),
                 .tap("Sprint", effect: .shows("Continue")),
                 .pause(read),
@@ -306,9 +345,9 @@ enum WalkthroughCatalogue {
             .tap("Back to Progress", effect: .hides("Back to Progress")),
             .pause(glance)
         ]),
-        Walkthrough(name: "space-quiet", fixture: deepInSpace, launchArguments: ["-spaceMode", "quiet"], steps: acrossTheLastSpaceStep),
-        Walkthrough(name: "space-medium", fixture: deepInSpace, launchArguments: ["-spaceMode", "medium"], steps: acrossTheLastSpaceStep),
-        Walkthrough(name: "space-full", fixture: deepInSpace, launchArguments: ["-spaceMode", "full"], steps: acrossTheLastSpaceStep)
+        Walkthrough(name: "space-quiet", fixture: intoSpaceTwice, launchArguments: ["-spaceMode", "quiet"], steps: acrossAnEarlyStepThenTheLast),
+        Walkthrough(name: "space-medium", fixture: intoSpaceTwice, launchArguments: ["-spaceMode", "medium"], steps: acrossAnEarlyStepThenTheLast),
+        Walkthrough(name: "space-full", fixture: intoSpaceTwice, launchArguments: ["-spaceMode", "full"], steps: acrossAnEarlyStepThenTheLast)
     ]
 
     static func walkthrough(named name: String) throws -> Walkthrough {

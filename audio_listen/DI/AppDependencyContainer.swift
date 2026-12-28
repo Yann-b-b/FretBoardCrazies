@@ -151,6 +151,7 @@ final class AppDependencyContainer {
             pacing: sprint == nil ? .session(countdownEnabled: countdownEnabled) : .sprint,
             randomUnit: overrides.randomUnit,
             startingCombo: overrides.startingCombo,
+            startingComboOfLaterRuns: overrides.startingComboOfLaterRuns,
             startingFastAnswers: overrides.startingFastAnswers,
             instrument: instrument,
             focusItems: scope.focusItems,

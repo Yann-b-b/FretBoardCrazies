@@ -53,6 +53,7 @@ struct FrameFixtureConfiguration: Encodable {
     var subscribed = false
     var unseenUnlocks = false
     var startingCombo = 0
+    var startingComboOfLaterRuns: Int?
     var startingFastAnswers = 0
     var startingSessionCount = 0
     var startingTab: Tab? = .drill
