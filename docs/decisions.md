@@ -1293,3 +1293,14 @@ learning (the owner wants the sprint to be the gate).
 **Prompted by:** The owner's review of `next-trail`, `next-neck` and `next-daily` on 2026-12-28.
 **Touches:** `Domain/Models/GuidedPath.swift`, `SpeedMeter.swift`, `Cosmetic.swift`, the Path
 and Drill presentation, a new single-note player.
+
+## 2026-12-28 — Stars stay a bonus, tools are all open, the voice speaks only the target
+**Choice:** Reverses part of the entry above: a star is not needed to finish a stage; the
+`.either` rule stays and stars at 10, 30 and 60 sit on top. All four tools are open from day
+one. Hands-free no longer says "Right" or "That was D". Space mode follows the combo (answers
+under 3 seconds), while the speed bar follows sub-second answers. The learning-order research is
+in `docs/research/2026-12-28-fretboard-learning-order.md`; the order itself is not yet chosen.
+**Why:** Requiring a star would have shown returning players' learned stages as unfinished.
+**Considered:** Requiring a star while keeping old unlocks (two kinds of finished stage).
+**Prompted by:** The owner's second set of answers on 2026-12-28.
+**Touches:** The draft spec; `SpokenPrompt.swift`, `HandsFreeCoordinator`, `ToolboxUnlock.swift`.

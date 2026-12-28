@@ -14,8 +14,12 @@ chords and whatever follows. The flip between trail and neck is only worth build
 segments on the neck mean something. So the variants of this round differ in the learning
 order they put forward, not in layout.
 
-- Research first: how people memorise the fretboard, the competing methods and the reasons
-  given for each, and what learning science says. Report to be linked here.
+- Research: `docs/research/2026-12-28-fretboard-learning-order.md`. No study compares orders
+  and there is no consensus on one complete order, but a clear majority agrees on the parts:
+  naturals first, the two lowest strings first because they hold chord roots, octaves to
+  spread them across the neck, then one-note-everywhere drilling. Three candidate orders came
+  out of it: A roots first then octaves, B one note everywhere, C zones and landmarks.
+  Recommended: one build on A with B's drill as its closing stages. The owner has not chosen.
 - If the research shows a consensus, one build is made and this spec says why. If it shows
   competing schools, up to three variants are built, one per school.
 - Each order is a different list of `PathStage`s. `PathProgress`, the pass rule, stars, bosses
@@ -23,14 +27,12 @@ order they put forward, not in layout.
 
 ## Decided, same in every variant
 
-### Stars: 10, 30, 60 in one minute, and a star finishes the stage
+### Stars: 10, 30, 60 in one minute, as a bonus
 
 - `PathStars.scores` becomes `[10, 30, 60]` (today 20, 40, 60).
-- A stage is finished when it has at least one star. Learning the notes without a sprint no
-  longer finishes it. The pass rule becomes sprint-only with the bar at 10; the `.either` and
-  `.learnThenStars` rules go.
-- Returning players: a stage whose notes are already learned shows as ready to sprint, not
-  finished. Proposed: nothing already unlocked is locked again.
+- A star is not required. A stage is finished by learning its notes or by a sprint, the
+  `.either` rule; stars sit on top. The owner dropped the requirement on 2026-12-28 because it
+  would have turned returning players' learned stages back to unfinished.
 - Stars are drawn on every stage, bosses included.
 - Free play per segment: every reachable segment offers an untimed drill on its own notes.
 - Proposed use for stars: the total star count unlocks appearance items through a new
@@ -54,15 +56,15 @@ order they put forward, not in layout.
 As a fast run goes on, the background leaves the room and drifts into space: first a few stars,
 then more, then meteors, then planets. It fades back when the run breaks.
 
-- Driven by the same meter: depth rises while the bar stays in rainbow and falls when it drains.
+- Driven by the combo, not the speed bar: a long run of answers each under 3 seconds deepens
+  it, and it falls back when the combo breaks. The speed bar stays the measure of sub-second
+  answers.
 - Three strengths are built so the owner can compare: quiet (a star field only), medium (stars
   and the odd meteor), full (stars, meteors, planets, colour shift). If there are three
   learning-order variants each carries one strength; if there is one build, strength is a
   setting for the review.
 - The fretboard and prompt stay fully readable at every depth. Follows `ambientMotionEnabled`
   and Reduce Motion; under a fixture a depth is set directly so each stage has a frame.
-- Open: the owner wrote "crazy heights of scores under 3". Read here as a long run of fast
-  answers. To confirm.
 
 ### Trail with a flip to the neck
 
@@ -83,8 +85,12 @@ session must return to play-and-record when microphone mode starts.
 ### Hands-free and play by ear
 
 The ear toggle stays where it is in free practice. Passed stages on the Path offer "Play it by
-ear", as `next-neck` does. No other hands-free change until the owner has heard it on the
-phone.
+ear", as `next-neck` does. The voice speaks only the target; it no longer says "Right" or
+"That was D". Whether the string is still spoken is an open question.
+
+### Tools
+
+All four tools are open from day one. `ToolboxUnlock` from `next-neck` is not carried over.
 
 ### Day streak
 
@@ -94,12 +100,12 @@ mascot into the Path header as a flame with the day count and the seven day-dots
 
 ## Open
 
-1. The learning order, pending research.
-2. What "under 3" means for space mode.
-3. Which appearance items stars unlock, and at what counts.
-4. Tools: open from day one or unlocking along the Path. The owner asked what the tools are;
-   answered in conversation, decision still to come.
-5. The owner's remaining notes.
+1. One build on order A with B's closing drill, or three variants A, B and C.
+2. Hands-free: is the string still spoken with the note.
+3. Whether stars unlock appearance items, and which.
+4. Day streak placement.
+5. Order for bass, ukulele and banjo: adapted now or guitar first.
+6. The owner's remaining notes.
 
 ## Not in this draft
 
