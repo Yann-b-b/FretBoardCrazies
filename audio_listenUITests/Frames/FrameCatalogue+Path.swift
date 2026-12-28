@@ -111,7 +111,7 @@ extension FrameCatalogue {
             try walker.tapButton("Stage 24", effect: .changesThePicture)
             try walker.capture("final-boss", expect: "The final boss selected from its pill: one accent outline round frets 0 to 11 of all six strings; its card 'Stage 24 · Whole neck', 'Final boss', the line 'The last step is speed: one note, six strings, in time.', the words 'One note on every string, in fourths order.' and that it opens when stage 6 is finished, 'Test out' on the session card")
             try walker.tapButton("Test out", effect: .shows("Start"))
-            try walker.capture("final-boss-setup", expect: "Title 'Sprint', a sentence naming stage 24, its 72 notes and 'one note on each string in turn', dots on every fret from 0 to 11 of every string")
+            try walker.capture("final-boss-setup", expect: "Title 'Sprint', a sentence in full naming stage 24 and 'one note on each string in turn', dots on every fret from 0 to 11 of every string")
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("final-boss-first-prompt", expect: "The first prompt of the final boss asks for C on the lowest string: the run starts on C, string 6")
         },

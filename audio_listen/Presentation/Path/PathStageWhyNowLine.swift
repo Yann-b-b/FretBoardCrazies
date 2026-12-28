@@ -21,6 +21,6 @@ struct PathStageWhyNowLine: View {
         guard let reason = stage.reason else {
             return "The order follows \(Tunings.standard(for: instrument).name.lowercased()) tuning; your notes differ."
         }
-        return naming.shown(reason.whyNow)
+        return naming.shownAsSentence(reason.whyNow)
     }
 }

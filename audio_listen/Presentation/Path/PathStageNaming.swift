@@ -42,4 +42,8 @@ struct PathStageNaming {
     func shown(_ text: String) -> String {
         PathStageText.display(text, style: style)
     }
+
+    func shownAsSentence(_ text: String) -> String {
+        PathStageText.sentence(text, style: style)
+    }
 }

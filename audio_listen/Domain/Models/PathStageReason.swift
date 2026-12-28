@@ -28,6 +28,11 @@ enum PathStageText {
         return shown + remaining
     }
 
+    static func sentence(_ text: String, style: NotationStyle) -> String {
+        let shown = display(text, style: style)
+        return shown.prefix(1).uppercased() + shown.dropFirst()
+    }
+
     private static func noteName(_ written: String, style: NotationStyle) -> String {
         guard let letter = written.first, let natural = naturalsByLetter[letter] else { return written }
         return natural.displayName(style: style) + written.dropFirst()

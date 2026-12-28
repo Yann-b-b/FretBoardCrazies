@@ -229,6 +229,8 @@ struct PathOrderTests {
         #expect(PathStageText.display("No notes here.", style: .solfege) == "No notes here.")
         #expect(PathStageText.display("An unclosed {E stays as written", style: .letters) == "An unclosed {E stays as written")
         #expect(PathStageText.display("{X} is no note", style: .letters) == "X is no note")
+        #expect(PathStageText.sentence("{B} to {C} is one fret.", style: .solfege) == "Si to do is one fret.")
+        #expect(PathStageText.sentence("", style: .solfege) == "")
     }
 
     @Test func aPromptSequenceAsksItsItemsInOrderAndStartsAgain() {

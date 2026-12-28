@@ -108,11 +108,14 @@ final class PathViewModel: ObservableObject {
     func sprintDrill(for stage: PathStage) -> FocusedDrill {
         let planned = PathSessionBuilder.sprint(for: stage)
         let passes = progress.status(of: stage) == .locked ? "\(SprintRun.target) right passes this stage early" : "The target is \(SprintRun.target) right"
-        let notes = stage.asksInOrder ? "its \(planned.items.count) notes, one note on each string in turn" : "its \(planned.items.count) notes"
+        let seconds = Int(SprintRun.seconds)
+        let detail = stage.asksInOrder
+            ? "Stage \(stage.number) sprint: \(seconds) seconds, one note on each string in turn. \(passes)."
+            : "Stage \(stage.number) sprint: \(seconds) seconds on its \(planned.items.count) notes. \(passes), and a miss costs only time."
         return FocusedDrill(
             origin: .path,
             title: "Sprint",
-            detail: "Stage \(stage.number) sprint: \(Int(SprintRun.seconds)) seconds on \(notes). \(passes), and a miss costs only time.",
+            detail: detail,
             items: planned.items,
             session: .sprint(makeSprintProgress(stage.id)),
             asksInOrder: stage.asksInOrder

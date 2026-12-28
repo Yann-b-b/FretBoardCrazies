@@ -175,6 +175,8 @@ struct PathView: View {
             HStack(alignment: .center, spacing: Spacing.small) {
                 Text("Stage \(stage.number) · \(stage.chapter.shortTitle)")
                     .eyebrowStyle()
+                    .lineLimit(1)
+                    .minimumScaleFactor(Typeface.tightFitScale)
                 Spacer(minLength: 0)
                 if stage.reason?.hasMoreToRead == true {
                     Button {
@@ -187,6 +189,7 @@ struct PathView: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .fixedSize()
                     .padding(.vertical, -Spacing.large)
                 }
             }
