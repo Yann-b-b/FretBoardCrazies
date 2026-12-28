@@ -15,7 +15,7 @@ struct DrillView: View {
     @State private var isChoosingNote = false
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @AppStorage(GameSettingsKeys.handsFree) private var handsFreeEnabled = false
-    @AppStorage(GameSettingsKeys.spaceMode) private var spaceStrength = SpaceStrength.standard
+    @AppStorage(GameSettingsKeys.spaceMode) private var spaceMode = SpaceMode.standard
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.ambientMotionEnabled) private var ambientMotionEnabled
     @Environment(\.soundEffectsEnabled) private var soundEffectsEnabled
@@ -63,13 +63,14 @@ struct DrillView: View {
             content
         }
         .environment(\.spacePlateOpacity, spaceStep > 0 ? 1 : 0)
+        .environment(\.jigglingCombo, viewModel.comboCount)
         .padding(.horizontal, compact ? Spacing.medium : Spacing.xLarge)
         .padding(.vertical, compact ? Spacing.small : Spacing.xLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: compact ? .top : .center)
         .hostingQuestList()
         .background {
             PaperBackdrop(assetName: "bg-drill")
-            SpaceBackdrop(strength: spaceStrength, depth: Double(spaceStep))
+            SpaceBackdrop(depth: Double(spaceStep))
                 .animation(spaceFade, value: spaceStep)
         }
         .onAppear {
@@ -105,7 +106,7 @@ struct DrillView: View {
     }
 
     private var spaceStep: Int {
-        guard isFreePractice, spaceStrength != .off, viewModel.state != .idle else { return 0 }
+        guard isFreePractice, spaceMode.isOn, viewModel.state != .idle else { return 0 }
         return SpaceDepth.step(forCombo: viewModel.comboCount)
     }
 
@@ -161,15 +162,19 @@ struct DrillView: View {
                 setup
             }
         case .countdown(let remaining, let prompt):
-            promptView(prompt, reveal: false)
+            promptView(prompt, success: nil)
             controlRow { DrillCountdownStatus(remaining: remaining) }
         case .playing(_, let prompt):
-            promptView(prompt, reveal: false)
-            controlRow { DrillListeningStatus(touchMode: touchMode, detectedNote: viewModel.detectedNote, handsFreePhase: handsFreePhase) }
+            promptView(prompt, success: nil)
+            controlRow { listeningStatus }
         case .success(let time, let prompt):
-            promptView(prompt, reveal: true)
-            controlRow { DrillSuccessStatus(reactionTime: time, announcement: viewModel.announcement) }
+            promptView(prompt, success: DrillAnswerFeedback.Success(reactionTime: time, announcement: viewModel.announcement))
+            controlRow { listeningStatus }
         }
+    }
+
+    private var listeningStatus: some View {
+        DrillListeningStatus(touchMode: touchMode, detectedNote: viewModel.detectedNote, handsFreePhase: handsFreePhase)
     }
 
     @ViewBuilder
@@ -224,11 +229,12 @@ struct DrillView: View {
         allowedNoteNamesStore.save(names)
     }
 
-    private func promptView(_ prompt: DrillPrompt, reveal: Bool) -> some View {
+    private func promptView(_ prompt: DrillPrompt, success: DrillAnswerFeedback.Success?) -> some View {
         DrillPromptView(
             prompt: prompt,
-            reveal: reveal,
+            reveal: success != nil,
             upcomingPrompt: viewModel.upcomingPrompt,
+            feedback: DrillAnswerFeedback(companionExpression: companionExpression, success: success),
             wrongPosition: viewModel.lastWrongPosition,
             instrument: instrument,
             fretboardMinHeight: fretboardMinHeight,
@@ -245,7 +251,6 @@ struct DrillView: View {
 
     private func controlRow(@ViewBuilder status: () -> some View) -> some View {
         DrillControlRow(
-            companionExpression: companionExpression,
             onSkip: viewModel.skip,
             onEnd: viewModel.stop,
             onNext: viewModel.start,

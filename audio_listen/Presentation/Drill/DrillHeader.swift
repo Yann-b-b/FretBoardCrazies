@@ -26,7 +26,7 @@ struct DrillHeader: View {
             }
         }
         .frame(height: headerHeight)
-        .animation(.spring(response: 0.25, dampingFraction: 0.5), value: showsCombo)
+        .animation(Motion.settle, value: showsCombo)
     }
 
     private func row(_ density: HeaderDensity) -> some View {
@@ -35,14 +35,18 @@ struct DrillHeader: View {
                 .screenTitleStyle()
                 .minimumScaleFactor(density == .tight ? Typeface.tightFitScale : 1)
                 .spacePlate()
+                .jigglesAtVeryHighCombos(leaningFirstTowards: .topLeading)
             if let tuningName {
                 TuningTag(name: tuningName, showsName: density != .tight)
+                    .jigglesAtVeryHighCombos(leaningFirstTowards: .bottomTrailing)
             }
             if let sessionTally {
                 SessionTallyTag(tally: sessionTally)
+                    .jigglesAtVeryHighCombos(leaningFirstTowards: .topTrailing)
             }
             if let sprint {
                 SprintHeaderView(secondsLeft: sprint.secondsLeft, correctCount: sprint.correctCount)
+                    .jigglesAtVeryHighCombos(leaningFirstTowards: .topTrailing)
             }
             Spacer(minLength: 0)
             if let speedMeter {
@@ -53,7 +57,7 @@ struct DrillHeader: View {
                 ComboBadge(comboCount: comboCount)
                     .fixedSize()
                     .padding(.horizontal, Self.roomForTheComboBadgeToGrow)
-                    .transition(.scale.combined(with: .opacity))
+                    .transition(.opacity)
             }
             if speedMeter != nil || showsCombo {
                 Spacer(minLength: 0)
@@ -66,6 +70,7 @@ struct DrillHeader: View {
                 beltBurst: beltBurst
             )
             .fixedSize()
+            .jigglesAtVeryHighCombos(leaningFirstTowards: .bottomLeading)
         }
     }
 }
