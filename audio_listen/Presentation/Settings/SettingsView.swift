@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage(GameSettingsKeys.playNotesOnTap) private var playNotesOnTap = TapSoundStore.playsNotesUntilChosen
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
     @AppStorage(GameSettingsKeys.sessionGoal) private var sessionGoal = SessionGoal.standard
+    @AppStorage(GameSettingsKeys.spaceMode) private var spaceStrength = SpaceStrength.standard
     @EnvironmentObject private var notation: NotationSettings
     @EnvironmentObject private var subscription: SubscriptionState
     @Environment(\.activeStyle) private var activeStyle
@@ -44,6 +45,13 @@ struct SettingsView: View {
                     ChoiceChips(
                         options: SessionGoal.allCases.map { ChoiceChips.Option(value: $0, title: "\($0.correctAnswers) notes") },
                         selection: $sessionGoal
+                    )
+                    .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
+                }
+                section("Space mode") {
+                    ChoiceChips(
+                        options: SpaceStrength.allCases.map { ChoiceChips.Option(value: $0, title: $0.title) },
+                        selection: $spaceStrength
                     )
                     .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
                 }

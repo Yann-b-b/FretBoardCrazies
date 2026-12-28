@@ -17,6 +17,7 @@ final class DrillViewModel: ObservableObject {
     @Published private(set) var sessionTally: SessionTally?
     @Published private(set) var questBoard: DailyQuestBoard
     @Published private(set) var isSpeaking = false
+    @Published private(set) var speedMeter: SpeedMeter
 
     private let input: NoteInputSource
     private let microphonePermission: MicrophonePermissionRequesting?
@@ -35,6 +36,8 @@ final class DrillViewModel: ObservableObject {
     private let pacing: DrillPacing
     private let randomUnit: () -> Double
     private let startingCombo: Int
+    private let startingFastAnswers: Int
+    private let speedPace: SpeedPace
     private let instrument: Instrument
     private let focusItems: Set<DrillItemKey>?
     private var promptSequence: PromptSequence?
@@ -69,6 +72,7 @@ final class DrillViewModel: ObservableObject {
         pacing: DrillPacing,
         randomUnit: @escaping () -> Double,
         startingCombo: Int = 0,
+        startingFastAnswers: Int = 0,
         instrument: Instrument = Instruments.guitar,
         focusItems: Set<DrillItemKey>? = nil,
         promptSequence: PromptSequence? = nil,
@@ -93,6 +97,10 @@ final class DrillViewModel: ObservableObject {
         self.pacing = pacing
         self.randomUnit = randomUnit
         self.startingCombo = startingCombo
+        self.startingFastAnswers = startingFastAnswers
+        let speedPace = touchSubmit == nil ? SpeedPace.microphone : SpeedPace.touch
+        self.speedPace = speedPace
+        self.speedMeter = SpeedMeter(pace: speedPace)
         self.instrument = instrument
         self.focusItems = focusItems
         self.promptSequence = promptSequence
@@ -123,6 +131,9 @@ final class DrillViewModel: ObservableObject {
         countdownToken = nil
         autoAdvanceToken = nil
         comboCount = startingCombo
+        if state == .idle {
+            speedMeter = .primed(pace: speedPace, fastAnswers: startingFastAnswers, at: clock.now())
+        }
         upcomingPrompt = nil
         announcement = nil
         lastWrongPosition = nil
@@ -374,6 +385,7 @@ final class DrillViewModel: ObservableObject {
         soundTappedNote(note)
         let now = clock.now()
         let reaction = now.timeIntervalSince(startTime)
+        speedMeter.recordCorrect(reactionTime: reaction, at: now)
         show(recordAnswer.recordCorrect(for: prompt, reactionTime: reaction, comboBefore: comboCount, now: now))
         stateMachine.transition(to: .success(reactionTime: reaction, prompt: prompt))
         let holdSeconds = pacing.holdSeconds(showingAnnouncement: announcement != nil)

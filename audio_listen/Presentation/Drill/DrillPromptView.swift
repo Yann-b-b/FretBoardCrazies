@@ -8,7 +8,7 @@ struct DrillPromptView: View {
     let instrument: Instrument
     let fretboardMinHeight: CGFloat
     let fretboardMaxHeight: CGFloat
-    let sparksMeter: SpeedMeter
+    let sparksCombo: Int
     let onTap: ((FretPosition) -> Void)?
 
     @EnvironmentObject private var notation: NotationSettings
@@ -39,7 +39,8 @@ struct DrillPromptView: View {
                         .font(Typeface.screenTitle)
                         .foregroundStyle(Palette.ink)
                 }
-                .accessibilityElement(children: .combine))
+                .accessibilityElement(children: .combine)
+                .spacePlate())
                 FretboardView(
                     highlightedString: prompt.string,
                     highlightedPosition: reveal ? targetPosition : nil,
@@ -50,11 +51,12 @@ struct DrillPromptView: View {
                     instrument: instrument
                 )
                 .frame(maxHeight: fretboardMaxHeight)
-                .background { ComboSparksBackdrop(meter: sparksMeter) }
+                .background { ComboSparksBackdrop(combo: sparksCombo) }
             case .nameNote:
                 promptRow(Text(reveal ? targetNoteName : "Name this note")
                     .font(reveal ? Typeface.display(promptNoteSize) : Typeface.screenTitle)
-                    .foregroundStyle(reveal ? Palette.accent : Palette.ink))
+                    .foregroundStyle(reveal ? Palette.accent : Palette.ink)
+                    .spacePlate())
                 FretboardView(
                     highlightedPosition: targetPosition,
                     revealLabel: reveal ? targetNoteName : nil,
@@ -62,7 +64,7 @@ struct DrillPromptView: View {
                     instrument: instrument
                 )
                 .frame(maxHeight: fretboardMaxHeight)
-                .background { ComboSparksBackdrop(meter: sparksMeter) }
+                .background { ComboSparksBackdrop(combo: sparksCombo) }
             }
         }
     }
@@ -84,6 +86,7 @@ struct DrillPromptView: View {
                     .font(Typeface.sectionTitle)
                     .foregroundStyle(Palette.inkSoft)
             }
+            .spacePlate()
             .padding(.trailing, Spacing.small)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("upcoming-prompt")
