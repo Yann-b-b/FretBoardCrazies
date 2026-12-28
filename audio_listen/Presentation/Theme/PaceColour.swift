@@ -62,7 +62,7 @@ struct PaceDot: View {
 }
 
 struct PaceLegend: View {
-    private static let barWidth: CGFloat = 96
+    private static let barWidth: CGFloat = 60
     private static let barHeight: CGFloat = 10
 
     var body: some View {

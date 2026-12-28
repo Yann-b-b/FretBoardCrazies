@@ -162,12 +162,12 @@ struct PathView: View {
             case .current:
                 HStack(spacing: Spacing.medium) {
                     stageFreePlayButton(for: stage)
-                    stageNoteText("\(whatFinishes(stage)) Today's session teaches it.")
+                    stageNoteText("\(whatFinishes(stage)) Bonus: \(nextStarNote(for: stage).lowercased()).")
                 }
             case .open:
                 HStack(spacing: Spacing.medium) {
                     stageFreePlayButton(for: stage)
-                    stageNoteText("\(whatFinishes(stage)) \(CompanionLook.name) comes back after stage \((progress.currentStage?.number ?? stage.number)).")
+                    stageNoteText("\(CompanionLook.name) comes back after stage \((progress.currentStage?.number ?? stage.number)). \(whatFinishes(stage))")
                 }
             case .locked:
                 stageNoteText(whatOpens(stage))
@@ -261,7 +261,7 @@ struct PathView: View {
     }
 
     private func whatFinishes(_ stage: PathStage) -> String {
-        "Learn \(PathProgress.learnedNeeded(in: stage)) or sprint \(SprintRun.target) to finish. Bonus: \(nextStarNote(for: stage).lowercased())."
+        "Learn \(PathProgress.learnedNeeded(in: stage)) or sprint \(SprintRun.target) to finish."
     }
 
     private var sessionCard: some View {

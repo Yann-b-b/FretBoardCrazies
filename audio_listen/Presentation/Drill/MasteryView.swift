@@ -42,7 +42,7 @@ struct MasteryView: View {
     private static let currentBeltScale = 1.3
     private static let unearnedBeltOpacity = 0.4
     private static let rankBarHeight: CGFloat = 8
-    private static let swatchSize: CGFloat = 26
+    private static let swatchSize: CGFloat = 24
     private static let swatchDotSize: CGFloat = 12
     private static let swatchPace = 0.5
 
@@ -215,18 +215,31 @@ struct MasteryView: View {
     }
 
     private var legendTag: some View {
-        HStack(spacing: Spacing.large) {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.medium) {
+                levelCounts
+                Capsule()
+                    .fill(Palette.inkFaint)
+                    .frame(width: Spacing.hairline, height: Spacing.large)
+                PaceLegend()
+            }
+            .frame(height: Sizing.tapTarget)
+            VStack(spacing: Spacing.xSmall) {
+                levelCounts
+                PaceLegend()
+            }
+            .padding(.vertical, Spacing.small)
+        }
+        .padding(.horizontal, Spacing.large)
+        .paperPanel(cornerRadius: Sizing.tapTarget / 2)
+    }
+
+    private var levelCounts: some View {
+        HStack(spacing: Spacing.medium) {
             legend(label: "Unseen", count: totals.unseen) { MasteryDot(level: .unseen, size: Self.swatchDotSize) }
             legend(label: "Learning", count: totals.learning) { PaceDot(pace: Self.swatchPace, isMastered: false, size: Self.swatchDotSize) }
             legend(label: "Mastered", count: totals.mastered) { PaceDot(pace: Self.swatchPace, isMastered: true, size: Self.swatchDotSize) }
-            Capsule()
-                .fill(Palette.inkFaint)
-                .frame(width: Spacing.hairline, height: Spacing.large)
-            PaceLegend()
         }
-        .padding(.horizontal, Spacing.large)
-        .frame(height: Sizing.tapTarget)
-        .paperPanel(cornerRadius: Sizing.tapTarget / 2)
     }
 
     private func legend(label: String, count: Int, @ViewBuilder dot: () -> some View) -> some View {
@@ -243,6 +256,8 @@ struct MasteryView: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
         }
+        .lineLimit(1)
+        .fixedSize()
         .accessibilityElement(children: .combine)
     }
 

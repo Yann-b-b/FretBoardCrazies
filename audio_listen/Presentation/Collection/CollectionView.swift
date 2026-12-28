@@ -37,7 +37,6 @@ struct CollectionView: View {
     @State private var celebratingTrophyIDs: Set<String> = []
 
     private static let pageSwitchWidth: CGFloat = 280
-    private static let looksRule = "Path stars from every instrument open boards. Trophies open markers and flames. Pro adds a board and a flame."
     private static let looksColumns = Array(repeating: GridItem(.flexible(), spacing: Spacing.small), count: 6)
 
     private var access: CollectionAccess {
@@ -86,14 +85,6 @@ struct CollectionView: View {
         HStack(spacing: Spacing.medium) {
             Text(page.title)
                 .screenTitleStyle()
-            if page == .looks {
-                starTotalTag
-                Text(Self.looksRule)
-                    .font(Typeface.caption)
-                    .foregroundStyle(Palette.ink)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             Spacer(minLength: 0)
             ChoiceChips(
                 options: Page.allCases.map { page in
@@ -106,35 +97,35 @@ struct CollectionView: View {
         }
     }
 
-    private var starTotalTag: some View {
-        HStack(spacing: Spacing.xSmall) {
-            Image(systemName: "star.fill")
-                .font(Typeface.caption)
-                .foregroundStyle(Palette.amber)
-            Text("\(starTotal)")
-                .font(Typeface.stat)
-                .foregroundStyle(Palette.ink)
-                .monospacedDigit()
-        }
-        .fixedSize()
-        .padding(.horizontal, Spacing.medium)
-        .padding(.vertical, Spacing.xSmall)
-        .paperPanel(cornerRadius: Spacing.large)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Path stars")
-        .accessibilityValue("\(starTotal)")
-    }
-
     private var looks: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             ForEach(CosmeticSlot.drillLooks) { slot in
-                Text(slot.title)
-                    .eyebrowStyle()
-                    .padding(.leading, Spacing.small)
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
+                    Text(slot.title)
+                        .eyebrowStyle()
+                    Text(looksRule(for: slot))
+                        .font(Typeface.caption)
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(1)
+                }
+                .padding(.leading, Spacing.small)
                 CosmeticGrid(slot: slot, access: access, newIDs: notices.newIDs, columns: Self.looksColumns) { isShowingPaywall = true }
             }
         }
         .padding(.top, Spacing.xSmall)
+    }
+
+    private func looksRule(for slot: CosmeticSlot) -> String {
+        switch slot {
+        case .fretboard:
+            "Boards open with Path stars, counted on every instrument. You have \(starTotal). Pro adds one."
+        case .marker:
+            "Markers come with trophies."
+        case .flame:
+            "Flames come with trophies. Pro adds one."
+        case .feathers, .hat, .glasses, .neck:
+            Cosmetics.wardrobeRuleSummary
+        }
     }
 
     private func cosmeticIDs(on page: Page) -> Set<String> {

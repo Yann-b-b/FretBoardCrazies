@@ -98,7 +98,7 @@ struct CosmeticTile: View {
         case .locked(let source):
             Text(source).foregroundStyle(Palette.inkSoft)
         case .needsStars(let needed, let earned):
-            Text("\(needed) stars on the Path\n\(earned) / \(needed)").foregroundStyle(Palette.inkSoft)
+            Text("\(earned) / \(needed) stars\non the Path").foregroundStyle(Palette.inkSoft)
         case .needsPro:
             Text("Pro").foregroundStyle(Palette.inkSoft)
         }
