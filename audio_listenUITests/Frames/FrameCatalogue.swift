@@ -445,7 +445,10 @@ enum FrameCatalogue {
             launchArguments: ["-audio_listen_selected_instrument", "bass"],
             instrument: .bass
         ) { walker in
-            try walker.capture("map", expect: "The bass's own trail of 24 stages under 'Open position', starting on its lowest string ('E 0/3', then 'A 0/3'), a 'Boss' stop on its sunburst badge third after those two strings, header naming Bass; the stage 1 card 'E string' with chips E F G and the line 'The lowest roots first: most bass lines sit down here.', no 'Why it matters' link")
+            try walker.capture("map", expect: "The bass's own trail of 24 stages under 'Open position', starting on its lowest string ('E 0/3', then 'A 0/3'), a 'Boss' stop on its sunburst badge third after those two strings, header naming Bass; the stage 1 card 'E string' with chips E F G and the line 'The lowest roots first: most bass lines sit down here.', a small 'Why it matters' link with a book at the card's top right")
+            try walker.tapButton("Why it matters", effect: .shows("Got it"))
+            try walker.capture("reason", expect: "Riff's reason card across the whole row under the bass's trail: 'Why stage 1 comes now · E string', the line 'The lowest roots first: most bass lines sit down here.' in bold, then 'A bass line usually plays the root of the chord on beat one. E, F and G are the lowest natural notes on the bass, so E, F and G chords get their deepest root here.', no 'Good time to learn' line, 'Got it' under Riff, the card ending above the bottom of the screen")
+            try walker.tapButton("Got it", effect: .shows("Why it matters"))
             try walker.tapButton("Neck view", effect: .selectsTheButton)
             try walker.capture("neck", expect: "The bass's four-string neck: E, F and G at frets 0, 1 and 3 of the lowest string as dark named dots inside accent outlines, fog elsewhere, eight boss pills in two columns of four under 'Bosses', every pill inside the panel")
         },

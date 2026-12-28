@@ -42,6 +42,7 @@ struct PathOrderTests {
         "mandolin": [4, 7, 10, 15, 18, 19]
     ]
     private static let longestWhyNowOnOneLine = 64
+    private static let lettersAWhyItMattersMayRunPastTheLongestGuitarOne = 10
 
     private func instrument(_ id: String) throws -> Instrument {
         try #require(Instruments.all.first { $0.id == id })
@@ -114,6 +115,30 @@ struct PathOrderTests {
             #expect(stage.kind == .region || stage.label != nil)
         }
         #expect(stages.contains { $0.reason?.goodTimeToLearn != nil })
+    }
+
+    @Test(arguments: Instruments.all.map(\.id))
+    func everyStageSaysWhyItMattersAtTheLengthOfAGuitarCard(instrumentID: String) throws {
+        let stages = GuidedPath.stages(for: try instrument(instrumentID))
+        for style in NotationStyle.allCases {
+            let guitarCardLengths = GuidedPath.stages(for: Instruments.guitar)
+                .compactMap { $0.reason?.whyItMatters }
+                .map { PathStageText.display($0, style: style).count }
+            let longestGuitarCard = try #require(guitarCardLengths.max())
+            for stage in stages {
+                let reason = try #require(stage.reason)
+                #expect(reason.hasMoreToRead)
+                let whyItMatters = PathStageText.display(try #require(reason.whyItMatters), style: style)
+                #expect(!whyItMatters.isEmpty)
+                #expect(
+                    whyItMatters.count <= longestGuitarCard + Self.lettersAWhyItMattersMayRunPastTheLongestGuitarOne,
+                    "\(instrumentID) stage \(stage.number): \(whyItMatters.count)"
+                )
+                for shown in [whyItMatters, PathStageText.display(reason.goodTimeToLearn ?? "", style: style)] {
+                    #expect(!shown.contains("{") && !shown.contains("}") && !shown.contains("—"), "\(instrumentID) stage \(stage.number)")
+                }
+            }
+        }
     }
 
     @Test func theGuitarOrderIsRootsFirstThenOctavesThenStringTwo() throws {
