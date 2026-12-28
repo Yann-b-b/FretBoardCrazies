@@ -5,6 +5,7 @@ struct DrillHeader: View {
     let tuningName: String?
     let sessionTally: SessionTally?
     let sprint: SprintStanding?
+    let speedMeter: SpeedMeter?
     let comboCount: Int
     let beltRank: BeltRank
     let todayCount: Int
@@ -34,6 +35,7 @@ struct DrillHeader: View {
             Text(title)
                 .screenTitleStyle()
                 .minimumScaleFactor(density == .tight ? Typeface.tightFitScale : 1)
+                .spacePlate()
             if let tuningName {
                 TuningTag(name: tuningName, showsName: density != .tight)
             }
@@ -44,11 +46,17 @@ struct DrillHeader: View {
                 SprintHeaderView(secondsLeft: sprint.secondsLeft, correctCount: sprint.correctCount)
             }
             Spacer(minLength: 0)
+            if let speedMeter {
+                SpeedBarView(meter: speedMeter, length: density.speedBarLength)
+                    .transition(.opacity)
+            }
             if showsCombo {
                 ComboBadge(comboCount: comboCount)
                     .fixedSize()
                     .padding(.horizontal, Self.roomForTheComboBadgeToGrow)
                     .transition(.scale.combined(with: .opacity))
+            }
+            if speedMeter != nil || showsCombo {
                 Spacer(minLength: 0)
             }
             RankTag(
@@ -66,6 +74,14 @@ struct DrillHeader: View {
 
 private enum HeaderDensity: CaseIterable {
     case roomy, snug, tight
+
+    var speedBarLength: CGFloat {
+        switch self {
+        case .roomy: 72
+        case .snug: 56
+        case .tight: 40
+        }
+    }
 
     var beltNaming: BeltNaming {
         switch self {

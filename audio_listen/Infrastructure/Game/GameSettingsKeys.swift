@@ -19,4 +19,5 @@ enum GameSettingsKeys {
     static let seenPathLessons = "seenPathLessons"
     static let handsFree = "handsFree"
     static let speechRate = "speechRate"
+    static let spaceMode = "spaceMode"
 }

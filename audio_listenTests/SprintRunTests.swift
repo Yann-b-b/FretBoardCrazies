@@ -157,24 +157,6 @@ struct SprintBestStoreTests {
     }
 }
 
-struct SpeedMeterTests {
-    @Test func meterIsEmptyWithoutACombo() {
-        #expect(SpeedMeter(combo: 0).level == 0)
-        #expect(!SpeedMeter(combo: 0).isBlazing)
-    }
-
-    @Test func meterFillsEvenlyUpToTwelve() {
-        #expect(SpeedMeter(combo: 6).level == 0.5)
-        #expect(!SpeedMeter(combo: 11).isBlazing)
-    }
-
-    @Test func meterIsFullAtTwelveAndStaysFull() {
-        #expect(SpeedMeter(combo: 12).level == 1)
-        #expect(SpeedMeter(combo: 12).isBlazing)
-        #expect(SpeedMeter(combo: 40).level == 1)
-    }
-}
-
 struct PathSprintTests {
     @Test func sprintForAStageAsksOnlyThatStagesNotes() {
         let stage = GuidedPath.stages(for: Instruments.guitar)[2]

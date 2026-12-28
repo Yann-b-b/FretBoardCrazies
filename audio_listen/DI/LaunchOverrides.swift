@@ -4,6 +4,7 @@ struct LaunchOverrides {
     var clock: Clock = SystemClock()
     var scheduler: DrillScheduler = TimerDrillScheduler()
     var startingCombo = 0
+    var startingFastAnswers = 0
     var startingSessionCount = 0
     var startingSprintRun: SprintRun?
     var startingTab: AppTab?

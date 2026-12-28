@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage(GameSettingsKeys.leftHanded) private var leftHanded = false
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
     @AppStorage(GameSettingsKeys.sessionGoal) private var sessionGoal = SessionGoal.standard
+    @AppStorage(GameSettingsKeys.spaceMode) private var spaceStrength = SpaceStrength.standard
     @EnvironmentObject private var notation: NotationSettings
     @EnvironmentObject private var subscription: SubscriptionState
     @Environment(\.activeStyle) private var activeStyle
@@ -70,6 +71,13 @@ struct SettingsView: View {
                 }
                 section("More") {
                     AdvancedSettingsRow(instrument: SelectedInstrumentStore().selectedInstrument) { isShowingAdvanced = true }
+                }
+                section("Space mode") {
+                    ChoiceChips(
+                        options: SpaceStrength.allCases.map { ChoiceChips.Option(value: $0, title: $0.title) },
+                        selection: $spaceStrength
+                    )
+                    .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
                 }
                 section("Practice reminder") {
                     ReminderSettingsRow(reminder: AppDependencyContainer.shared.practiceReminder) { isOn in
