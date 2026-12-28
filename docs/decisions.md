@@ -1360,3 +1360,36 @@ roots last, and note-first leaves beginners searching.
 **Prompted by:** The owner's choice on 2026-12-28.
 **Touches:** `Domain/Models/GuidedPath.swift` and the per-instrument stage lists, `Cosmetic.swift`,
 `SpokenPrompt.swift`.
+
+## 2026-12-28 — Speed bar is a draining meter in the header; space mode is a Canvas behind free practice
+**Choice:** `SpeedMeter` is a value type fed with each right answer's reaction time and the clock.
+A fast answer adds 0.15; the bar drains 0.05 a second by touch and 0.025 a second by microphone;
+it is rainbow while it is at least 0.85 full and the last eight right answers average under the
+threshold (1 second by touch, 2 by microphone). The bar is 72, 56 or 40 points long depending on
+the header's density, sits left of the flame, and shows whenever a drill is under way, in the
+sprint, Path sessions and free practice alike. Space mode maps the combo to eleven steps
+(`SpaceDepth`), and a pure `SpaceScene` says what each of the three strengths draws at each step;
+`SpaceBackdrop` draws it in one Canvas between the room picture and the content. It runs in free
+practice only, meaning a drill with neither a sprint nor a session goal. Bare text on the
+background (title, prompt, next preview, status line) gets a paper capsule while space is showing.
+The strength is the `spaceMode` setting (Off, Quiet, Medium, Full; Medium by default), with a
+temporary picker in Settings.
+**Why:** "Full" cannot be an exact 1.0 because the bar starts draining the moment it fills, so the
+rainbow would flicker off between two answers; 0.85 holds it for three seconds. A free-practice
+answer is followed by a one-second hold, and a played note may take two seconds, so at the touch
+drain a microphone player gaining 0.15 every 2.6 seconds would net almost nothing; halving the
+drain gives both modes about the same climb. The background turns dark in light mode, where the
+title and prompt are dark ink drawn straight on it; a capsule of paper behind them keeps them
+readable at every depth without recolouring the fretboard or switching the whole screen to dark.
+**Considered:** Rainbow only at exactly full (flickers). One drain rate for both modes (microphone
+bar never fills). Hiding the empty bar (the header would jump on the first answer). Forcing the
+dark colour scheme over the drill in space (recolours panels and the fretboard, which must keep
+its colour). A strength option inside the frame fixture (the `-spaceMode` launch argument already
+does it, as `-notationStyle` does). Space in Path sessions too (the owner said free practice only).
+**Prompted by:** The owner's fourth answers on 2026-12-28 and the roots-round package brief.
+**Touches:** `Domain/UseCases/SpeedMeter.swift`, `SpaceDepth.swift`, `Presentation/Drill/`
+(`SpeedBarView`, `SpaceBackdrop`, `SpacePlate`, `DrillHeader`, `DrillView`, `DrillViewModel`,
+`DrillPromptView`, `DrillControlRow`, `ComboSparksBackdrop`), `SettingsView`, `GameSettingsKeys`,
+`LaunchOverrides`, `FrameFixture` (`startingFastAnswers`), `FrameCatalogue+Speed.swift`,
+`WalkthroughCatalogue.swift`. Drill frames outside the captured set still carry baselines without
+the bar and will show as changed on a full run.
