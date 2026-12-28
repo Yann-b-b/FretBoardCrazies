@@ -157,18 +157,20 @@ struct PathView: View {
                     Button("All unlocked") { onStartSession(viewModel.unlockedNotesDrill()) }
                         .buttonStyle(.sticker(.quiet))
                         .fixedSize()
-                        .accessibilityLabel("Free play on all unlocked notes")
-                        .accessibilityHint("Untimed, on every note of your finished stages")
+                        .accessibilityHint("Free play, untimed, on every note of your finished stages")
                 }
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("\(howItWasFinished(stage)). \(nextStarNote(for: stage))")
-            case .current, .open:
+            case .current:
                 HStack(spacing: Spacing.medium) {
                     stageFreePlayButton(for: stage)
-                    stageNoteText(stageNote(for: stage, status: status))
+                    stageNoteText("\(whatFinishes(stage)) Today's session teaches it.")
+                }
+            case .open:
+                HStack(spacing: Spacing.medium) {
+                    stageFreePlayButton(for: stage)
+                    stageNoteText("\(whatFinishes(stage)) \(CompanionLook.name) comes back after stage \((progress.currentStage?.number ?? stage.number)).")
                 }
             case .locked:
-                stageNoteText(stageNote(for: stage, status: status))
+                stageNoteText(whatOpens(stage))
             }
             Spacer(minLength: 0)
         }
@@ -207,7 +209,6 @@ struct PathView: View {
         Button("Free play") { onStartSession(viewModel.stageFreePlayDrill(for: stage)) }
             .buttonStyle(.sticker(.quiet))
             .fixedSize()
-            .accessibilityLabel("Free play on this stage")
             .accessibilityHint("Untimed, on this stage's \(stage.items.count) notes only")
     }
 
@@ -247,25 +248,10 @@ struct PathView: View {
         .background(Palette.inkFaint, in: .capsule)
     }
 
-    private func howItWasFinished(_ stage: PathStage) -> String {
-        progress.hasLearned(stage)
-            ? "\(progress.learnedCounts[stage.index]) of \(stage.items.count) learned"
-            : "Passed by its sprint"
-    }
-
-    private func stageNote(for stage: PathStage, status: PathStageStatus) -> String {
-        switch status {
-        case .complete:
-            return howItWasFinished(stage)
-        case .current:
-            return "\(whatFinishes(stage)) Today's session teaches it."
-        case .open:
-            return "\(whatFinishes(stage)) \(CompanionLook.name) comes back after stage \((progress.currentStage?.number ?? stage.number))."
-        case .locked:
-            let holds = stage.kind == .boss ? "\(bossHolds(stage)) " : ""
-            let waitingOn = progress.furthestStage.map { "stage \($0.number)" } ?? "the stage before"
-            return "\(holds)Opens when \(waitingOn) is finished. Score \(SprintRun.target) in its sprint to test out of it now."
-        }
+    private func whatOpens(_ stage: PathStage) -> String {
+        let holds = stage.kind == .boss ? "\(bossHolds(stage)) " : ""
+        let waitingOn = progress.furthestStage.map { "stage \($0.number)" } ?? "the stage before"
+        return "\(holds)Opens when \(waitingOn) is finished. Score \(SprintRun.target) in its sprint to test out of it now."
     }
 
     private func bossHolds(_ stage: PathStage) -> String {

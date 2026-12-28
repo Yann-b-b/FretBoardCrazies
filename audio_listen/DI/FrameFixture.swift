@@ -37,6 +37,9 @@ struct FrameFixture: Decodable {
     private static let seededReactionStep = 0.3
     private static let everyNthSeededNoteIsRusty = 5
     private static let rustyDaysAgo = 10
+    private static let seededOpenStringReaction = 0.7
+    private static let seededReactionPerFret = 0.3
+    private static let firstFretStillBeingLearned = 8
 
     static let current: FrameFixture? = {
         guard let json = ProcessInfo.processInfo.environment[environmentVariable] else { return nil }
@@ -68,6 +71,7 @@ struct FrameFixture: Decodable {
     let sprint: Sprint?
     let path: PathOptions?
     let ownsBoardsThroughTrophies: Bool
+    let slowsDownUpTheNeck: Bool
 
     var overrides: LaunchOverrides {
         let scriptedPitches = pitches
@@ -100,7 +104,7 @@ struct FrameFixture: Decodable {
         }
         seedTuning()
         let instrument = SelectedInstrumentStore().selectedInstrument
-        let stats = seededStats(for: instrument)
+        let stats = slowingDownUpTheNeck(seededStats(for: instrument), on: instrument)
         UserDefaultsDrillProgressRepository().save(stats, for: instrument)
         if let sessionGoal {
             defaults.set(sessionGoal, forKey: GameSettingsKeys.sessionGoal)
@@ -235,6 +239,17 @@ struct FrameFixture: Decodable {
             stats[key] = ItemStats(box: box, attempts: box + 2, correct: box + 1, lastReactionTime: reaction, lastSeenAt: lastSeenAt)
         }
         return stats
+    }
+
+    private func slowingDownUpTheNeck(_ stats: [DrillItemKey: ItemStats], on instrument: Instrument) -> [DrillItemKey: ItemStats] {
+        guard slowsDownUpTheNeck else { return stats }
+        return Dictionary(uniqueKeysWithValues: stats.map { key, seeded in
+            let fret = instrument.lowestFret(of: key) ?? 0
+            var paced = seeded
+            paced.smoothedReactionTime = Self.seededOpenStringReaction + Double(fret) * Self.seededReactionPerFret
+            paced.box = fret >= Self.firstFretStillBeingLearned ? min(seeded.box, DrillTuning.maxBox - 1) : seeded.box
+            return (key, paced)
+        })
     }
 
     private func seededPathStats(for instrument: Instrument, learnedStageNumbers: Set<Int>, attemptedStageNumber: Int) -> [DrillItemKey: ItemStats] {

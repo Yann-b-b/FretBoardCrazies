@@ -68,6 +68,7 @@ struct FrameFixtureConfiguration: Encodable {
     var sprint: Sprint?
     var path: PathOptions?
     var ownsBoardsThroughTrophies = false
+    var slowsDownUpTheNeck = false
 
     func environmentValue() throws -> String {
         String(decoding: try JSONEncoder().encode(self), as: UTF8.self)

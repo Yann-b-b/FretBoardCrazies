@@ -226,12 +226,6 @@ enum FrameCatalogue {
             try walker.scrollToEnd()
             try walker.capture("totals-locked", expect: "The 'Totals' card above the Trend panel with a quiet Pro lock badge beside its title and five blurred grey bars where its figures would be: no number and no label can be read, because a free player's figures are not drawn at all")
         },
-        FrameScenario(name: "drill-streak", fixture: FrameFixtureConfiguration(habit: FrameFixtureConfiguration.Habit(streakDays: 4))) { walker in
-            try walker.capture("setup", expect: "Belt tag reading Today 0 followed by an amber flame and the number 4, tag not wider than the header allows, title and setup row untouched")
-            try walker.tapButton("Start", effect: .shows("End"))
-            try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "Today 1 and the flame now beside 5, 'Correct!' below the board, nothing in the header overlapping")
-        },
         FrameScenario(name: "drill-left-handed", fixture: FrameFixtureConfiguration(leftHanded: true)) { walker in
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("prompt", expect: "Mirrored fretboard: the thick nut at the right edge, the double octave inlay near the left edge, single inlays between; low string still at the bottom and the asked string glowing across the whole width")
@@ -467,7 +461,7 @@ enum FrameCatalogue {
             try walker.tapButton("Looks", effect: .selectsTheButton)
             try walker.capture("looks", expect: "Looks whose trophies are earned are unlocked, the rest locked naming their trophy")
         },
-        FrameScenario(name: "collection-all-earned", fixture: FrameFixtureConfiguration(progress: .complete, collection: .allEarned)) { walker in
+        FrameScenario(name: "collection-all-earned", fixture: FrameFixtureConfiguration(progress: .complete, collection: .allEarned, ownsBoardsThroughTrophies: true)) { walker in
             try walker.tapButton("Collection", effect: .selectsTheButton)
             try walker.capture("shelf", expect: "Every belt on the rack, every trophy in colour, no celebration burst")
             try walker.scrollDown(points: shelfEndPoints)
@@ -481,7 +475,7 @@ enum FrameCatalogue {
             try walker.tapButton("Midnight board", effect: .shows("Restore purchases"))
             try walker.capture("paywall", expect: "The Pro paywall opened from a locked look")
         },
-        FrameScenario(name: "collection-pro", fixture: FrameFixtureConfiguration(progress: .complete, collection: .allEarned, subscribed: true), launchArguments: proLookArguments) { walker in
+        FrameScenario(name: "collection-pro", fixture: FrameFixtureConfiguration(progress: .complete, collection: .allEarned, subscribed: true, ownsBoardsThroughTrophies: true), launchArguments: proLookArguments) { walker in
             try walker.tapButton("Collection", effect: .selectsTheButton)
             try walker.tapButton("Riff", effect: .selectsTheButton)
             try walker.capture("riff", expect: "Golden Riff wearing the crown and star shades, no Pro locks")
@@ -555,7 +549,7 @@ enum FrameCatalogue {
             try walker.tapCorrectFret()
             try walker.captureWhileCorrect("correct", expect: "Slate marker with a readable note letter, large golden flame with '15 combo'")
         },
-        FrameScenario(name: "drill-looks-earned", fixture: FrameFixtureConfiguration(collection: .partEarned, startingCombo: 1), launchArguments: earnedLookArguments) { walker in
+        FrameScenario(name: "drill-looks-earned", fixture: FrameFixtureConfiguration(collection: .partEarned, startingCombo: 1, ownsBoardsThroughTrophies: true), launchArguments: earnedLookArguments) { walker in
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.tapCorrectFret()
             try walker.captureWhileCorrect("correct", expect: "Walnut fretboard, jade marker, small blue flame with '2 combo'")
@@ -616,7 +610,7 @@ enum FrameCatalogue {
         FrameScenario(name: "path-drop-d", fixture: FrameFixtureConfiguration(startingTab: .path, tuning: dropD)) { walker in
             try walker.capture("map", expect: "Path header reading 'Guitar · Drop D' in full beside the title, 0 stages done even though nothing was reset, stage 1's notes are those of the D string (D, E, F or G), 'Free practice' and the stage count not clipped")
         }
-    ] + toolboxScenarios + pathScenarios + handsFreeScenarios
+    ] + toolboxScenarios + pathScenarios + handsFreeScenarios + starScenarios
 
     static func scenarios(named commaSeparatedNames: String) throws -> [FrameScenario] {
         let names = Set(commaSeparatedNames.split(separator: ",").map(String.init))

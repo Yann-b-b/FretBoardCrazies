@@ -1360,3 +1360,48 @@ roots last, and note-first leaves beginners searching.
 **Prompted by:** The owner's choice on 2026-12-28.
 **Touches:** `Domain/Models/GuidedPath.swift` and the per-instrument stage lists, `Cosmetic.swift`,
 `SpokenPrompt.swift`.
+
+## 2026-12-28 — Stars open boards by a total over every instrument; answer pace is a smoothed time
+**Choice:** Stars are earned at 10, 30 and 60 right in the one-minute sprint and finish nothing:
+a stage is finished by learning its notes or by a sprint of 60, so `PathPassRule` and
+`ReleaseScope.pathPassRule` are removed rather than left with one case. The six boards that came
+with trophies now open at 5, 12, 20, 32, 45 and 60 Path stars. The total is the sum of the stars
+of every stored sprint best, on every instrument and tuning (`SprintBestStore.totalStars`), not
+the stars of the instrument on screen. A board owned through its trophy before the change is
+kept: `PlayerRecord.boardIDsKeptFromTrophies` is filled once, at the first launch that finds it
+missing, with the boards whose old trophy is already earned, and `CollectionAccess` treats a kept
+board as unlocked whatever its rule. A new player is stored with an empty set at first launch.
+Every reachable stage has a "Free play" button for its own notes beside the older "All
+unlocked". The day-streak badge is gone from the Path map and the drill header; the drill setup
+states the run in words at the left of the Start button and shows nothing when there is no run.
+Each note keeps `ItemStats.smoothedReactionTime`, an exponential average (weight 0.3) of right
+answers capped at 6 s, in which a miss counts as a 4 s answer; `PaceScale` maps it to 0...1 and
+`Palette.pace` to a blue, pale yellow, orange gradient that the Progress heat map draws, with the
+dot also growing with pace and a jade ring marking a mastered note. Boxes still decide learned,
+mastered and the Path.
+**Why:** Summing over instruments keeps the last board reachable on a four-string instrument,
+whose own Path may hold fewer than 60 stars, and means switching instrument never locks a board.
+Reading the total from every stored best, rather than from the stages of today's Path, keeps a
+star counted when the stage order is replaced later this round. A one-time kept set is the only
+way to honour "nobody loses a board" while a trophy earned from now on opens none. The saved
+stats do not record whether an answer was tapped or played, so one smoothed time is kept and the
+scale is chosen by the input mode in use when Progress is opened: hot at 1 s and cold at 3 s for
+tapping, 2 s and 4 s for the microphone. Size and the ring carry pace and mastery for a reader
+who cannot tell the colours apart.
+**Considered:** The best single-instrument total (a ukulele player could never reach 60). A
+high-water mark in the player record (a second copy of what the stored bests already say).
+Letting the old trophies keep opening boards alongside stars (then nothing has changed). A
+separate pace per input mode (needs a migration and doubles the stats for a display nuance). A
+streak line under the setup row (costs fretboard height on a phone). Keeping "N of M learned"
+and the next-star caption on the stage card (no room beside the buttons; the map shows the count
+and the title row the stars).
+**Prompted by:** The owner's fourth answers in
+`docs/superpowers/specs/2026-12-28-stars-speed-bar-and-neck-flip-draft.md` and the stars package
+of the roots round.
+**Touches:** `Domain/Models/GuidedPath.swift` (`PathStars`, `PathProgress`), `Cosmetic.swift`,
+`PlayerRecord.swift`, `ItemStats.swift`, `SprintRun.swift`, `SprintProgress.swift`,
+`Domain/UseCases/PaceScale.swift`, `DayStreak.swift`, `UpdateItemStatsUseCase.swift`,
+`Infrastructure/Game/SprintBestStore.swift`, `PlayerRecordStore.swift`, `Presentation/Path/`,
+`Presentation/Collection/`, `Presentation/Drill/` (`MasteryView`, `FretboardView`,
+`SprintResultCard`, `DayRunLine`, `DrillHeader`, `DrillView`), `Presentation/Theme/PaceColour.swift`,
+`DI/FrameFixture.swift`, `audio_listenUITests/Frames/FrameCatalogue+Stars.swift`.

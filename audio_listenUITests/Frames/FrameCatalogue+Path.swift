@@ -4,7 +4,7 @@ import XCTest
 extension FrameCatalogue {
     private static let firstThreeStages = [1, 2, 3]
     private static let stageTestedOutAhead = 5
-    private static let sprintBestsOfThreeTwoAndOneStars = [60, 45, 25]
+    private static let sprintBestsOfThreeTwoAndOneStars = [60, 31, 12]
     private static let streakDays = 4
 
     static let pathScenarios: [FrameScenario] = [
@@ -72,7 +72,11 @@ extension FrameCatalogue {
         },
         FrameScenario(name: "path-practise", fixture: FrameFixtureConfiguration(progress: .pathStarted, startingTab: .path)) { walker in
             try walker.tapButton("Stage 1", effect: .changesThePicture)
-            try walker.tapButton("Practise these notes", effect: .shows("Start"))
+            try walker.tapButton("Free play", effect: .shows("Start"))
+            try walker.capture("stage-setup", expect: "Drill selected in the rail, title 'Stage 1 free play', no session tag and no sprint pill, a sentence saying the 4 notes of stage 1 are asked, untimed, for as long as you like, in full beside 'Free practice' and 'Back to the Path', dots only on the natural notes of frets 0 to 5 of the low E string")
+            try walker.tapButton("Back to the Path", effect: .shows("Start session"))
+            try walker.tapButton("Stage 1", effect: .changesThePicture)
+            try walker.tapButton("All unlocked", effect: .shows("Start"))
             try walker.capture("setup", expect: "Drill selected in the rail, title 'Unlocked notes', no session tag and no sprint pill, a sentence naming the 8 notes of the finished Path stages, in full beside 'Free practice' and 'Back to the Path', dots only on the natural notes of frets 0 to 5 of the two lowest strings")
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("prompt", expect: "A prompt for a natural note on the low E or A string, free-practice controls, no session tag")

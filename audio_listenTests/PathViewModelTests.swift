@@ -113,6 +113,18 @@ struct PathViewModelTests {
         #expect(drill.detail.contains("\(drill.items.count) notes"))
     }
 
+    @Test func freePlayOnAStageAsksOnlyThatStagesNotesUntimed() {
+        let viewModel = makeViewModel()
+        let region = viewModel.stages[1]
+        let boss = viewModel.stages[3]
+        let regionDrill = viewModel.stageFreePlayDrill(for: region)
+        #expect(regionDrill.origin == .path)
+        #expect(regionDrill.session == nil)
+        #expect(regionDrill.items == region.items)
+        #expect(regionDrill.title == "Stage 2 free play")
+        #expect(viewModel.stageFreePlayDrill(for: boss).items == boss.items)
+    }
+
     @Test func thePathIsBuiltFromTheInstrumentItIsGiven() throws {
         let dropD = try #require(Tunings.common(for: Instruments.guitar).first { $0.id != "standard" })
         let retuned = Instruments.guitar.retuned(to: dropD)
