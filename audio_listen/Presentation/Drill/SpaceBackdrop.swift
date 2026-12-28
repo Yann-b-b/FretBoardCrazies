@@ -276,7 +276,7 @@ private struct SpaceCanvas: View {
 
     private static let planets = [
         Planet(
-            x: 0.27, y: 0.235, radiusShare: 0.045,
+            x: 0.385, y: 0.245, radiusShare: 0.042,
             lit: SkyTint(red: 1, green: 0.88, blue: 0.62),
             body: SkyTint(red: 0.9, green: 0.6, blue: 0.3),
             shade: SkyTint(red: 0.35, green: 0.18, blue: 0.16),
