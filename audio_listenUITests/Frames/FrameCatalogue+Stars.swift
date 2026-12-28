@@ -5,7 +5,7 @@ extension FrameCatalogue {
     private static let bestsWorthFourStars = [60, 12]
     private static let bestsWorthFourteenStars = [60, 60, 60, 60, 31]
     private static let streakDays = 11
-    private static let notesPlayedShelfPoints: CGFloat = 200
+    private static let notesPlayedShelfPoints: CGFloat = 240
 
     static let starScenarios: [FrameScenario] = [
         FrameScenario(

@@ -134,7 +134,7 @@ enum FrameCatalogue {
         },
         FrameScenario(name: "coach-pro-complete", fixture: FrameFixtureConfiguration(progress: .complete, subscribed: true)) { walker in
             try walker.tapButton("Progress", effect: .selectsTheButton)
-            try walker.capture("top", expect: "Black belt, every heat map dot ringed in jade (mastered), their fills running from orange to pale yellow with the seeded answer times")
+            try walker.capture("top", expect: "Black belt, every heat map dot ringed in jade (mastered), their fills running from orange through pale yellow to a pale grey-blue with the seeded answer times, the legend under the board ending in 'Slower', a blue-to-orange bar, 'Faster'")
             try walker.scrollDown(points: coachDrillsPoints)
             try walker.capture("coach", expect: "Riff congratulating on full mastery, no weak spots, nothing to dust off")
             try walker.scrollDown(points: coachInsightsPoints)
@@ -211,7 +211,7 @@ enum FrameCatalogue {
         },
         FrameScenario(name: "settings-tap-sound") { walker in
             try walker.tapButton("Settings", effect: .selectsTheButton)
-            try walker.scrollDown(points: 330)
+            try walker.scrollDown(points: 415)
             try walker.capture("on", expect: "The whole Game panel with four rows in this order: Countdown, Touch mode (on), 'Play notes on tap' and Left-handed. 'Play notes on tap' has its switch on and the caption 'A right tap in touch mode sounds its note' on one line, dividers between all four rows, nothing clipped")
             try walker.tapSwitch("Play notes on tap", effect: .changesThePicture)
             try walker.capture("off", expect: "The same Game panel with the 'Play notes on tap' switch off and grey; Touch mode still on, every other row unchanged")
@@ -391,7 +391,7 @@ enum FrameCatalogue {
             try walker.tapButton("Stage 1", effect: .changesThePicture)
             try walker.capture("done-stage", expect: "Stage 1 selected, 'Open strings', its six notes all learned, its one-line reason, 'Free play' and 'All unlocked' buttons side by side, both in full, a small 'Why it matters' link at the top right, the card ending above the bottom of the screen")
             try walker.tapButton("Stage 5", effect: .changesThePicture)
-            try walker.capture("locked-stage", expect: "The locked stage 5 boss's card: 'Boss', its one-line reason, 'String 6 naturals, mixed.', saying it opens when stage 3 is finished, and that scoring 60 in its sprint tests out of it now, all above the bottom of the screen; the session card's quiet button now reads 'Test out' beside 'Start session', both labels in full")
+            try walker.capture("locked-stage", expect: "The locked stage 5 boss's card: 'Boss', its one-line reason, 'String 6 naturals, mixed.', saying it 'Opens when stage 4 is finished.' (the stage just before the boss), and that scoring 60 in its sprint tests out of it now, all above the bottom of the screen; the session card's quiet button now reads 'Test out' beside 'Start session', both labels in full")
         },
         FrameScenario(name: "path-ahead", fixture: FrameFixtureConfiguration(progress: .pathAhead, startingTab: .path)) { walker in
             try walker.capture("map", expect: "Stages 1 and 3 done (stage 3 through free practice), Riff standing at stage 4 and never behind a finished stage, stage 2 carrying the 'current' signpost that today's session teaches with '1/3', stage 4 open with '1/3', the 'Boss' stop fifth on its sunburst badge, locked")

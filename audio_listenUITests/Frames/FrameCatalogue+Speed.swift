@@ -60,7 +60,7 @@ extension FrameCatalogue {
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("prompt", expect: "Full space at a 2000 combo, the finale: violet-to-teal sky, strong nebula glows, green and cyan aurora ribbons along the top and bottom edges, white streaks radiating from the centre, three planets (a small ringed one between the title and the prompt, a blue-green one in the bottom row between the hint and the buttons, the pink limb of a giant in the bottom-right corner), meteors. The fretboard keeps its usual wood colour; the title, the prompt, the 'Next' preview and the tap hint each sit on their own paper capsule and read as clearly as on the room; rainbow speed bar and '2000 combo' in full in the header")
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "The same finale behind a correct answer: 'Correct!' and the time on a paper capsule beside Riff, '2001 combo' in full, the answered fret marked on an unchanged fretboard")
+            try walker.captureWhileCorrect("correct", expect: "The same finale behind a correct answer: 'Correct!' and a jade 'Trophy earned: 100 streak' pill on a paper capsule beside Riff (the fixture's player earns that trophy with this answer, so the pill stands where the time would), '2,001 combo' in full, the answered fret marked on an unchanged fretboard")
             try walker.tapButton("End", effect: .shows("Start"))
             try walker.capture("ended", expect: "The run ended: the ordinary room again with no sky, star or planet left, no speed bar and no paper capsules behind the title, the setup row and Start button as usual")
         },
@@ -79,7 +79,7 @@ extension FrameCatalogue {
         ) { walker in
             try walker.tapButton("Start session", effect: .shows("Start"))
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "A Path session at a 60 combo with space mode on Full: the ordinary room, no sky or stars, because space is for free practice only; the header fits the title 'Session', the '0 / 30' tag, an empty speed bar, the '60 combo' flame and the belt tag without anything touching or clipped")
+            try walker.capture("prompt", expect: "A Path session at a 60 combo with space mode on Full: the ordinary room, no sky and no space stars, because space is for free practice only (the small four-point sparkles round the fretboard's edge are the ordinary combo sparks); the header fits the title 'Session', the '0 / 30' tag, an empty speed bar, the '60 combo' flame and the belt tag without anything touching or clipped")
         },
         FrameScenario(
             name: "space-not-in-sprint",
