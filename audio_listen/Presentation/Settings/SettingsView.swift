@@ -7,7 +7,7 @@ struct SettingsView: View {
     @AppStorage(GameSettingsKeys.playNotesOnTap) private var playNotesOnTap = TapSoundStore.playsNotesUntilChosen
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
     @AppStorage(GameSettingsKeys.sessionGoal) private var sessionGoal = SessionGoal.standard
-    @AppStorage(GameSettingsKeys.spaceMode) private var spaceStrength = SpaceStrength.standard
+    @AppStorage(GameSettingsKeys.spaceMode) private var spaceMode = SpaceMode.standard
     @EnvironmentObject private var notation: NotationSettings
     @EnvironmentObject private var subscription: SubscriptionState
     @Environment(\.activeStyle) private var activeStyle
@@ -48,13 +48,6 @@ struct SettingsView: View {
                     )
                     .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
                 }
-                section("Space mode") {
-                    ChoiceChips(
-                        options: SpaceStrength.allCases.map { ChoiceChips.Option(value: $0, title: $0.title) },
-                        selection: $spaceStrength
-                    )
-                    .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
-                }
                 section("Game") {
                     VStack(spacing: Spacing.small) {
                         settingToggle("Countdown", detail: "3-2-1 before each prompt", isOn: $countdownEnabled)
@@ -64,6 +57,8 @@ struct SettingsView: View {
                         settingToggle("Play notes on tap", detail: "A right tap in touch mode sounds its note", isOn: $playNotesOnTap)
                         rowDivider
                         settingToggle("Left-handed", detail: "Mirror every fretboard, nut on the right", isOn: $leftHanded)
+                        rowDivider
+                        settingToggle("Space mode", detail: "Free practice flies through space as the combo grows", isOn: spaceModeIsOn)
                     }
                     .padding(Spacing.medium)
                     .frame(maxWidth: .infinity)
@@ -119,6 +114,10 @@ struct SettingsView: View {
                 .padding(.leading, Spacing.large)
             content()
         }
+    }
+
+    private var spaceModeIsOn: Binding<Bool> {
+        Binding(get: { spaceMode.isOn }, set: { spaceMode = SpaceMode(isOn: $0) })
     }
 
     private func settingToggle(_ title: String, detail: String, isOn: Binding<Bool>) -> some View {

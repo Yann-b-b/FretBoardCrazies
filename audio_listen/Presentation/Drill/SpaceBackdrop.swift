@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct SpaceBackdrop: View, Animatable {
-    let strength: SpaceStrength
     var depth: Double
 
     static let fadeSeconds = 1.6
@@ -18,7 +17,7 @@ struct SpaceBackdrop: View, Animatable {
     var body: some View {
         Group {
             if depth > 0 {
-                let scene = SpaceScene.scene(strength: strength, depth: depth)
+                let scene = SpaceScene.scene(depth: depth)
                 if ambientMotionEnabled && !reduceMotion {
                     TimelineView(.animation(minimumInterval: 1 / Self.framesPerSecond)) { timeline in
                         SpaceCanvas(scene: scene, moment: .moving(seconds: timeline.date.timeIntervalSinceReferenceDate))
@@ -94,8 +93,19 @@ private struct SpaceCanvas: View {
     }
 
     private static func unit(_ index: Int, _ salt: Int) -> Double {
-        let scrambled = sin(Double(index) * 12.9898 + Double(salt) * 78.233) * 43758.5453
-        return scrambled - scrambled.rounded(.down)
+        SpaceFlight.scatter(index, salt)
+    }
+
+    private static func vanishingPoint(in size: CGSize) -> CGPoint {
+        CGPoint(x: size.width / 2, y: size.height / 2)
+    }
+
+    private static func reachToTheFarthestCorner(in size: CGSize) -> Double {
+        hypot(size.width, size.height) / 2
+    }
+
+    private static func point(from origin: CGPoint, heading: Double, distance: Double) -> CGPoint {
+        CGPoint(x: origin.x + cos(heading) * distance, y: origin.y + sin(heading) * distance)
     }
 
     private static func wrapped(_ value: Double) -> Double {
@@ -129,16 +139,19 @@ private struct SpaceCanvas: View {
         Cloud(x: 0.04, y: 0.9, reach: 0.36, tint: SkyTint(red: 1, green: 0.55, blue: 0.25))
     ]
     private static let cloudOpacity = 0.42
-    private static let cloudDriftShare = 0.03
-    private static let cloudDriftsPerSecond = 0.02
+    private static let cloudSwellShare = 0.06
+    private static let cloudSwellsPerSecond = 0.02
 
     private func drawNebula(in context: inout GraphicsContext, size: CGSize, seconds: TimeInterval) {
         guard scene.nebula > 0 else { return }
         let longSide = max(size.width, size.height)
         for (index, cloud) in Self.clouds.enumerated() {
-            let drift = sin((seconds * Self.cloudDriftsPerSecond + Double(index) * 0.25) * 2 * .pi) * Self.cloudDriftShare
-            let center = CGPoint(x: (cloud.x + drift) * size.width, y: cloud.y * size.height)
-            let reach = cloud.reach * longSide
+            let swell = 1 + sin((seconds * Self.cloudSwellsPerSecond + Double(index) * 0.25) * 2 * .pi) * Self.cloudSwellShare
+            let center = CGPoint(
+                x: (0.5 + (cloud.x - 0.5) * swell) * size.width,
+                y: (0.5 + (cloud.y - 0.5) * swell) * size.height
+            )
+            let reach = cloud.reach * longSide * swell
             context.fill(
                 Path(ellipseIn: CGRect(x: center.x - reach, y: center.y - reach, width: reach * 2, height: reach * 2)),
                 with: .radialGradient(
@@ -192,32 +205,59 @@ private struct SpaceCanvas: View {
 
     private static let smallestStarRadius = 0.6
     private static let starRadiusRange = 1.5
-    private static let slowestStarDrift = 0.0015
-    private static let starDriftRange = 0.006
+    private static let starSizeAtTheVanishingPoint = 0.35
+    private static let starGrowthOnTheWay = 1.4
+    private static let starsFadeInUntilNearness = 0.25
+    private static let starTrailSeconds = 0.12
+    private static let starTrailOpacity = 0.55
     private static let glintFromSize = 0.86
+    private static let glintFromNearness = 0.5
     private static let glintReach = 3.2
     private static let dimmestTwinkle = 0.5
     private static let starsShowFullyFromDarkness = 0.7
+    private static let startingNearnessSalt = 0
+    private static let bignessSalt = 2
+    private static let twinkleSalt = 3
 
     private func drawStars(in context: inout GraphicsContext, size: CGSize, seconds: TimeInterval) {
         let brightness = min(1, scene.darkness / Self.starsShowFullyFromDarkness)
+        let vanishingPoint = Self.vanishingPoint(in: size)
+        let reach = Self.reachToTheFarthestCorner(in: size)
         for index in 0..<Int(scene.starCount.rounded(.up)) {
             let share = min(1, scene.starCount - Double(index))
-            let bigness = Self.unit(index, 2)
-            let radius = Self.smallestStarRadius + Self.starRadiusRange * bigness * bigness
-            let drift = Self.slowestStarDrift + Self.starDriftRange * bigness
-            let center = CGPoint(
-                x: Self.wrapped(Self.unit(index, 0) - seconds * drift) * size.width,
-                y: Self.unit(index, 1) * size.height
+            let crossingSeconds = SpaceFlight.starCrossingSeconds(forStar: index)
+            let journey = SpaceFlight.journey(
+                crossingSeconds: crossingSeconds,
+                startingNearness: Self.unit(index, Self.startingNearnessSalt),
+                at: seconds
             )
-            let twinkle = (sin((seconds * (0.3 + bigness * 0.4) + Self.unit(index, 3)) * 2 * .pi) + 1) / 2
-            let opacity = share * brightness * (Self.dimmestTwinkle + (1 - Self.dimmestTwinkle) * twinkle)
+            let heading = SpaceFlight.heading(ofTraveller: index, onFlight: journey.flight)
+            let center = Self.point(from: vanishingPoint, heading: heading, distance: journey.distanceFromTheVanishingPoint * reach)
+            let bigness = Self.unit(index, Self.bignessSalt)
+            let radius = (Self.smallestStarRadius + Self.starRadiusRange * bigness * bigness)
+                * (Self.starSizeAtTheVanishingPoint + Self.starGrowthOnTheWay * journey.nearness)
+            let twinkle = (sin((seconds * (0.3 + bigness * 0.4) + Self.unit(index, Self.twinkleSalt)) * 2 * .pi) + 1) / 2
+            let opacity = share * brightness
+                * min(1, journey.nearness / Self.starsFadeInUntilNearness)
+                * (Self.dimmestTwinkle + (1 - Self.dimmestTwinkle) * twinkle)
             let tint = index.isMultiple(of: 7) ? Self.warmStar : index.isMultiple(of: 5) ? Self.coolStar : Self.whiteStar
+            let nearnessATrailAgo = max(0, journey.nearness - Self.starTrailSeconds / crossingSeconds)
+            let trailLength = (journey.distanceFromTheVanishingPoint - SpaceFlight.distanceFromTheVanishingPoint(atNearness: nearnessATrailAgo)) * reach
+            if trailLength > radius {
+                var trail = Path()
+                trail.move(to: Self.point(from: center, heading: heading, distance: -trailLength))
+                trail.addLine(to: center)
+                context.stroke(
+                    trail,
+                    with: .color(tint.color(opacity: opacity * Self.starTrailOpacity)),
+                    style: StrokeStyle(lineWidth: radius * 1.2, lineCap: .round)
+                )
+            }
             context.fill(
                 Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
                 with: .color(tint.color(opacity: opacity))
             )
-            if bigness > Self.glintFromSize {
+            if bigness > Self.glintFromSize && journey.nearness > Self.glintFromNearness {
                 context.fill(Self.glint(center: center, reach: radius * Self.glintReach), with: .color(tint.color(opacity: opacity * 0.8)))
             }
         }
@@ -244,8 +284,8 @@ private struct SpaceCanvas: View {
 
     private func drawWarp(in context: inout GraphicsContext, size: CGSize, seconds: TimeInterval) {
         guard scene.warp > 0 else { return }
-        let center = CGPoint(x: size.width / 2, y: size.height / 2)
-        let reach = hypot(size.width, size.height) / 2
+        let center = Self.vanishingPoint(in: size)
+        let reach = Self.reachToTheFarthestCorner(in: size)
         for index in 0..<Int((Self.mostWarpStreaks * scene.warp).rounded(.up)) {
             let angle = Self.unit(index, 9) * 2 * .pi
             let progress = Self.wrapped(seconds / Self.warpSecondsPerStreak + Self.unit(index, 10))
@@ -264,9 +304,10 @@ private struct SpaceCanvas: View {
     }
 
     private struct Planet {
-        let x: Double
-        let y: Double
-        let radiusShare: Double
+        let firstHeading: Double
+        let startingNearness: Double
+        let crossingSeconds: Double
+        let radiusShareOnArrival: Double
         let lit: SkyTint
         let body: SkyTint
         let shade: SkyTint
@@ -276,39 +317,49 @@ private struct SpaceCanvas: View {
 
     private static let planets = [
         Planet(
-            x: 0.385, y: 0.245, radiusShare: 0.042,
+            firstHeading: -2.5, startingNearness: 0.62, crossingSeconds: 38, radiusShareOnArrival: 0.22,
             lit: SkyTint(red: 1, green: 0.88, blue: 0.62),
             body: SkyTint(red: 0.9, green: 0.6, blue: 0.3),
             shade: SkyTint(red: 0.35, green: 0.18, blue: 0.16),
             hasRing: true, bandCount: 0
         ),
         Planet(
-            x: 0.545, y: 0.885, radiusShare: 0.05,
+            firstHeading: 0.75, startingNearness: 0.66, crossingSeconds: 47, radiusShareOnArrival: 0.3,
             lit: SkyTint(red: 0.7, green: 1, blue: 0.95),
             body: SkyTint(red: 0.2, green: 0.65, blue: 0.8),
             shade: SkyTint(red: 0.05, green: 0.15, blue: 0.35),
             hasRing: false, bandCount: 0
         ),
         Planet(
-            x: 1.02, y: 1.28, radiusShare: 0.66,
+            firstHeading: 0.5, startingNearness: 0.86, crossingSeconds: 61, radiusShareOnArrival: 0.9,
             lit: SkyTint(red: 1, green: 0.75, blue: 0.9),
             body: SkyTint(red: 0.65, green: 0.3, blue: 0.75),
             shade: SkyTint(red: 0.16, green: 0.06, blue: 0.3),
             hasRing: false, bandCount: 5
         )
     ]
-    private static let planetBobPoints = 2.0
-    private static let planetBobsPerSecond = 0.05
+    private static let headingTurnBetweenPlanetFlights = 2.4
+    private static let planetRadiusShareAtTheVanishingPoint = 0.006
+    private static let planetDistanceShareAtTheVanishingPoint = 0.08
+    private static let planetDistanceShareOnArrival = 1.5
+    private static let planetsFadeInUntilNearness = 0.15
     private static let ringTilt = Angle.degrees(-18)
 
     private func drawPlanets(in context: inout GraphicsContext, size: CGSize, seconds: TimeInterval) {
         let shortSide = min(size.width, size.height)
+        let vanishingPoint = Self.vanishingPoint(in: size)
+        let reach = Self.reachToTheFarthestCorner(in: size)
         for (index, planet) in Self.planets.enumerated() {
-            let opacity = min(1, max(0, scene.planetCount - Double(index)))
+            let journey = SpaceFlight.journey(crossingSeconds: planet.crossingSeconds, startingNearness: planet.startingNearness, at: seconds)
+            let opacity = min(1, max(0, scene.planetCount - Double(index))) * min(1, journey.nearness / Self.planetsFadeInUntilNearness)
             guard opacity > 0 else { continue }
-            let bob = sin((seconds * Self.planetBobsPerSecond + Double(index) * 0.3) * 2 * .pi) * Self.planetBobPoints
-            let center = CGPoint(x: planet.x * size.width, y: planet.y * size.height + bob)
-            let radius = planet.radiusShare * shortSide
+            let growth = journey.nearness * journey.nearness * journey.nearness
+            let center = Self.point(
+                from: vanishingPoint,
+                heading: planet.firstHeading + Double(journey.flight) * Self.headingTurnBetweenPlanetFlights,
+                distance: (Self.planetDistanceShareAtTheVanishingPoint + Self.planetDistanceShareOnArrival * growth) * reach
+            )
+            let radius = (Self.planetRadiusShareAtTheVanishingPoint + planet.radiusShareOnArrival * growth) * shortSide
             var layer = context
             layer.opacity = opacity
             if planet.hasRing {
@@ -356,11 +407,16 @@ private struct SpaceCanvas: View {
     private static let meteorFlightSeconds = 0.9
     private static let shortestMeteorWait = 2.5
     private static let meteorWaitRange = 4.0
-    private static let meteorTravel = CGVector(dx: -0.42, dy: 0.3)
-    private static let meteorTailShare = 0.22
+    private static let nearestMeteorStartShare = 0.12
+    private static let meteorStartShareRange = 0.25
+    private static let meteorEndShare = 1.15
+    private static let meteorTailShare = 0.16
+    private static let meteorsFadeInUntilProgress = 0.25
     private static let stillMeteorProgress = 0.55
 
     private func drawMeteors(in context: inout GraphicsContext, size: CGSize, seconds: TimeInterval) {
+        let vanishingPoint = Self.vanishingPoint(in: size)
+        let reach = Self.reachToTheFarthestCorner(in: size)
         for index in 0..<Int(scene.meteorCount.rounded(.up)) {
             let share = min(1, scene.meteorCount - Double(index))
             let wait = Self.shortestMeteorWait + Self.meteorWaitRange * Self.unit(index, 5)
@@ -372,22 +428,17 @@ private struct SpaceCanvas: View {
             case .moving: progress = (clock - Double(flight) * wait) / Self.meteorFlightSeconds
             }
             guard progress < 1 else { continue }
-            let start = CGPoint(
-                x: (0.3 + 0.85 * Self.unit(index * 31 + flight, 7)) * size.width,
-                y: (-0.1 + 0.55 * Self.unit(index * 31 + flight, 8)) * size.height
-            )
-            let head = CGPoint(
-                x: start.x + Self.meteorTravel.dx * progress * size.width,
-                y: start.y + Self.meteorTravel.dy * progress * size.width
-            )
-            let tail = CGPoint(
-                x: head.x - Self.meteorTravel.dx * Self.meteorTailShare * size.width,
-                y: head.y - Self.meteorTravel.dy * Self.meteorTailShare * size.width
-            )
+            let heading = Self.unit(index * 31 + flight, 7) * 2 * .pi
+            let startShare = Self.nearestMeteorStartShare + Self.meteorStartShareRange * Self.unit(index * 31 + flight, 8)
+            let headShare = startShare + (Self.meteorEndShare - startShare) * progress * progress
+            let tailShare = max(startShare, headShare - Self.meteorTailShare * (0.3 + progress))
+            let head = Self.point(from: vanishingPoint, heading: heading, distance: headShare * reach)
+            let tail = Self.point(from: vanishingPoint, heading: heading, distance: tailShare * reach)
             var streak = Path()
             streak.move(to: tail)
             streak.addLine(to: head)
-            let glow = share * sin(progress * .pi)
+            let glow = share * min(1, progress / Self.meteorsFadeInUntilProgress)
+            let headRadius = 1.5 + 2 * progress
             context.stroke(
                 streak,
                 with: .linearGradient(
@@ -395,10 +446,10 @@ private struct SpaceCanvas: View {
                     startPoint: tail,
                     endPoint: head
                 ),
-                style: StrokeStyle(lineWidth: 2.2, lineCap: .round)
+                style: StrokeStyle(lineWidth: headRadius * 1.2, lineCap: .round)
             )
             context.fill(
-                Path(ellipseIn: CGRect(x: head.x - 2, y: head.y - 2, width: 4, height: 4)),
+                Path(ellipseIn: CGRect(x: head.x - headRadius, y: head.y - headRadius, width: headRadius * 2, height: headRadius * 2)),
                 with: .color(Color.white.opacity(glow))
             )
         }
