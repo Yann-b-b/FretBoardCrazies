@@ -1535,3 +1535,15 @@ does it, as `-notationStyle` does). Space in Path sessions too (the owner said f
 `LaunchOverrides`, `FrameFixture` (`startingFastAnswers`), `FrameCatalogue+Speed.swift`,
 `WalkthroughCatalogue.swift`. Drill frames outside the captured set still carry baselines without
 the bar and will show as changed on a full run.
+
+## 2026-12-28 — The neck view colours finished notes by answer speed
+**Choice:** On the Path's neck view a finished stage's notes take the stars package's pace colour
+(`PaceScale`, `Palette.pace`), with the `PaceLegend` in a strip under the board; notes still to
+come stay dark with a pale ring, locked ones stay under fog, and a finished note never answered
+stays jade.
+**Why:** The owner asked for the answer-speed gradient this round, and the neck is where a
+player looks for which notes are slow.
+**Considered:** The legend inside the boss column (too narrow for it, and full on bass with
+eight bosses); the legend over the board (hides notes).
+**Prompted by:** The coordinator's instruction after the stars package merged.
+**Touches:** `Presentation/Path/NeckMapView.swift`, `PathView.swift`, `ContentView.swift`.
