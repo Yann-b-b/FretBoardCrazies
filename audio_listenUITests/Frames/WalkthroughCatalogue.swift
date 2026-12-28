@@ -25,7 +25,7 @@ enum WalkthroughCatalogue {
     private static let answersBeforeTheGoal = 4
     private static let answersPastTheGoal = 2
     private static let answersThatFinishTheFirstStage = 4
-    private static let oneAnswerShortOfTheFirstStar = 9
+    private static let oneAnswerShortOfTheFirstStar = 4
     private static let sprintOneAnswerFromItsFirstStar = FrameFixtureConfiguration.Sprint(
         secondsLeft: 50,
         correctCount: oneAnswerShortOfTheFirstStar,
@@ -160,7 +160,7 @@ enum WalkthroughCatalogue {
                 startingFastAnswers: fastAnswersForAPartFilledBar,
                 startingTab: .path,
                 habit: FrameFixtureConfiguration.Habit(streakDays: 3),
-                path: FrameFixtureConfiguration.PathOptions(sprintBestsFromStageOne: [60, 45]),
+                path: FrameFixtureConfiguration.PathOptions(sprintBestsFromStageOne: [15, 12]),
                 sprint: sprintOneAnswerFromItsFirstStar
             ),
             steps: [

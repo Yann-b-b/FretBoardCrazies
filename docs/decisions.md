@@ -1627,3 +1627,23 @@ feedback placed beside the prompt, an on/off switch kept for space mode.
 **Touches:** `PathStars`, sprint copy and results, `DrillHeader`, `DrillView`, `SpaceBackdrop`,
 `SpaceDepth`, Settings, `PathOrders+Bass/Ukulele/Banjo/Mandolin`, the frame and walkthrough
 catalogues.
+
+## 2026-12-28 — Stars at 5, 10 and 15: the sprint target stays the one number everything reads
+**Choice:** `SprintRun.target` becomes 15 and `PathStars.scores` becomes `[5, 10, SprintRun.target]`.
+Every piece of copy (stage card, locked-stage test-out, sprint setup sentence, header pill, result
+card) already built its numbers from those two, so no wording changed; only the numbers in it did.
+Frame and walkthrough fixtures were given new scores that tell the same stories: the running
+sprint goes from 2 to 9 against a best of 8 (one star before and after), the reached target is 16
+against a best of 12, the board-unlock sprint scores 7 on top of bests of 15 and 5, and the Path
+star fixtures are 15, 12 and 7.
+**Why:** One source of truth already existed; changing it in one place keeps the star row, the
+finish rule and the copy from drifting apart.
+**Considered:** Deriving the target from `PathStars.scores.last` (needs an unwrap for no gain).
+Migrating saved bests (not needed: only the best score per stage is stored, stars and board
+unlocks are worked out from it on every read, so a stored best of 20 simply shows three stars and
+finishes its stage).
+**Prompted by:** The owner's second-pass request that 60 in a minute is too many.
+**Touches:** `SprintRun`, `PathStars` in `GuidedPath.swift`, `PathRulesTests`, `StarBoardTests`,
+`SprintRunTests`, `FrameCatalogue`, `FrameCatalogue+Path`, `FrameCatalogue+Stars`,
+`WalkthroughCatalogue`. Approved frames that show a sprint score, a star row or the stage-card
+finish line are stale until the integration pass recaptures them.

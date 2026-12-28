@@ -319,53 +319,53 @@ enum FrameCatalogue {
                 startingCombo: sprintRunningCombo,
                 startingFastAnswers: sprintRunningCombo,
                 startingTab: .path,
-                sprint: FrameFixtureConfiguration.Sprint(secondsLeft: 42, correctCount: 17, best: 23)
+                sprint: FrameFixtureConfiguration.Sprint(secondsLeft: 42, correctCount: 2, best: 8)
             )
         ) { walker in
-            try walker.capture("path", expect: "Stage 3 card, 'Low E string' with chips A and B, 'Best 23' and three stars, the first filled amber and two outlines, at the right of its title; on the map only stage 3's stop carries a filled star, every other stop three outlines; session card with 'Start session' and a quiet 'Sprint' button side by side, both labels in full")
+            try walker.capture("path", expect: "Stage 3 card, 'Low E string' with chips A and B, 'Best 8' and three stars, the first filled amber and two outlines, at the right of its title; on the map only stage 3's stop carries a filled star, every other stop three outlines; session card with 'Start session' and a quiet 'Sprint' button side by side, both labels in full")
             try walker.tapButton("Sprint", effect: .shows("Continue"))
             try walker.tapButton("Continue", effect: .shows("End"))
-            try walker.capture("running", expect: "Title 'Sprint', a pill with a stopwatch '0:42' and '17 / 60', no combo badge, a small speed bar in the header between the pill and the belt tag, filled three quarters in green, nothing under the header but the prompt, a prompt for a stage 3 note, Skip and End only (no Next), nothing overlapping")
+            try walker.capture("running", expect: "Title 'Sprint', a pill with a stopwatch '0:42' and '2 / 15', no combo badge, a small speed bar in the header between the pill and the belt tag, filled three quarters in green, nothing under the header but the prompt, a prompt for a stage 3 note, Skip and End only (no Next), nothing overlapping")
             for _ in sprintRunningCombo..<blazingCombo {
                 try walker.tapCorrectFretMovingStraightOn()
             }
-            try walker.capture("blazing", expect: "Pill '0:42' and '24 / 60', the small speed bar in the header full in a rainbow with a few small stars held still on its edges, clear of the pill and the belt tag, the next prompt already showing with no 'Correct!' hold")
+            try walker.capture("blazing", expect: "Pill '0:42' and '9 / 15', the small speed bar in the header full in a rainbow with a few small stars held still on its edges, clear of the pill and the belt tag, the next prompt already showing with no 'Correct!' hold")
             try walker.tapButton("End", effect: .shows("Again"))
-            try walker.capture("new-best", expect: "The player tapped End: header pill '0:00' in the accent colour and '24 / 60', no speed bar, result card: Riff cheering, 'Sprint ended', a large 24 'right answers' on one line, a row of three stars under the heading with the first filled amber, 'New best for this stage' in jade with a trophy, '30 for two stars, 60 for all 3', 'Again' and 'Back to the Path' buttons in full, no fretboard")
+            try walker.capture("new-best", expect: "The player tapped End: header pill '0:00' in the accent colour and '9 / 15', no speed bar, result card: Riff cheering, 'Sprint ended', a large 9 'right answers' on one line, a row of three stars under the heading with the first filled amber, 'New best for this stage' in jade with a trophy, '10 for two stars, 15 for all 3', 'Again' and 'Back to the Path' buttons in full, no fretboard")
             try walker.tapButton("Again", effect: .shows("Continue"))
             try walker.tapButton("Continue", effect: .shows("End"))
             try walker.tapButton("End", effect: .shows("Again"))
-            try walker.capture("result", expect: "Header pill '0:00' and '17 / 60', result card headed 'Sprint ended' with 17 'right answers', one filled star and two outlines (the stage's best, 24, still earns one), 'Best for this stage: 24' in a quiet colour, '30 for two stars, 60 for all 3', both buttons")
+            try walker.capture("result", expect: "Header pill '0:00' and '2 / 15', result card headed 'Sprint ended' with 2 'right answers', one filled star and two outlines (the stage's best, 9, still earns one), 'Best for this stage: 9' in a quiet colour, '10 for two stars, 15 for all 3', both buttons")
             try walker.tapButton("Back to the Path", effect: .shows("Start session"))
             try walker.capture("path-after", expect: "Path selected. The sprint's right answers taught stage 3, so the trail reads 3 of 24 stages; only stage 3's stop carries a filled star, every other stop three outlines; Riff stands at stage 4, and the stage 4 card, 'Low E string' with chips C D E, shows three star outlines and no 'Best', since only stage 3 was ever sprinted")
             try walker.tapButton("Stage 3", effect: .changesThePicture)
-            try walker.capture("path-after-sprinted-stage", expect: "Stage 3 selected on the map, its card headed 'Low E string' with 'Best 24' and one filled star of three, the best the sprint just set, above 'Free play' and 'All unlocked'")
+            try walker.capture("path-after-sprinted-stage", expect: "Stage 3 selected on the map, its card headed 'Low E string' with 'Best 9' and one filled star of three, the best the sprint just set, above 'Free play' and 'All unlocked'")
         },
         FrameScenario(
             name: "sprint-target",
             fixture: FrameFixtureConfiguration(
                 progress: .pathStarted,
                 startingTab: .path,
-                sprint: FrameFixtureConfiguration.Sprint(secondsLeft: 0, correctCount: 61, best: 52)
+                sprint: FrameFixtureConfiguration.Sprint(secondsLeft: 0, correctCount: 16, best: 12)
             )
         ) { walker in
             try walker.tapButton("Sprint", effect: .shows("Again"))
-            try walker.capture("reached", expect: "A sprint whose minute ran out: header pill '0:00' in the accent colour and '61 / 60' in jade with a tick, no speed bar, result card headed 'Time is up' with 61 'right answers', three filled amber stars under the heading, 'New best for this stage' and 'Target of 60 reached' both in jade, 'Again' and 'Back to the Path'")
+            try walker.capture("reached", expect: "A sprint whose minute ran out: header pill '0:00' in the accent colour and '16 / 15' in jade with a tick, no speed bar, result card headed 'Time is up' with 16 'right answers', three filled amber stars under the heading, 'New best for this stage' and 'Target of 15 reached' both in jade, 'Again' and 'Back to the Path'")
         },
         FrameScenario(name: "sprint-first", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.tapButton("Sprint", effect: .shows("Start"))
-            try walker.capture("setup", expect: "Title 'Sprint', pill '1:00' and '0 / 60', no speed bar before the sprint starts, a sentence naming stage 1, 60 seconds, the target of 60 and that a miss costs only time, in full beside 'Free practice' and 'Back to the Path', dots on the stage's notes, Start button")
+            try walker.capture("setup", expect: "Title 'Sprint', pill '1:00' and '0 / 15', no speed bar before the sprint starts, a sentence naming stage 1, 60 seconds, the target of 15 and that a miss costs only time, in full beside 'Free practice' and 'Back to the Path', dots on the stage's notes, Start button")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "The first prompt at once with no countdown, pill still '1:00' and '0 / 60', a small empty speed bar in the header between the pill and the belt tag, tap hint, Skip and End")
+            try walker.capture("prompt", expect: "The first prompt at once with no countdown, pill still '1:00' and '0 / 15', a small empty speed bar in the header between the pill and the belt tag, tap hint, Skip and End")
             try walker.tapWrongFret()
-            try walker.capture("wrong-tap", expect: "A miss marker on the tapped fret, count still '0 / 60', the same prompt")
+            try walker.capture("wrong-tap", expect: "A miss marker on the tapped fret, count still '0 / 15', the same prompt")
             try walker.tapButton("End", effect: .shows("Again"))
-            try walker.capture("ended-early", expect: "The player tapped End straight away: header pill '0:00' and '0 / 60', result card headed 'Sprint ended' (not 'Time is up') with 0, three star outlines and none filled, 'Best for this stage: 0', '10 for one star, 60 for all 3'")
+            try walker.capture("ended-early", expect: "The player tapped End straight away: header pill '0:00' and '0 / 15', result card headed 'Sprint ended' (not 'Time is up') with 0, three star outlines and none filled, 'Best for this stage: 0', '5 for one star, 15 for all 3'")
         },
         FrameScenario(name: "sprint-mic", mode: .instrument, fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.tapButton("Sprint", effect: .shows("Start"))
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "A sprint in microphone mode: pill '1:00' and '0 / 60', a small empty speed bar in the header, a prompt, waveform with 'Detected —', Skip and End")
+            try walker.capture("prompt", expect: "A sprint in microphone mode: pill '1:00' and '0 / 15', a small empty speed bar in the header, a prompt, waveform with 'Detected —', Skip and End")
         },
         FrameScenario(
             name: "first-launch",
@@ -374,7 +374,7 @@ enum FrameCatalogue {
             try walker.capture("path", expect: "After the welcome choice a new player lands on the Path: Path selected first in the rail, '0 of 24 stages', a trail of stage signposts with Riff standing at stage 1, three star outlines under every stop, a fifth stop on a large amber sunburst badge named 'Boss' with a crown, the Trail and Neck buttons in a narrow panel at the right end of the map with Trail filled, a 'Free practice' button in the header, and under the map Riff's reason card across the whole row: 'Why stage 1 comes now · Open strings', 'Every other note is counted from these six.', two sentences on why it matters, 'Good time to learn: open chords E, A, D, Em, Am' and a 'Got it' button under Riff, the card ending above the bottom of the screen")
         },
         FrameScenario(name: "path-first-session", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
-            try walker.capture("map", expect: "The trail at the start: 0 of 24 stages done, a 'Root strings' label over the first stops, Riff at stage 1 which carries the 'current' signpost, later stages locked, three star outlines under every stop and each stop's name and learned count on one line ('Open strings 0/6', then 'Low E' three times), the fifth stop on a clearly larger sunburst badge, named 'Boss' with a crown and '0/7'; the stage card 'Stage 1 · Root strings', 'Open strings', the line 'Every other note is counted from these six.' on one line, six chips E A D G B E on one row, a 'Free play' button with lines beside it saying to learn 5 or sprint 60 to finish, bonus 10 for one star, a small 'Why it matters' link with a book at the top right, both cards ending above the bottom of the screen, nothing clipped, no Pro lock anywhere")
+            try walker.capture("map", expect: "The trail at the start: 0 of 24 stages done, a 'Root strings' label over the first stops, Riff at stage 1 which carries the 'current' signpost, later stages locked, three star outlines under every stop and each stop's name and learned count on one line ('Open strings 0/6', then 'Low E' three times), the fifth stop on a clearly larger sunburst badge, named 'Boss' with a crown and '0/7'; the stage card 'Stage 1 · Root strings', 'Open strings', the line 'Every other note is counted from these six.' on one line, six chips E A D G B E on one row, a 'Free play' button with lines beside it saying to learn 5 or sprint 15 to finish, bonus 5 for one star, a small 'Why it matters' link with a book at the top right, both cards ending above the bottom of the screen, nothing clipped, no Pro lock anywhere")
             try walker.tapButton("Start session", effect: .shows("Start"))
             try walker.capture("setup", expect: "Drill selected in the rail, title 'Session' with a '0 / 30' session tag in the header, a sentence saying which stage and how many notes are new, 'Free practice' and 'Back to the Path' in full, dots only on the session's notes, Start button")
             try walker.tapButton("Start", effect: .shows("End"))
@@ -387,16 +387,16 @@ enum FrameCatalogue {
             try walker.capture("under-way", expect: "Path selected in the rail, session card titled 'Session under way' with '1 of 30 notes right so far', 'Continue' and 'Restart' buttons side by side, labels in full; the stage 1 card with its one-line reason and six chips still ending above the bottom of the screen")
         },
         FrameScenario(name: "path-started", fixture: FrameFixtureConfiguration(progress: .pathStarted, startingTab: .path)) { walker in
-            try walker.capture("map", expect: "2 stages done with 'done' signposts, Riff standing at stage 3, the stage card for stage 3, 'Low E string', with the line 'Fret 5 matches the next open string: check it by ear.', chips A and B with A part-learned, a 'Free play' button and lines beside it saying to learn 2 or sprint 60 to finish, bonus 10 for one star, all above the bottom of the card, a small 'Why it matters' link at the card's top right, session card listing new notes, notes from this stage and reviews above 'Start session' and 'Sprint', the stage card with three star outlines and no other tag at the right of its title")
+            try walker.capture("map", expect: "2 stages done with 'done' signposts, Riff standing at stage 3, the stage card for stage 3, 'Low E string', with the line 'Fret 5 matches the next open string: check it by ear.', chips A and B with A part-learned, a 'Free play' button and lines beside it saying to learn 2 or sprint 15 to finish, bonus 5 for one star, all above the bottom of the card, a small 'Why it matters' link at the card's top right, session card listing new notes, notes from this stage and reviews above 'Start session' and 'Sprint', the stage card with three star outlines and no other tag at the right of its title")
             try walker.tapButton("Stage 1", effect: .changesThePicture)
             try walker.capture("done-stage", expect: "Stage 1 selected, 'Open strings', its six notes all learned, its one-line reason, 'Free play' and 'All unlocked' buttons side by side, both in full, a small 'Why it matters' link at the top right, the card ending above the bottom of the screen")
             try walker.tapButton("Stage 5", effect: .changesThePicture)
-            try walker.capture("locked-stage", expect: "The locked stage 5 boss's card: 'Boss', its one-line reason, 'String 6 naturals, mixed.', saying it 'Opens when stage 4 is finished.' (the stage just before the boss), and that scoring 60 in its sprint tests out of it now, all above the bottom of the screen; the session card's quiet button now reads 'Test out' beside 'Start session', both labels in full")
+            try walker.capture("locked-stage", expect: "The locked stage 5 boss's card: 'Boss', its one-line reason, 'String 6 naturals, mixed.', saying it 'Opens when stage 4 is finished.' (the stage just before the boss), and that scoring 15 in its sprint tests out of it now, all above the bottom of the screen; the session card's quiet button now reads 'Test out' beside 'Start session', both labels in full")
         },
         FrameScenario(name: "path-ahead", fixture: FrameFixtureConfiguration(progress: .pathAhead, startingTab: .path)) { walker in
             try walker.capture("map", expect: "Stages 1 and 3 done (stage 3 through free practice), Riff standing at stage 4 and never behind a finished stage, stage 2 carrying the 'current' signpost that today's session teaches with '1/3', stage 4 open with '1/3', the 'Boss' stop fifth on its sunburst badge, locked")
             try walker.tapButton("Stage 4", effect: .changesThePicture)
-            try walker.capture("open-stage", expect: "Stage 4 card titled 'Low E string' with chips C D E, E learned, the line 'B to C is the second one-fret step; fret 12 is E again.', a 'Free play' button with lines beside it saying that Riff comes back after stage 2 and to learn 3 or sprint 60 to finish; a small 'Why it matters' link at its top right; nothing below the bottom of the screen")
+            try walker.capture("open-stage", expect: "Stage 4 card titled 'Low E string' with chips C D E, E learned, the line 'B to C is the second one-fret step; fret 12 is E again.', a 'Free play' button with lines beside it saying that Riff comes back after stage 2 and to learn 3 or sprint 15 to finish; a small 'Why it matters' link at its top right; nothing below the bottom of the screen")
         },
         FrameScenario(
             name: "path-session-goal",
@@ -422,7 +422,7 @@ enum FrameCatalogue {
         FrameScenario(name: "path-session-sixty", fixture: FrameFixtureConfiguration(startingTab: .path, sessionGoal: 60)) { walker in
             try walker.capture("map", expect: "Session card naming a goal of 60 right answers")
             try walker.tapButton("Start session", effect: .shows("Start"))
-            try walker.capture("setup", expect: "Session tag '0 / 60'")
+            try walker.capture("setup", expect: "Session tag '0 / 15'")
         },
         FrameScenario(name: "path-finished", fixture: FrameFixtureConfiguration(progress: .complete, startingTab: .path)) { walker in
             try walker.capture("map", expect: "The trail finished: 24 of 24 stages done, Riff cheering at the last stop, a 'Boss' on its sunburst badge under a 'Whole neck' label with '72/72', the badge not touching the label, star outlines under every stop, the stage card 'Stage 24 · Whole neck' titled 'Final boss' with the line 'The last step is speed: one note, six strings, in time.', 'Free play' and 'All unlocked' buttons side by side, session card saying nothing is due with Start session dimmed and Free practice in the header; the page as wide as the screen, rail in its usual place")

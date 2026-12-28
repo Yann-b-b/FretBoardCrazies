@@ -53,7 +53,7 @@ struct PathRulesTests {
         let regionsSprinted = progress(sprintBests: regionBests)
         #expect(regionsSprinted.currentStage == boss)
         #expect(regionsSprinted.status(of: boss) == .current)
-        #expect(progress(sprintBests: [boss.id: 60]).isComplete(boss))
+        #expect(progress(sprintBests: [boss.id: SprintRun.target]).isComplete(boss))
     }
 
     @Test func unlockedItemsAreEveryNoteOfTheCompletedStagesOnce() {
@@ -76,22 +76,23 @@ struct PathRulesTests {
         #expect(progress.furthestStage == stages[9])
     }
 
-    @Test func starsComeFromTheBestSprintAtTenThirtyAndSixty() {
-        #expect(PathStars.scores == [10, 30, 60])
-        #expect([0, 9, 10, 29, 30, 59, 60, 75].map(PathStars.stars(forBest:)) == [0, 0, 1, 1, 2, 2, 3, 3])
-        #expect([0, 9, 10, 30, 59, 60].map(PathStars.scoreForNextStar(afterBest:)) == [10, 10, 30, 60, 60, nil])
-        #expect(PathStars.total(forBests: [0, 12, 30, 60, 75]) == 9)
-        let progress = progress(sprintBests: [stages[0].id: 41])
+    @Test func starsComeFromTheBestSprintAtFiveTenAndFifteen() {
+        #expect(PathStars.scores == [5, 10, 15])
+        #expect(SprintRun.target == 15)
+        #expect([0, 4, 5, 9, 10, 14, 15, 60].map(PathStars.stars(forBest:)) == [0, 0, 1, 1, 2, 2, 3, 3])
+        #expect([0, 4, 5, 10, 14, 15].map(PathStars.scoreForNextStar(afterBest:)) == [5, 5, 10, 15, 15, nil])
+        #expect(PathStars.total(forBests: [0, 7, 10, 15, 60]) == 9)
+        let progress = progress(sprintBests: [stages[0].id: 14])
         #expect(progress.stars(of: stages[0]) == 2)
-        #expect(progress.sprintBest(of: stages[0]) == 41)
+        #expect(progress.sprintBest(of: stages[0]) == 14)
         #expect(!progress.isComplete(stages[0]))
     }
 
     @Test func theProgressBuilderReadsEachStagesBestByItsIdentity() {
         let bests = SprintBestsInTests()
         let boss = stages[4]
-        bests.record(score: 60, forStage: boss.id, instrument: guitar)
-        bests.record(score: 60, forStage: boss.id, instrument: Instruments.bass)
+        bests.record(score: SprintRun.target, forStage: boss.id, instrument: guitar)
+        bests.record(score: SprintRun.target, forStage: boss.id, instrument: Instruments.bass)
         let progress = PathProgressBuilder(sprintBests: bests).progress(for: guitar, stats: [:])
         #expect(progress.isComplete(boss))
         #expect(progress.completedCount == 1)
