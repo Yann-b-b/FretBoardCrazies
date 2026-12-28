@@ -43,6 +43,15 @@ struct PlayerRecordHabitTests {
         #expect(record.dayStreak(on: day(4), calendar: calendar) == 0)
     }
 
+    @Test func theDayRunIsStatedInWordsAndNotAtAllWithoutOne() {
+        #expect(DayStreak.statement(forLength: 0, practisedToday: false) == nil)
+        #expect(DayStreak.statement(forLength: 0, practisedToday: true) == nil)
+        #expect(DayStreak.statement(forLength: 1, practisedToday: true) == "Day 1 of a new run")
+        #expect(DayStreak.statement(forLength: 12, practisedToday: true) == "Day 12 in a row")
+        #expect(DayStreak.statement(forLength: 1, practisedToday: false) == "1 day in a row. Today makes 2.")
+        #expect(DayStreak.statement(forLength: 11, practisedToday: false) == "11 days in a row. Today makes 12.")
+    }
+
     @Test func onlyTheMostRecentPractisedDaysAreKept() {
         let days = (0..<PlayerRecord.keptPractisedDays + 5).map(day)
         let record = recording(on: days)

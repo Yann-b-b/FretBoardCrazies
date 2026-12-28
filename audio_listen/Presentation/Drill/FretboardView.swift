@@ -5,6 +5,7 @@ struct FretboardView: View {
     var highlightedPosition: FretPosition? = nil
     var revealLabel: String? = nil
     var heatmap: [DrillItemKey: MasteryLevel] = [:]
+    var paces: [DrillItemKey: Double] = [:]
     var onTap: ((FretPosition) -> Void)? = nil
     var wrongPosition: FretPosition? = nil
     var minHeight: CGFloat = 220
@@ -23,6 +24,7 @@ struct FretboardView: View {
         static let inlaySize: CGFloat = 11
         static let starInlaySize: CGFloat = 14
         static let heatmapDotSize: CGFloat = 15
+        static let paceDotSize: CGFloat = 17
         static let markerSize: CGFloat = 26
         static let markerRing: CGFloat = 2.5
         static let singleInlayFrets = [3, 5, 7, 9, 15]
@@ -150,8 +152,14 @@ struct FretboardView: View {
     private func heatmapDots(_ geo: FretboardGeometry) -> some View {
         ForEach(Array(heatmap.keys), id: \.self) { key in
             if let fret = fret(for: key), let level = heatmap[key] {
-                MasteryDot(level: level, size: Style.heatmapDotSize, unseenColour: look.unseenDot)
-                    .position(geo.point(string: key.string, fret: fret))
+                Group {
+                    if let pace = paces[key], level != .unseen {
+                        PaceDot(pace: pace, isMastered: level == .mastered, size: Style.paceDotSize)
+                    } else {
+                        MasteryDot(level: level, size: Style.heatmapDotSize, unseenColour: look.unseenDot)
+                    }
+                }
+                .position(geo.point(string: key.string, fret: fret))
             }
         }
     }

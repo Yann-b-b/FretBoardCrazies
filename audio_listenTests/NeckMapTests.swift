@@ -11,9 +11,9 @@ struct NeckMapTests {
         NeckMapLayout(instrument: instrument, stages: GuidedPath.stages(for: instrument), handedness: handedness, size: Self.size)
     }
 
-    private func progress(learning learned: [PathStage] = [], sprintBests: [Int: Int] = [:], rule: PathPassRule = .either) -> PathProgress {
+    private func progress(learning learned: [PathStage] = [], sprintBests: [Int: Int] = [:]) -> PathProgress {
         let stats = Dictionary(uniqueKeysWithValues: Set(learned.flatMap(\.items)).map { ($0, learnedNote) })
-        return PathProgress(stages: GuidedPath.stages(for: Instruments.guitar), stats: stats, sprintBests: sprintBests, rule: rule)
+        return PathProgress(stages: GuidedPath.stages(for: Instruments.guitar), stats: stats, sprintBests: sprintBests)
     }
 
     @Test(arguments: Instruments.all)
@@ -122,7 +122,7 @@ struct NeckMapTests {
     @Test func aBossPassedBySprintClearsTheFogFromTheStagesItHolds() {
         let stages = GuidedPath.stages(for: Instruments.guitar)
         let firstBoss = stages[4]
-        let progress = progress(sprintBests: [firstBoss.id: SprintRun.target], rule: .sprintOnly)
+        let progress = progress(sprintBests: [firstBoss.id: SprintRun.target])
         #expect(progress.neckState(of: firstBoss) == .lit)
         #expect(stages[1...3].allSatisfy { progress.neckState(of: $0) == .open })
         #expect(progress.neckState(of: stages[6]) == .fogged)

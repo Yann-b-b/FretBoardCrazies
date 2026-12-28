@@ -20,4 +20,14 @@ struct SprintBestStore: SprintBestKeeping {
         defaults.set(score, forKey: Self.userDefaultsKey(forStage: stageID, instrument: instrument))
         return true
     }
+
+    func everyBest() -> [Int] {
+        defaults.dictionaryRepresentation()
+            .filter { $0.key.hasPrefix("\(GameSettingsKeys.sprintBestPrefix).") }
+            .compactMap { $0.value as? Int }
+    }
+
+    func totalStars() -> Int {
+        PathStars.total(forBests: everyBest())
+    }
 }

@@ -1422,3 +1422,84 @@ reports.
 `Presentation/Path/` (all files; `PathLessonCard`, `NeckMapView`, `NeckMapLayout`,
 `PathMapStyle`, `PathStageNaming`, `PathStageWhyNowLine` are new or rewritten),
 `DrillViewModel.swift`, `FocusedDrill.swift`, `DI/FrameFixture*.swift`, the frame catalogue.
+## 2026-12-28 — Right taps sound a synthesised pluck; hands-free speaks the target and nothing else
+**Choice:** A right tap in touch mode sounds its note through `PluckedNotePlayer`, behind the
+Domain protocol `NotePlaying`. The sound is a sum of decaying harmonics of the exact
+equal-tempered frequency (`PluckedStringVoice`), shaped per instrument family by
+`PluckedStringTimbre`: guitar, bass, ukulele, banjo and mandolin each have their own pluck
+position, harmonic roll-off, sustain and damping, and the mandolin sounds two strings three
+cents apart. The player never sets the audio session. A touch drill keeps the `.ambient`
+category `TouchInputSource` already chose, so notes follow the ring/silent switch like the combo
+sounds; the microphone adapter still sets play-and-record each time it starts. The real player
+is only handed to a drill in touch mode with sound effects on (`TapSound.isAvailable`); every
+other drill gets `SilentNotePlayer`. The engine is started when the drill's input starts and
+paused when the drill is left. The switch "Play notes on tap" (`playNotesOnTap`, on until
+chosen) is read at each tap. Hands-free now speaks only "note, string": "Right", "That was D"
+and the spoken announcements (quest done, trophy earned, goal reached) are gone, a right answer
+moves on after the usual one-second hold, and a prompt not yet answered right is said once more
+six seconds after the app started listening. A wrong note does not cancel that repeat, and the
+reaction time of a repeated prompt still counts from its first saying.
+**Why:** Harmonics summed at the note's frequency are in tune by construction, where a
+Karplus-Strong delay line needs fractional-delay correction to stay within a cent on high
+notes. Leaving the session alone means touch mode can never take the microphone's category
+away. The microphone hears stray notes all the time, so "nothing heard" would have been an
+unreliable test for an unanswered prompt.
+**Considered:** Karplus-Strong (pitch error of tens of cents above the twelfth fret without
+extra filtering); bundled samples (licence and size); `.playback` so notes ignore the silent
+switch (a second category for touch mode, and a surprise for a muted phone); one shared
+`AudioSessionUse` type for all three categories (would have meant rewriting the microphone
+path, which cannot be checked without a device); repeating the prompt only when no note at all
+was heard; restarting the reaction clock after the repeat (would count a prompt heard twice as
+a fast answer).
+**Prompted by:** The owner's fourth answers on 2026-12-28: a tap sound with its own switch and
+one plucked sound per instrument; hands-free with no voice after the answer and one repeat
+after six seconds.
+**Touches:** `Domain/Protocols/NotePlaying.swift`, `Domain/UseCases/TapSound.swift`,
+`Infrastructure/Audio/Plucked*.swift`, `SilentNotePlayer.swift`, `TapSoundStore.swift`,
+`DI/AppDependencyContainer+TapSound.swift`, `DrillViewModel.swift`, `HandsFreeCoordinator.swift`,
+`SpokenPrompt.swift`, `SettingsView.swift`. Nobody has heard the sound yet; the timbre numbers
+are a first guess to tune on a phone.
+## 2026-12-28 — Stars open boards by a total over every instrument; answer pace is a smoothed time
+**Choice:** Stars are earned at 10, 30 and 60 right in the one-minute sprint and finish nothing:
+a stage is finished by learning its notes or by a sprint of 60, so `PathPassRule` and
+`ReleaseScope.pathPassRule` are removed rather than left with one case. The six boards that came
+with trophies now open at 5, 12, 20, 32, 45 and 60 Path stars. The total is the sum of the stars
+of every stored sprint best, on every instrument and tuning (`SprintBestStore.totalStars`), not
+the stars of the instrument on screen. A board owned through its trophy before the change is
+kept: `PlayerRecord.boardIDsKeptFromTrophies` is filled once, at the first launch that finds it
+missing, with the boards whose old trophy is already earned, and `CollectionAccess` treats a kept
+board as unlocked whatever its rule. A new player is stored with an empty set at first launch.
+Every reachable stage has a "Free play" button for its own notes beside the older "All
+unlocked". The day-streak badge is gone from the Path map and the drill header; the drill setup
+states the run in words at the left of the Start button and shows nothing when there is no run.
+Each note keeps `ItemStats.smoothedReactionTime`, an exponential average (weight 0.3) of right
+answers capped at 6 s, in which a miss counts as a 4 s answer; `PaceScale` maps it to 0...1 and
+`Palette.pace` to a blue, pale yellow, orange gradient that the Progress heat map draws, with the
+dot also growing with pace and a jade ring marking a mastered note. Boxes still decide learned,
+mastered and the Path.
+**Why:** Summing over instruments keeps the last board reachable on a four-string instrument,
+whose own Path may hold fewer than 60 stars, and means switching instrument never locks a board.
+Reading the total from every stored best, rather than from the stages of today's Path, keeps a
+star counted when the stage order is replaced later this round. A one-time kept set is the only
+way to honour "nobody loses a board" while a trophy earned from now on opens none. The saved
+stats do not record whether an answer was tapped or played, so one smoothed time is kept and the
+scale is chosen by the input mode in use when Progress is opened: hot at 1 s and cold at 3 s for
+tapping, 2 s and 4 s for the microphone. Size and the ring carry pace and mastery for a reader
+who cannot tell the colours apart.
+**Considered:** The best single-instrument total (a ukulele player could never reach 60). A
+high-water mark in the player record (a second copy of what the stored bests already say).
+Letting the old trophies keep opening boards alongside stars (then nothing has changed). A
+separate pace per input mode (needs a migration and doubles the stats for a display nuance). A
+streak line under the setup row (costs fretboard height on a phone). Keeping "N of M learned"
+and the next-star caption on the stage card (no room beside the buttons; the map shows the count
+and the title row the stars).
+**Prompted by:** The owner's fourth answers in
+`docs/superpowers/specs/2026-12-28-stars-speed-bar-and-neck-flip-draft.md` and the stars package
+of the roots round.
+**Touches:** `Domain/Models/GuidedPath.swift` (`PathStars`, `PathProgress`), `Cosmetic.swift`,
+`PlayerRecord.swift`, `ItemStats.swift`, `SprintRun.swift`, `SprintProgress.swift`,
+`Domain/UseCases/PaceScale.swift`, `DayStreak.swift`, `UpdateItemStatsUseCase.swift`,
+`Infrastructure/Game/SprintBestStore.swift`, `PlayerRecordStore.swift`, `Presentation/Path/`,
+`Presentation/Collection/`, `Presentation/Drill/` (`MasteryView`, `FretboardView`,
+`SprintResultCard`, `DayRunLine`, `DrillHeader`, `DrillView`), `Presentation/Theme/PaceColour.swift`,
+`DI/FrameFixture.swift`, `audio_listenUITests/Frames/FrameCatalogue+Stars.swift`.

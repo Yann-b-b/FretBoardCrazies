@@ -28,6 +28,7 @@ struct NeckMapView: View {
     }
 
     private static let inset: CGFloat = 6
+    private static let legendStripHeight: CGFloat = 18
 
     var body: some View {
         GeometryReader { panel in
@@ -35,15 +36,15 @@ struct NeckMapView: View {
                 instrument: instrument,
                 stages: progress.stages,
                 handedness: handedness,
-                size: CGSize(width: panel.size.width - 2 * Self.inset, height: panel.size.height - 2 * Self.inset)
+                size: CGSize(width: panel.size.width - 2 * Self.inset, height: panel.size.height - 2 * Self.inset - Self.legendStripHeight)
             )
             HStack(alignment: .top, spacing: NeckMapLayout.sectionGap) {
                 if handedness == .right {
-                    board(layout)
+                    boardOverLegend(layout)
                     bossTabs(layout)
                 } else {
                     bossTabs(layout)
-                    board(layout)
+                    boardOverLegend(layout)
                 }
             }
             .padding(Self.inset)
@@ -60,6 +61,23 @@ struct NeckMapView: View {
 
     private var selectedStage: PathStage? {
         progress.stages.indices.contains(selectedStageIndex) ? progress.stages[selectedStageIndex] : nil
+    }
+
+    private func boardOverLegend(_ layout: NeckMapLayout) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            board(layout)
+            HStack(spacing: Spacing.small) {
+                Text("Finished notes by answer speed")
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.inkSoft)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Typeface.tightFitScale)
+                Spacer(minLength: 0)
+                PaceLegend()
+            }
+            .padding(.horizontal, Spacing.small)
+            .frame(width: layout.boardSize.width, height: Self.legendStripHeight, alignment: .bottom)
+        }
     }
 
     private func board(_ layout: NeckMapLayout) -> some View {
@@ -137,7 +155,7 @@ struct NeckMapView: View {
         case .lit, .open:
             Text(cell.item.noteName.displayName(style: notation.style))
                 .font(.system(size: height * Style.nameShareOfDot, weight: .heavy, design: .rounded))
-                .foregroundStyle(state == .lit ? Palette.onAccent : Palette.bone)
+                .foregroundStyle(nameInk(cell, state: state))
                 .lineLimit(1)
                 .minimumScaleFactor(Style.nameFitScale)
                 .padding(.horizontal, Spacing.hairline)
@@ -146,9 +164,16 @@ struct NeckMapView: View {
                 .overlay {
                     if state == .open {
                         Capsule().strokeBorder(Palette.bone, lineWidth: Style.dotRing)
+                    } else if colourOfLearnedNote(cell.item) != nil {
+                        Capsule().strokeBorder(Palette.paceOutline, lineWidth: 1)
                     }
                 }
         }
+    }
+
+    private func nameInk(_ cell: NeckMapLayout.Cell, state: NeckRegionState) -> Color {
+        guard state == .lit else { return Palette.bone }
+        return colourOfLearnedNote(cell.item) == nil ? Palette.onAccent : Palette.rosewoodDark
     }
 
     private func dotFill(_ cell: NeckMapLayout.Cell, state: NeckRegionState) -> Color {

@@ -65,7 +65,7 @@ struct ContentView: View {
             PathView(
                 makeViewModel: container.makePathViewModel,
                 sessionUnderWay: focusedDrill?.origin == .path ? focusedDrill?.session?.countProgress : nil,
-                dayStreak: container.playerRecordStore.dayStreak(now: container.clock.now()),
+                paceScale: PaceScale.scale(for: container.selectedInputMode),
                 onStartSession: startFocusedDrill,
                 onContinueSession: { selection = .drill },
                 onFreePractice: practiseFreely
@@ -89,6 +89,7 @@ struct ContentView: View {
                 dailyHistoryStore: container.dailyHistoryStore,
                 instrument: container.currentInstrument,
                 clock: container.clock,
+                paceScale: PaceScale.scale(for: container.selectedInputMode),
                 practiceTotals: container.practiceTotals,
                 onStartFocusedDrill: startFocusedDrill
             )
@@ -97,6 +98,7 @@ struct ContentView: View {
             CollectionView(
                 playerRecordStore: container.playerRecordStore,
                 celebratedTrophyStore: container.celebratedTrophyStore,
+                pathStars: container.sprintBestStore.totalStars,
                 questBoard: container.dailyQuestBoard
             )
         case .tuner:

@@ -25,7 +25,7 @@ final class AppDependencyContainer {
     let progressionSelectionStore = ProgressionSelectionStore()
     let practiceReminder: PracticeReminder
     let sprintBestStore = SprintBestStore()
-    let pathProgressBuilder = PathProgressBuilder(sprintBests: SprintBestStore(), rule: ReleaseScope.pathPassRule)
+    let pathProgressBuilder = PathProgressBuilder(sprintBests: SprintBestStore())
 
     private let selectedInstrumentStore = SelectedInstrumentStore()
     private let inputModeStore = InputModeStore()
@@ -65,6 +65,7 @@ final class AppDependencyContainer {
         unlockNotices = UnlockNotices(
             playerRecordStore: playerRecordStore,
             seenStore: SeenUnlocksStore(),
+            pathStars: sprintBestStore.totalStars,
             isPro: subscriptionState.$isSubscribed.eraseToAnyPublisher(),
             storedDataChanged: NotificationCenter.default
                 .publisher(for: UserDefaults.didChangeNotification)
@@ -74,7 +75,7 @@ final class AppDependencyContainer {
     }
 
     var collectionAccess: CollectionAccess {
-        CollectionAccess(record: playerRecordStore.load(), isPro: subscriptionState.isSubscribed)
+        CollectionAccess(record: playerRecordStore.load(), pathStars: sprintBestStore.totalStars(), isPro: subscriptionState.isSubscribed)
     }
 
     var activeStyle: ActiveStyle {
@@ -154,7 +155,9 @@ final class AppDependencyContainer {
             focusItems: scope.focusItems,
             promptSequence: focusedDrill.flatMap { $0.asksInOrder ? PromptSequence(items: $0.items) : nil },
             sprint: sprint,
-            handsFree: makeHandsFreeCoordinator(for: focusedDrill)
+            handsFree: makeHandsFreeCoordinator(for: focusedDrill),
+            notePlayer: makeNotePlayer(),
+            playsNotesOnTap: { TapSoundStore().playsNotesOnTap }
         )
     }
 

@@ -22,6 +22,8 @@ private final class SprintBestsSpy: SprintBestKeeping {
         stored = score
         return true
     }
+
+    func everyBest() -> [Int] { [stored] }
 }
 
 private struct GrantedMicrophone: MicrophonePermissionRequesting {
@@ -141,7 +143,7 @@ struct SprintDrillViewModelTests {
         drill.clock.advance(by: 30)
         drill.scheduler.fireRepeatingTick()
         #expect(drill.viewModel.state == .idle)
-        #expect(drill.sprint.result == SprintResult(score: 2, best: 2, isNewBest: true, reachedTarget: false, endedEarly: false))
+        #expect(drill.sprint.result == SprintResult(score: 2, best: 2, isNewBest: true, reachedTarget: false, endedEarly: false, totalStarsBefore: 0, totalStars: 0))
         #expect(drill.bests.recorded == [2])
     }
 

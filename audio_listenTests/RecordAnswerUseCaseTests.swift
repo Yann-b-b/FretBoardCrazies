@@ -36,7 +36,7 @@ struct RecordAnswerUseCaseTests {
     @Test func fastCorrectAnswerPromotesTheNoteAndExtendsTheCombo() {
         let outcome = makeUseCase().recordCorrect(for: prompt, reactionTime: 1.5, comboBefore: 2, now: now)
         let stats = repository.loadAll(for: instrument)[prompt.itemKey]
-        #expect(stats == ItemStats(box: 1, attempts: 1, correct: 1, lastReactionTime: 1.5, lastSeenAt: now))
+        #expect(stats == ItemStats(box: 1, attempts: 1, correct: 1, lastReactionTime: 1.5, lastSeenAt: now, smoothedReactionTime: 1.5))
         #expect(outcome.combo == 3)
         #expect(outcome.recorded.record.bestCombo == 3)
     }
@@ -95,7 +95,11 @@ struct RecordAnswerUseCaseTests {
         let recordBeforeMiss = playerRecord.load()
         useCase.recordMiss(for: prompt, now: now)
         let stats = repository.loadAll(for: instrument)[prompt.itemKey]
-        #expect(stats == ItemStats(box: 0, attempts: 2, correct: 1, lastReactionTime: 1, lastSeenAt: now))
+        #expect(stats?.box == 0)
+        #expect(stats?.attempts == 2)
+        #expect(stats?.correct == 1)
+        #expect(stats?.lastReactionTime == 1)
+        #expect(abs((stats?.smoothedReactionTime ?? 0) - 1.9) < 0.0001)
         #expect(history.todayReps(for: instrument, now: now) == 1)
         #expect(playerRecord.load() == recordBeforeMiss.recordingMiss(now: now))
         #expect(playerRecord.load().practice.wrong == 1)

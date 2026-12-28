@@ -20,4 +20,5 @@ enum GameSettingsKeys {
     static let pathMapStyle = "pathMapStyle"
     static let handsFree = "handsFree"
     static let speechRate = "speechRate"
+    static let playNotesOnTap = "playNotesOnTap"
 }

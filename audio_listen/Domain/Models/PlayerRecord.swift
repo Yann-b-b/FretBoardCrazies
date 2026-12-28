@@ -37,6 +37,7 @@ struct PlayerRecord: Codable, Equatable {
     var today: QuestDay?
     var practisedDayStarts: [Date] = []
     var practice = PracticeTally()
+    var boardIDsKeptFromTrophies: Set<String>?
 
     static let none = PlayerRecord()
     static let keptPractisedDays = 400
@@ -55,6 +56,13 @@ struct PlayerRecord: Codable, Equatable {
 
     func dayStreak(on now: Date, calendar: Calendar) -> Int {
         DayStreak.length(practisedDayStarts: practisedDayStarts, today: now, calendar: calendar)
+    }
+
+    func keepingBoardsOwnedThroughTrophies() -> PlayerRecord {
+        guard boardIDsKeptFromTrophies == nil else { return self }
+        var next = self
+        next.boardIDsKeptFromTrophies = Cosmetics.boardsOwnedThroughTrophies(in: self)
+        return next
     }
 
     func recordingMiss(now: Date) -> PlayerRecord {
@@ -153,7 +161,8 @@ extension PlayerRecord {
             finishedPathInstrumentIDs: try container.decodeIfPresent(Set<String>.self, forKey: .finishedPathInstrumentIDs) ?? [],
             today: try container.decodeIfPresent(QuestDay.self, forKey: .today),
             practisedDayStarts: try container.decodeIfPresent([Date].self, forKey: .practisedDayStarts) ?? [],
-            practice: try container.decodeIfPresent(PracticeTally.self, forKey: .practice) ?? PracticeTally()
+            practice: try container.decodeIfPresent(PracticeTally.self, forKey: .practice) ?? PracticeTally(),
+            boardIDsKeptFromTrophies: try container.decodeIfPresent(Set<String>.self, forKey: .boardIDsKeptFromTrophies)
         )
     }
 }

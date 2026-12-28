@@ -10,12 +10,6 @@ enum PathStageKind: Equatable {
     case boss
 }
 
-enum PathPassRule: String {
-    case learnThenStars
-    case sprintOnly
-    case either
-}
-
 enum PathStageIdentity {
     static let rootsFirstOrderOffset = 1000
 
@@ -40,10 +34,18 @@ struct PathStage: Identifiable, Equatable {
 }
 
 enum PathStars {
-    static let scores = [SprintRun.target / 3, SprintRun.target * 2 / 3, SprintRun.target]
+    static let scores = [10, 30, SprintRun.target]
 
     static func stars(forBest best: Int) -> Int {
         scores.count { best >= $0 }
+    }
+
+    static func scoreForNextStar(afterBest best: Int) -> Int? {
+        scores.first { best < $0 }
+    }
+
+    static func total(forBests bests: [Int]) -> Int {
+        bests.reduce(0) { $0 + stars(forBest: $1) }
     }
 }
 
@@ -90,12 +92,10 @@ struct PathProgress: Equatable {
     let stages: [PathStage]
     let learnedCounts: [Int]
     let sprintBests: [Int: Int]
-    let rule: PathPassRule
 
-    init(stages: [PathStage], stats: [DrillItemKey: ItemStats], sprintBests: [Int: Int], rule: PathPassRule) {
+    init(stages: [PathStage], stats: [DrillItemKey: ItemStats], sprintBests: [Int: Int]) {
         self.stages = stages
         self.sprintBests = sprintBests
-        self.rule = rule
         learnedCounts = stages.map { stage in stage.items.count { (stats[$0]?.box ?? 0) >= Self.learnedBox } }
     }
 
@@ -120,11 +120,7 @@ struct PathProgress: Equatable {
     }
 
     func isComplete(_ stage: PathStage) -> Bool {
-        if hasReachedSprintTarget(stage) { return true }
-        switch rule {
-        case .sprintOnly: return false
-        case .learnThenStars, .either: return hasLearned(stage)
-        }
+        hasReachedSprintTarget(stage) || hasLearned(stage)
     }
 
     var currentStage: PathStage? {
@@ -160,11 +156,10 @@ struct PathProgress: Equatable {
 
 struct PathProgressBuilder {
     let sprintBests: SprintBestKeeping
-    let rule: PathPassRule
 
     func progress(for instrument: Instrument, stats: [DrillItemKey: ItemStats]) -> PathProgress {
         let stages = GuidedPath.stages(for: instrument)
         let bests = Dictionary(uniqueKeysWithValues: stages.map { ($0.id, sprintBests.best(forStage: $0.id, instrument: instrument)) })
-        return PathProgress(stages: stages, stats: stats, sprintBests: bests, rule: rule)
+        return PathProgress(stages: stages, stats: stats, sprintBests: bests)
     }
 }

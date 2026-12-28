@@ -205,7 +205,7 @@ struct PathOrderTests {
         for id in idsOfTheOrderBefore {
             defaults.set(SprintRun.target, forKey: SprintBestStore.userDefaultsKey(forStage: id, instrument: guitar))
         }
-        let builder = PathProgressBuilder(sprintBests: SprintBestStore(defaults: defaults), rule: .either)
+        let builder = PathProgressBuilder(sprintBests: SprintBestStore(defaults: defaults))
         let fresh = builder.progress(for: guitar, stats: [:])
         #expect(fresh.completedCount == 0)
         #expect(fresh.stages.allSatisfy { fresh.sprintBest(of: $0) == 0 })

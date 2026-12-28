@@ -48,7 +48,6 @@ struct DrillView: View {
                 comboCount: viewModel.comboCount,
                 beltRank: viewModel.beltRank,
                 todayCount: viewModel.todayCount,
-                dayStreak: viewModel.dayStreak,
                 beltPulse: beltPulse,
                 beltBurst: beltBurst
             )
@@ -184,6 +183,8 @@ struct DrillView: View {
         .buttonStyle(.sticker)
         .keyboardShortcut(.space, modifiers: [])
         .disabled(focus == nil && allowedStrings.isEmpty)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .leading) { DayRunLine(dayStreak: viewModel.dayStreak, practisedToday: viewModel.todayCount > 0) }
     }
 
     private var handsFreePhase: HandsFreePhase? {

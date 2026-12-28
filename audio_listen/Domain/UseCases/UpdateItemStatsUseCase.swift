@@ -14,6 +14,7 @@ struct UpdateItemStatsUseCase {
         next.attempts += 1
         next.correct += 1
         next.lastReactionTime = reactionTime
+        next.smoothedReactionTime = PaceScale.smoothed(earlier: stats.recentReactionTime, answerSeconds: reactionTime)
         next.lastSeenAt = now
         if reactionTime <= fastReactionSeconds {
             next.box = min(maxBox, next.box + 1)
@@ -26,6 +27,7 @@ struct UpdateItemStatsUseCase {
         next.attempts += 1
         next.lastSeenAt = now
         next.box = max(0, next.box - 1)
+        next.smoothedReactionTime = PaceScale.smoothed(earlier: stats.recentReactionTime, answerSeconds: PaceScale.missCountsAsSeconds)
         return next
     }
 }

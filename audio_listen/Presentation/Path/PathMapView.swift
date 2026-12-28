@@ -47,7 +47,6 @@ struct PathMapView: View {
     let progress: PathProgress
     let instrument: Instrument
     let selectedStageIndex: Int
-    let dayStreak: Int
     let onSelect: (PathStage) -> Void
 
     @EnvironmentObject private var notation: NotationSettings
@@ -115,33 +114,16 @@ struct PathMapView: View {
         }
     }
 
-    @ViewBuilder
     private var guide: some View {
         let standsAt = furthestIndex ?? progress.stages.count - 1
         let centre = layout.markerCentre(standsAt)
         let standsAtBoss = progress.stages.indices.contains(standsAt) && progress.stages[standsAt].kind == .boss
         let footprint = standsAtBoss ? PathMapLayout.bossBadgeSize : PathMapLayout.markerSize
-        CompanionView(look: activeStyle.companion, expression: furthestIndex == nil ? .cheer : .idle)
+        return CompanionView(look: activeStyle.companion, expression: furthestIndex == nil ? .cheer : .idle)
             .frame(width: Self.guideSize, height: Self.guideSize)
             .position(x: centre.x - footprint * 0.8, y: centre.y + Spacing.xSmall)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-        if dayStreak > 0 {
-            DayStreakBadge(count: dayStreak)
-                .padding(.horizontal, Spacing.small)
-                .padding(.vertical, Spacing.hairline)
-                .paperPanel(cornerRadius: Sizing.tapTarget / 2)
-                .position(
-                    x: centre.x + streakTagOffset(standsAt: standsAt, atBoss: standsAtBoss, footprint: footprint),
-                    y: centre.y - Self.guideSize / 2 - (standsAtBoss ? Spacing.medium : 0)
-                )
-                .accessibilityIdentifier("path-day-streak")
-        }
-    }
-
-    private func streakTagOffset(standsAt: Int, atBoss: Bool, footprint: CGFloat) -> CGFloat {
-        if standsAt == 0 { return PathMapLayout.markerSize * 1.35 }
-        return atBoss ? -footprint * 0.8 : -PathMapLayout.markerSize * 1.25
     }
 
     private func stop(for stage: PathStage) -> some View {
