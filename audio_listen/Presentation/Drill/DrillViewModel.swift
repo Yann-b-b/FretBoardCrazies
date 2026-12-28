@@ -45,6 +45,8 @@ final class DrillViewModel: ObservableObject {
     private let handsFree: HandsFreeCoordinator?
     private let notePlayer: NotePlaying
     private let playsNotesOnTap: () -> Bool
+    private let answerCuePlayer: AnswerCuePlaying
+    private var wrongNoteCueGate = WrongNoteCueGate()
 
     private var inputSubscription: AnyCancellable?
     private var countdownToken: AnyCancellable?
@@ -52,6 +54,7 @@ final class DrillViewModel: ObservableObject {
     private var sprintTickToken: AnyCancellable?
     private var sprintChanges: AnyCancellable?
     private var repeatPromptToken: AnyCancellable?
+    private var listenAfterCueToken: AnyCancellable?
     private var engineStarted = false
     private var countdownRemaining = 0
 
@@ -79,7 +82,8 @@ final class DrillViewModel: ObservableObject {
         sprint: SprintProgress? = nil,
         handsFree: HandsFreeCoordinator? = nil,
         notePlayer: NotePlaying = SilentNotePlayer(),
-        playsNotesOnTap: @escaping () -> Bool = { true }
+        playsNotesOnTap: @escaping () -> Bool = { true },
+        answerCuePlayer: AnswerCuePlaying = SilentAnswerCuePlayer()
     ) {
         self.input = input
         self.microphonePermission = microphonePermission
@@ -108,6 +112,7 @@ final class DrillViewModel: ObservableObject {
         self.handsFree = handsFree
         self.notePlayer = notePlayer
         self.playsNotesOnTap = playsNotesOnTap
+        self.answerCuePlayer = answerCuePlayer
         sprint?.finishIfOver(now: clock.now())
         let standing = recordAnswer.standing(now: clock.now())
         self.sessionTally = standing.sessionTally
@@ -125,13 +130,15 @@ final class DrillViewModel: ObservableObject {
 
     var isHandsFree: Bool { handsFree?.isOn == true }
 
+    var playsComboSounds: Bool { !isHandsFree }
+
     func start() {
         guard sprint?.isFinished != true else { return }
         handsFree?.stop()
         countdownToken = nil
         autoAdvanceToken = nil
-        comboCount = startingCombo
         if state == .idle {
+            comboCount = startingCombo
             speedMeter = .primed(pace: speedPace, fastAnswers: startingFastAnswers, at: clock.now())
         }
         upcomingPrompt = nil
@@ -332,6 +339,11 @@ final class DrillViewModel: ObservableObject {
     private func startListening() {
         detectedNote = nil
         guard startInput() else { return }
+        subscribeToInput()
+    }
+
+    private func subscribeToInput() {
+        wrongNoteCueGate.listeningResumed(at: clock.now())
         inputSubscription = input.notes
             .receive(on: DispatchQueue.main)
             .sink { [weak self] note in self?.handle(note) }
@@ -354,6 +366,24 @@ final class DrillViewModel: ObservableObject {
         inputSubscription?.cancel()
         inputSubscription = nil
         repeatPromptToken = nil
+        listenAfterCueToken = nil
+    }
+
+    private func soundCue(_ cue: AnswerCue, whileAnswering prompt: DrillPrompt) {
+        guard isHandsFree else { return }
+        answerCuePlayer.play(cue)
+        guard cue.secondsHeldFromListening > 0 else { return }
+        inputSubscription?.cancel()
+        inputSubscription = nil
+        listenAfterCueToken = scheduler.scheduleAfter(cue.secondsHeldFromListening) { [weak self] in
+            self?.listenAgain(afterCueFor: prompt)
+        }
+    }
+
+    private func listenAgain(afterCueFor prompt: DrillPrompt) {
+        listenAfterCueToken = nil
+        guard case .playing(_, prompt) = state, handsFree?.isSpeaking != true else { return }
+        subscribeToInput()
     }
 
     private func prepareNotePlayer() {
@@ -378,12 +408,17 @@ final class DrillViewModel: ObservableObject {
         guard validateNote.execute(detected: note, target: prompt.targetNote) else {
             lastWrongPosition = instrument.positions(for: note, maxFretInclusive: 12).first { $0.string == prompt.string }
             countWrongTapOncePerPrompt()
+            if wrongNoteCueGate.wrongNoteDeservesCue(note, at: clock.now()) {
+                soundCue(.wrong, whileAnswering: prompt)
+            }
             return
         }
         lastWrongPosition = nil
         stopListening()
         soundTappedNote(note)
         let now = clock.now()
+        wrongNoteCueGate.heardRightNote(note, at: now)
+        soundCue(.right, whileAnswering: prompt)
         let reaction = now.timeIntervalSince(startTime)
         speedMeter.recordCorrect(reactionTime: reaction, at: now)
         show(recordAnswer.recordCorrect(for: prompt, reactionTime: reaction, comboBefore: comboCount, now: now))

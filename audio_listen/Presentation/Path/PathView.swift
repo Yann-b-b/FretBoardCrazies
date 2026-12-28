@@ -286,8 +286,7 @@ struct PathView: View {
 
     private func whatOpens(_ stage: PathStage) -> String {
         let holds = stage.kind == .boss ? "\(naming.bossScope(of: stage)) " : ""
-        let waitingOn = progress.furthestStage.map { "stage \($0.number)" } ?? "the stage before"
-        return "\(holds)Opens when \(waitingOn) is finished. Score \(SprintRun.target) in its sprint to test out of it now."
+        return "\(holds)\(naming.whatOpens(stage)) Score \(SprintRun.target) in its sprint to test out of it now."
     }
 
     private func whatFinishes(_ stage: PathStage) -> String {

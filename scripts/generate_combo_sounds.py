@@ -35,7 +35,11 @@ def _render(semitone_sequence, note_seconds, harmonics):
 WARM = [(1.0, 1.0), (2.0, 0.4), (3.0, 0.15)]
 BRIGHT = [(1.0, 1.0), (2.0, 0.6), (3.0, 0.35), (4.0, 0.2)]
 
+BUZZY = [(1.0, 1.0), (3.0, 0.7), (5.0, 0.5), (7.0, 0.35), (9.0, 0.2)]
+
 C5, E5, G5, C6, E6 = 3, 7, 10, 15, 19
+A6, E7 = 24, 31
+G3, C_SHARP_3 = -14, -20
 
 CUES = {
     "combo-hit-1": ([C5], 0.16, WARM),
@@ -45,6 +49,8 @@ CUES = {
     "combo-tierup-2": ([C5, E5, G5], 0.16, WARM),
     "combo-tierup-3": ([C5, E5, G5, C6], 0.15, BRIGHT),
     "combo-tierup-4": ([C5, E5, G5, C6, E6], 0.14, BRIGHT),
+    "answer-right": ([A6, E7], 0.09, WARM),
+    "answer-wrong": ([G3, C_SHARP_3], 0.15, BUZZY),
 }
 
 CUE_NAMES = list(CUES.keys())

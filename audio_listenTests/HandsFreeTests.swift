@@ -29,6 +29,14 @@ private final class FakePromptSpeaker: PromptSpeaking {
     }
 }
 
+private final class FakeAnswerCuePlayer: AnswerCuePlaying {
+    private(set) var played: [AnswerCue] = []
+
+    func play(_ cue: AnswerCue) {
+        played.append(cue)
+    }
+}
+
 private final class HandsFreeNoteSource: NoteInputSource {
     let subject = PassthroughSubject<Note, Never>()
     var notes: AnyPublisher<Note, Never> { subject.eraseToAnyPublisher() }
@@ -47,6 +55,7 @@ private struct HandsFreeDrill {
     let clock = FakeClock()
     let scheduler = FakeScheduler()
     let speaker = FakePromptSpeaker()
+    let cuePlayer = FakeAnswerCuePlayer()
     let box = SettingsBox()
     let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
     let sprint: SprintProgress?
@@ -81,7 +90,8 @@ private struct HandsFreeDrill {
             pacing: sprints ? .sprint : .session(countdownEnabled: false),
             randomUnit: { 0.0 },
             sprint: sprint,
-            handsFree: HandsFreeCoordinator(speaker: speaker, settings: { box.settings }, notationStyle: { box.style })
+            handsFree: HandsFreeCoordinator(speaker: speaker, settings: { box.settings }, notationStyle: { box.style }),
+            answerCuePlayer: cuePlayer
         )
     }
 
@@ -226,7 +236,7 @@ struct HandsFreeDrillTests {
         #expect(drill.speaker.spoken == [drill.spokenText(for: first), drill.spokenText(for: drill.promptOnScreen)])
     }
 
-    @Test func wrongNoteIsNotSpokenAndListeningGoesOn() async {
+    @Test func wrongNoteIsNotSpokenAndListeningGoesOnAfterItsCue() async {
         let drill = HandsFreeDrill()
         drill.viewModel.start()
         let prompt = drill.promptOnScreen
@@ -235,6 +245,7 @@ struct HandsFreeDrillTests {
         #expect(drill.viewModel.detectedNote == Note(.c, octave: 5))
         #expect(drill.speaker.spoken.count == 1)
         #expect(!drill.viewModel.isSpeaking)
+        drill.scheduler.firePending(scheduledAfter: AnswerCue.wrong.secondsHeldFromListening)
         await drill.play(prompt?.targetNote)
         #expect(drill.reactionTimeShown != nil)
         #expect(drill.speaker.spoken.count == 1)
@@ -418,6 +429,159 @@ struct HandsFreeDrillTests {
         drill.scheduler.fireRepeatingTick()
         #expect(!drill.speaker.isSpeaking)
         #expect(drill.viewModel.state == .idle)
+    }
+}
+
+@MainActor
+struct HandsFreeAnswerCueTests {
+    private let wrongNote = Note(.c, octave: 5)
+    private let otherWrongNote = Note(.d, octave: 5)
+
+    private func listeningDrill() -> HandsFreeDrill {
+        let drill = HandsFreeDrill()
+        drill.viewModel.start()
+        drill.speaker.finishSpeaking()
+        return drill
+    }
+
+    @Test func aRightAnswerSoundsTheRightCueEvenOnTheFirstOfARun() async {
+        let drill = listeningDrill()
+        await drill.play(drill.promptOnScreen?.targetNote)
+        #expect(drill.cuePlayer.played == [.right])
+        #expect(drill.viewModel.comboCount < 2)
+    }
+
+    @Test func aWrongNoteSoundsTheWrongCue() async {
+        let drill = listeningDrill()
+        await drill.play(wrongNote)
+        #expect(drill.cuePlayer.played == [.wrong])
+    }
+
+    @Test func nothingIsHeardWhileTheWrongCueSounds() async {
+        let drill = listeningDrill()
+        let prompt = drill.promptOnScreen
+        await drill.play(wrongNote)
+        await drill.play(prompt?.targetNote)
+        #expect(drill.promptOnScreen == prompt)
+        #expect(drill.cuePlayer.played == [.wrong])
+        #expect(drill.scheduler.requestedDelays.contains(AnswerCue.wrong.secondsHeldFromListening))
+    }
+
+    @Test func listeningGoesOnOnceTheWrongCueIsOver() async {
+        let drill = listeningDrill()
+        let prompt = drill.promptOnScreen
+        await drill.play(wrongNote)
+        drill.clock.advance(by: AnswerCue.wrong.secondsHeldFromListening)
+        drill.scheduler.firePending(scheduledAfter: AnswerCue.wrong.secondsHeldFromListening)
+        await drill.play(prompt?.targetNote)
+        #expect(drill.reactionTimeShown != nil)
+        #expect(drill.cuePlayer.played == [.wrong, .right])
+    }
+
+    @Test func aWrongNoteStillRingingIsNotCuedTwice() async {
+        let drill = listeningDrill()
+        await drill.play(wrongNote)
+        drill.clock.advance(by: AnswerCue.wrong.secondsHeldFromListening)
+        drill.scheduler.firePending(scheduledAfter: AnswerCue.wrong.secondsHeldFromListening)
+        await drill.play(wrongNote)
+        drill.clock.advance(by: 0.3)
+        await drill.play(wrongNote)
+        #expect(drill.cuePlayer.played == [.wrong])
+    }
+
+    @Test func aDifferentWrongNoteIsCuedAgain() async {
+        let drill = listeningDrill()
+        await drill.play(wrongNote)
+        drill.clock.advance(by: AnswerCue.wrong.secondsHeldFromListening)
+        drill.scheduler.firePending(scheduledAfter: AnswerCue.wrong.secondsHeldFromListening)
+        await drill.play(otherWrongNote)
+        #expect(drill.cuePlayer.played == [.wrong, .wrong])
+    }
+
+    @Test func theWrongCueDoesNotStartListeningOverASpokenRepeat() async {
+        let drill = listeningDrill()
+        let prompt = drill.promptOnScreen
+        await drill.play(wrongNote)
+        drill.scheduler.firePendingAfter()
+        #expect(drill.speaker.isSpeaking)
+        await drill.play(prompt?.targetNote)
+        #expect(drill.promptOnScreen == prompt)
+    }
+
+    @Test func noCueSoundsWhenHandsFreeIsOff() async {
+        let drill = HandsFreeDrill()
+        drill.box.settings = HandsFreeSettings(isEnabled: false, rate: .normal)
+        drill.viewModel.start()
+        let prompt = drill.promptOnScreen
+        await drill.play(wrongNote)
+        await drill.play(prompt?.targetNote)
+        #expect(drill.reactionTimeShown != nil)
+        #expect(drill.cuePlayer.played.isEmpty)
+    }
+
+    @Test func comboSoundsGiveWayToTheCuesOnlyWhileHandsFreeIsOn() {
+        let drill = HandsFreeDrill()
+        #expect(!drill.viewModel.playsComboSounds)
+        drill.box.settings = HandsFreeSettings(isEnabled: false, rate: .normal)
+        #expect(drill.viewModel.playsComboSounds)
+    }
+
+    @Test func eachCueHasItsOwnBundledSound() {
+        #expect(BundledAnswerCuePlayer.fileName(of: .right) != BundledAnswerCuePlayer.fileName(of: .wrong))
+        #expect(AnswerCue.right.secondsHeldFromListening == 0)
+        #expect(AnswerCue.wrong.secondsHeldFromListening > 0)
+    }
+}
+
+struct WrongNoteCueGateTests {
+    private let start = Date(timeIntervalSinceReferenceDate: 0)
+    private let noteC = Note(.c, octave: 3)
+    private let noteD = Note(.d, octave: 3)
+
+    @Test func theFirstWrongNoteIsCued() {
+        var gate = WrongNoteCueGate()
+        let isCued = gate.wrongNoteDeservesCue(noteC, at: start)
+        #expect(isCued)
+    }
+
+    @Test func theSameNoteHeardAgainWithinASecondIsOneRingingNote() {
+        var gate = WrongNoteCueGate()
+        _ = gate.wrongNoteDeservesCue(noteC, at: start)
+        let cuedSoonAfter = gate.wrongNoteDeservesCue(noteC, at: start.addingTimeInterval(0.4))
+        #expect(!cuedSoonAfter)
+        let cuedWhileStillRinging = gate.wrongNoteDeservesCue(noteC, at: start.addingTimeInterval(1.2))
+        #expect(!cuedWhileStillRinging)
+    }
+
+    @Test func theSameNoteAfterASecondOfSilenceIsANewAnswer() {
+        var gate = WrongNoteCueGate()
+        _ = gate.wrongNoteDeservesCue(noteC, at: start)
+        let isCued = gate.wrongNoteDeservesCue(noteC, at: start.addingTimeInterval(WrongNoteCueGate.secondsOfSilenceBeforeTheSameNoteCountsAgain))
+        #expect(isCued)
+    }
+
+    @Test func anotherWrongNoteIsCuedAtOnce() {
+        var gate = WrongNoteCueGate()
+        _ = gate.wrongNoteDeservesCue(noteC, at: start)
+        let isCued = gate.wrongNoteDeservesCue(noteD, at: start.addingTimeInterval(0.1))
+        #expect(isCued)
+    }
+
+    @Test func theLastRightNoteStillRingingWhenListeningResumesIsNotAWrongAnswer() {
+        var gate = WrongNoteCueGate()
+        gate.heardRightNote(noteC, at: start)
+        gate.listeningResumed(at: start.addingTimeInterval(3))
+        let ringingRightNoteIsCued = gate.wrongNoteDeservesCue(noteC, at: start.addingTimeInterval(3.5))
+        #expect(!ringingRightNoteIsCued)
+        let otherNoteIsCued = gate.wrongNoteDeservesCue(noteD, at: start.addingTimeInterval(3.6))
+        #expect(otherNoteIsCued)
+    }
+
+    @Test func resumingWithNothingHeardBeforeChangesNothing() {
+        var gate = WrongNoteCueGate()
+        gate.listeningResumed(at: start)
+        let isCued = gate.wrongNoteDeservesCue(noteC, at: start.addingTimeInterval(0.1))
+        #expect(isCued)
     }
 }
 

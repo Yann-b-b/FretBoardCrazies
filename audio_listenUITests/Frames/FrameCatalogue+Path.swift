@@ -45,7 +45,7 @@ extension FrameCatalogue {
             try walker.tapButton("Stage \(firstBoss)", effect: .changesThePicture)
             try walker.capture("tested-out", expect: "Stage 5's card: 'Boss' with 'Best 60' in jade and three filled amber stars, its one-line reason, 'String 6 naturals, mixed.', 'Free play' and 'All unlocked' buttons side by side, both labels in full, the card ending above the bottom of the screen")
             try walker.tapButton("Stage 7", effect: .changesThePicture)
-            try walker.capture("offer", expect: "A locked stage's card, 'A string' with chips D and E and the line about fret 5 equalling the next open string, saying it opens when stage 6 is finished and that 60 in its sprint tests out of it; the session card's quiet button reads 'Test out' beside 'Start session', both labels in full")
+            try walker.capture("offer", expect: "A locked stage's card, 'A string' with chips D and E and the line about fret 5 equalling the next open string, saying 'Opens when stage 6 is finished.' (the stage just before it) and that 60 in its sprint tests out of it; the session card's quiet button reads 'Test out' beside 'Start session', both labels in full")
             try walker.tapButton("Test out", effect: .shows("Start"))
             try walker.capture("setup", expect: "Title 'Sprint', pill '1:00' and '0 / 60', a sentence naming stage 7 and saying 60 right passes this stage early, in full beside 'Free practice' and 'Back to the Path'")
         },
@@ -113,7 +113,7 @@ extension FrameCatalogue {
             try walker.capture("octave-reason", expect: "The fuller reason for stage 13 across the row under the neck: 'Why stage 13 comes now · D string', the same line in bold, 'Two strings over and two frets up is the same note an octave higher. String 4 is the third string that chord roots sit on.', and 'Good time to learn: the octave shape as a playing technique', with 'Got it' under Riff, ending above the bottom of the screen")
             try walker.tapButton("Got it", effect: .shows("Why it matters"))
             try walker.tapButton("Stage 24", effect: .changesThePicture)
-            try walker.capture("final-boss", expect: "The final boss selected from its pill: one accent outline round frets 0 to 11 of all six strings; its card 'Stage 24 · Whole neck', 'Final boss', the line 'The last step is speed: one note, six strings, in time.', the words 'One note on every string, in fourths order.' and that it opens when stage 6 is finished, 'Test out' on the session card")
+            try walker.capture("final-boss", expect: "The final boss selected from its pill: one accent outline round frets 0 to 11 of all six strings; its card 'Stage 24 · Whole neck', 'Final boss', the line 'The last step is speed: one note, six strings, in time.', the words 'One note on every string, in fourths order.' and 'Opens when stage 23 is finished.' (the stage just before it, not the player's own place on the Path), then that 60 in its sprint tests out of it, 'Test out' on the session card")
             try walker.tapButton("Test out", effect: .shows("Start"))
             try walker.capture("final-boss-setup", expect: "Title 'Sprint', a sentence in full naming stage 24 and 'one note on each string in turn', dots on every fret from 0 to 11 of every string")
             try walker.tapButton("Start", effect: .shows("End"))

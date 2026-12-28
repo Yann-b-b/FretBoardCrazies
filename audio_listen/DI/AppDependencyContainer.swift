@@ -158,7 +158,8 @@ final class AppDependencyContainer {
             sprint: sprint,
             handsFree: makeHandsFreeCoordinator(for: focusedDrill),
             notePlayer: makeNotePlayer(),
-            playsNotesOnTap: { TapSoundStore().playsNotesOnTap }
+            playsNotesOnTap: { TapSoundStore().playsNotesOnTap },
+            answerCuePlayer: makeAnswerCuePlayer()
         )
     }
 

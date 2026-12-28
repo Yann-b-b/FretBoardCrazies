@@ -254,3 +254,24 @@ struct PathOrderTests {
         #expect(SelectNextPromptUseCase(instrument: Instruments.banjo).prompt(toFind: DrillItemKey(noteName: .d, string: 5), frets: FretRange.firstTwelve.frets) == nil)
     }
 }
+
+struct LockedStageTextTests {
+    private let stages = GuidedPath.stages(for: Instruments.guitar)
+
+    private var naming: PathStageNaming {
+        PathStageNaming(instrument: Instruments.guitar, style: .letters, lastStageIndex: stages.count - 1)
+    }
+
+    @Test func aLockedStageNamesTheStageJustBeforeIt() {
+        #expect(naming.whatOpens(stages[2]) == "Opens when stage 2 is finished.")
+    }
+
+    @Test func theFinalBossWaitsOnTheStageBeforeItNotOnThePlayersPlace() throws {
+        let finalBoss = try #require(stages.last)
+        #expect(naming.whatOpens(finalBoss) == "Opens when stage \(stages.count - 1) is finished.")
+    }
+
+    @Test func theFirstStageWaitsOnNothing() {
+        #expect(naming.whatOpens(stages[0]) == "Open from the start.")
+    }
+}

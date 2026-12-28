@@ -35,6 +35,10 @@ struct PathStageNaming {
         return "\(stage.items.count) notes on the \(strings(of: stage)) \(stage.strings.count == 1 ? "string" : "strings")."
     }
 
+    func whatOpens(_ stage: PathStage) -> String {
+        stage.index > 0 ? "Opens when stage \(stage.index) is finished." : "Open from the start."
+    }
+
     func spokenName(of stage: PathStage) -> String {
         "Stage \(stage.number), \(title(of: stage)), \(stage.chapter.title)"
     }

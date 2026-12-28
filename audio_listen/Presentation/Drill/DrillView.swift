@@ -77,7 +77,7 @@ struct DrillView: View {
             allowedNoteNames = allowedNoteNamesStore.load()
         }
         .onChange(of: viewModel.comboCount) { oldValue, newValue in
-            if newValue > oldValue, soundEffectsEnabled {
+            if newValue > oldValue, soundEffectsEnabled, viewModel.playsComboSounds {
                 comboSound.play(combo: newValue)
             }
         }

@@ -2,6 +2,11 @@ import Foundation
 
 extension AppDependencyContainer {
     private static let promptSpeaker: PromptSpeaking = LaunchOverrides.current.soundEffectsEnabled ? SpeechPromptSpeaker() : SilentPromptSpeaker()
+    private static let answerCuePlayer: AnswerCuePlaying = LaunchOverrides.current.soundEffectsEnabled ? BundledAnswerCuePlayer() : SilentAnswerCuePlayer()
+
+    func makeAnswerCuePlayer() -> AnswerCuePlaying {
+        Self.answerCuePlayer
+    }
 
     @MainActor
     func makeHandsFreeCoordinator(for focusedDrill: FocusedDrill?) -> HandsFreeCoordinator? {

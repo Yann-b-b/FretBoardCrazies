@@ -12,7 +12,7 @@ final class FakeClock: Clock {
 
 final class FakeScheduler: DrillScheduler {
     private var repeatingEntries: [(id: UUID, tick: () -> Void)] = []
-    private var pendingEntries: [(id: UUID, run: () -> Void)] = []
+    private var pendingEntries: [(id: UUID, delay: TimeInterval, run: () -> Void)] = []
     private(set) var requestedDelays: [TimeInterval] = []
     func scheduleRepeating(every interval: TimeInterval, _ tick: @escaping () -> Void) -> AnyCancellable {
         let id = UUID()
@@ -22,12 +22,17 @@ final class FakeScheduler: DrillScheduler {
     func scheduleAfter(_ delay: TimeInterval, _ run: @escaping () -> Void) -> AnyCancellable {
         let id = UUID()
         requestedDelays.append(delay)
-        pendingEntries.append((id, run))
+        pendingEntries.append((id, delay, run))
         return AnyCancellable { [weak self] in self?.pendingEntries.removeAll { $0.id == id } }
     }
     func fireRepeatingTick() {
         let ticks = repeatingEntries.map(\.tick)
         ticks.forEach { $0() }
+    }
+    func firePending(scheduledAfter delay: TimeInterval) {
+        let runs = pendingEntries.filter { $0.delay == delay }.map(\.run)
+        pendingEntries.removeAll { $0.delay == delay }
+        runs.forEach { $0() }
     }
     func firePendingAfter() {
         let runs = pendingEntries.map(\.run)

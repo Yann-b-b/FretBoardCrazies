@@ -334,6 +334,36 @@ struct DrillViewModelTests {
         #expect(vm.comboCount == 0)
     }
 
+    @Test @MainActor func nextKeepsTheComboAndRecordsNoMiss() async {
+        let source = StubNoteInputSource()
+        let clock = FakeClock()
+        let (vm, repo) = makeViewModel(source: source, clock: clock, scheduler: FakeScheduler(), countdownEnabled: false)
+        vm.start()
+        clock.advance(by: 1.0)
+        source.subject.send(Note(.e, octave: 2))
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(vm.comboCount == 1)
+        vm.start()
+        guard case .playing = vm.state else { Issue.record("expected the next prompt after Next, got \(vm.state)"); return }
+        vm.start()
+        #expect(vm.comboCount == 1)
+        let attempts = repo.loadAll(for: Instruments.guitar).values.reduce(0) { $0 + $1.attempts }
+        #expect(attempts == 1)
+    }
+
+    @Test @MainActor func aDrillStartedAfterEndBeginsFromTheStartingCombo() async {
+        let source = StubNoteInputSource()
+        let clock = FakeClock()
+        let (vm, _) = makeViewModel(source: source, clock: clock, scheduler: FakeScheduler(), countdownEnabled: false)
+        vm.start()
+        clock.advance(by: 1.0)
+        source.subject.send(Note(.e, octave: 2))
+        try? await Task.sleep(for: .milliseconds(50))
+        vm.stop()
+        vm.start()
+        #expect(vm.comboCount == 0)
+    }
+
     @Test @MainActor func comboResetsWhenTheDrillEnds() async {
         let source = StubNoteInputSource()
         let clock = FakeClock()
