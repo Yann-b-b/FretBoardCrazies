@@ -67,6 +67,7 @@ struct FrameFixture: Decodable {
     let habit: Habit?
     let sprint: Sprint?
     let path: PathOptions?
+    let ownsBoardsThroughTrophies: Bool
 
     var overrides: LaunchOverrides {
         let scriptedPitches = pitches
@@ -119,11 +120,17 @@ struct FrameFixture: Decodable {
     private func seedCollection(standing: InstrumentStanding) {
         let defaults = UserDefaults.standard
         defaults.set(subscribed, forKey: SimulatedSubscriptionService.userDefaultsKey)
-        let record = withPracticeTotals(withHabit(seededRecord())).recordingStanding(standing)
+        let record = withBoardsKept(withPracticeTotals(withHabit(seededRecord())).recordingStanding(standing))
         PlayerRecordStore().save(record)
         if !unseenUnlocks {
-            SeenUnlocksStore().markSeen(CollectionAccess(record: record, isPro: subscribed).earnedIDs())
+            SeenUnlocksStore().markSeen(CollectionAccess(record: record, pathStars: SprintBestStore().totalStars(), isPro: subscribed).earnedIDs())
         }
+    }
+
+    private func withBoardsKept(_ record: PlayerRecord) -> PlayerRecord {
+        var seeded = record
+        seeded.boardIDsKeptFromTrophies = ownsBoardsThroughTrophies ? nil : []
+        return seeded
     }
 
     private func seededRecord() -> PlayerRecord {

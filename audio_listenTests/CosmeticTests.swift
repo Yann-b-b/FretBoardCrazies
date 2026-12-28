@@ -31,11 +31,13 @@ struct CosmeticTests {
         #expect(nothing.earnedIDs().isEmpty)
     }
 
-    @Test func everyTrophyUnlocksExactlyOneDrillLook() {
+    @Test func everyTrophyUnlocksOneMarkerOrFlameExceptTheSixThatOnceUnlockedBoards() {
+        let onceUnlockedABoard = Set(Cosmetics.trophyThatOnceUnlockedBoard.values)
+        #expect(onceUnlockedABoard.count == 6)
         for trophy in Achievements.all {
             let rewards = Cosmetics.all.filter { $0.unlock == .trophy(trophy.id) }
-            #expect(rewards.count == 1, "\(trophy.id)")
-            #expect(rewards.allSatisfy { CosmeticSlot.drillLooks.contains($0.slot) })
+            #expect(rewards.count == (onceUnlockedABoard.contains(trophy.id) ? 0 : 1), "\(trophy.id)")
+            #expect(rewards.allSatisfy { $0.slot == .marker || $0.slot == .flame })
         }
     }
 
@@ -89,7 +91,7 @@ struct CosmeticTests {
         record.bestBeltRank = Belt.yellow.rawValue
         record.questsCompleted = 3
         record.finishedPathInstrumentIDs = ["guitar"]
-        let access = CollectionAccess(record: record, isPro: false)
+        let access = CollectionAccess(record: record, pathStars: 0, isPro: false)
         #expect(access.earnedIDs() == [Cosmetics.roseMarker.id, Cosmetics.beanie.id, Cosmetics.tealFeathers.id, Cosmetics.explorerHat.id])
     }
 

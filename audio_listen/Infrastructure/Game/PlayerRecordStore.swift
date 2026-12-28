@@ -76,7 +76,7 @@ struct PlayerRecordStore: PlayerRecordKeeping {
             )
         let current = instruments.reduce(stored) { record, instrument in
             record.recordingStanding(InstrumentStanding.from(stats: progressRepository.loadAll(for: instrument), instrument: instrument, path: path))
-        }
+        }.keepingBoardsOwnedThroughTrophies()
         if current != load() {
             save(current)
         }

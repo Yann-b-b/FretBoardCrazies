@@ -6,6 +6,7 @@ struct MasteryView: View {
     private let masteredBox: Int
     private let instrument: Instrument
     private let clock: Clock
+    private let paceScale: PaceScale
     private let loadPracticeTotals: () -> PracticeTotals
     private let onStartFocusedDrill: (FocusedDrill) -> Void
 
@@ -18,17 +19,19 @@ struct MasteryView: View {
     @State private var coachTip = CoachTip.startDrilling
     @State private var isShowingPaywall = false
     @State private var heatmap: [DrillItemKey: MasteryLevel] = [:]
+    @State private var paces: [DrillItemKey: Double] = [:]
     @State private var totals: (unseen: Int, learning: Int, mastered: Int) = (0, 0, 0)
     @State private var beltRank: BeltRank
     @State private var history: [DailyRecord] = []
     @State private var practiceTotals = PracticeTotals(tally: PracticeTally())
 
-    init(progressRepository: DrillProgressRepositoryProtocol, dailyHistoryStore: DailyHistoryStore, instrument: Instrument, clock: Clock, practiceTotals: @escaping () -> PracticeTotals, masteredBox: Int = DrillTuning.maxBox, onStartFocusedDrill: @escaping (FocusedDrill) -> Void) {
+    init(progressRepository: DrillProgressRepositoryProtocol, dailyHistoryStore: DailyHistoryStore, instrument: Instrument, clock: Clock, paceScale: PaceScale, practiceTotals: @escaping () -> PracticeTotals, masteredBox: Int = DrillTuning.maxBox, onStartFocusedDrill: @escaping (FocusedDrill) -> Void) {
         self.onStartFocusedDrill = onStartFocusedDrill
         self.progressRepository = progressRepository
         self.dailyHistoryStore = dailyHistoryStore
         self.instrument = instrument
         self.clock = clock
+        self.paceScale = paceScale
         self.loadPracticeTotals = practiceTotals
         self.masteredBox = masteredBox
         _beltRank = State(initialValue: BeltRank.from(stats: [:], maxBox: masteredBox, universeSize: DrillTuning.universeSize(for: instrument)))
@@ -39,8 +42,9 @@ struct MasteryView: View {
     private static let currentBeltScale = 1.3
     private static let unearnedBeltOpacity = 0.4
     private static let rankBarHeight: CGFloat = 8
-    private static let swatchSize: CGFloat = 22
+    private static let swatchSize: CGFloat = 26
     private static let swatchDotSize: CGFloat = 12
+    private static let swatchPace = 0.5
 
     var body: some View {
         ScrollView {
@@ -50,7 +54,7 @@ struct MasteryView: View {
                     Spacer(minLength: 0)
                     beltLadder
                 }
-                FretboardView(heatmap: heatmap, minHeight: Self.fretboardHeight, instrument: instrument)
+                FretboardView(heatmap: heatmap, paces: paces, minHeight: Self.fretboardHeight, instrument: instrument)
                     .frame(height: Self.fretboardHeight)
                     .accessibilityIdentifier("mastery-heatmap")
                 legendTag
@@ -211,22 +215,26 @@ struct MasteryView: View {
     }
 
     private var legendTag: some View {
-        HStack(spacing: Spacing.xLarge) {
-            legend(level: .unseen, label: "Unseen", count: totals.unseen)
-            legend(level: .learning, label: "Learning", count: totals.learning)
-            legend(level: .mastered, label: "Mastered", count: totals.mastered)
+        HStack(spacing: Spacing.large) {
+            legend(label: "Unseen", count: totals.unseen) { MasteryDot(level: .unseen, size: Self.swatchDotSize) }
+            legend(label: "Learning", count: totals.learning) { PaceDot(pace: Self.swatchPace, isMastered: false, size: Self.swatchDotSize) }
+            legend(label: "Mastered", count: totals.mastered) { PaceDot(pace: Self.swatchPace, isMastered: true, size: Self.swatchDotSize) }
+            Capsule()
+                .fill(Palette.inkFaint)
+                .frame(width: Spacing.hairline, height: Spacing.large)
+            PaceLegend()
         }
         .padding(.horizontal, Spacing.large)
         .frame(height: Sizing.tapTarget)
         .paperPanel(cornerRadius: Sizing.tapTarget / 2)
     }
 
-    private func legend(level: MasteryLevel, label: String, count: Int) -> some View {
+    private func legend(label: String, count: Int, @ViewBuilder dot: () -> some View) -> some View {
         HStack(spacing: Spacing.small) {
             Circle()
                 .fill(Palette.rosewoodLight)
                 .frame(width: Self.swatchSize, height: Self.swatchSize)
-                .overlay { MasteryDot(level: level, size: Self.swatchDotSize) }
+                .overlay { dot() }
             Text(label)
                 .eyebrowStyle()
             Text("\(count)")
@@ -254,6 +262,7 @@ struct MasteryView: View {
             }
         }
         heatmap = map
+        paces = paceScale.paces(of: universe, stats: stats)
         totals = (u, l, m)
         beltRank = BeltRank.from(stats: stats, maxBox: masteredBox, universeSize: DrillTuning.universeSize(for: instrument))
         history = dailyHistoryStore.history(for: instrument)

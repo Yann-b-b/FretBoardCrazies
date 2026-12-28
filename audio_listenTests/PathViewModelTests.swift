@@ -26,12 +26,12 @@ struct PathViewModelTests {
         repository.save(stats, for: instrument)
     }
 
-    private func makeViewModel(_ instrument: Instrument = Instruments.guitar, rule: PathPassRule = .either) -> PathViewModel {
+    private func makeViewModel(_ instrument: Instrument = Instruments.guitar) -> PathViewModel {
         let bests = sprintBests
         return PathViewModel(
             instrument: instrument,
             progressRepository: repository,
-            progressBuilder: PathProgressBuilder(sprintBests: bests, rule: rule),
+            progressBuilder: PathProgressBuilder(sprintBests: bests),
             lessons: lessons,
             clock: PathTestClock(date: now),
             makeSessionProgress: { SessionProgress(tally: SessionTally(goal: SessionGoal.standard.correctAnswers)) },
@@ -43,7 +43,6 @@ struct PathViewModelTests {
         let viewModel = makeViewModel()
         #expect(viewModel.selectedStage == viewModel.stages[0])
         #expect(viewModel.lessonOnShow == PathLessons.readingAPrompt)
-        #expect(viewModel.rule == .either)
         #expect(viewModel.sessionGoal == SessionGoal.standard.correctAnswers)
     }
 

@@ -56,13 +56,16 @@ final class SprintProgress: ObservableObject {
         guard let run, !isFinished else { return }
         secondsLeft = 0
         let earlierBest = best
+        let totalStarsBefore = PathStars.total(forBests: bests.everyBest())
         let isNewBest = bests.record(score: run.correctCount, forStage: stageID, instrument: instrument)
         result = SprintResult(
             score: run.correctCount,
             best: max(earlierBest, run.correctCount),
             isNewBest: isNewBest,
             reachedTarget: run.hasReachedTarget,
-            endedEarly: !run.isOver(now: now)
+            endedEarly: !run.isOver(now: now),
+            totalStarsBefore: totalStarsBefore,
+            totalStars: PathStars.total(forBests: bests.everyBest())
         )
     }
 }
