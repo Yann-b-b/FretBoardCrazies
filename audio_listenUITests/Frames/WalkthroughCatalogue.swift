@@ -33,12 +33,13 @@ enum WalkthroughCatalogue {
     )
     private static let answersInTheRecordedSprint = 4
     private static let comboTwoShortOfAFullSpeedBar = 10
-    private static let fastAnswersTwoShortOfARainbowBar = 6
-    private static let answersThatFillTheSpeedBar = 6
+    private static let answersThatFillTheSpeedBar = 8
+    private static let fastAnswersForAPartFilledBar = 4
     private static let comboFourShortOfTheFourthSpaceStep = 96
     private static let comboFourShortOfTheLastSpaceStep = 1996
     private static let fastAnswersForARainbowBar = 8
-    private static let answersAcrossASpaceStep = 7
+    private static let answersAcrossASpaceStep = 5
+    private static let clockRateThatCountsAutomatedTapsAsQuickAnswers = 0.3
     private static let stagesBeforeTheFirstBoss = [1, 2, 3, 4]
     private static let regionStage = "Stage 7"
     private static let octaveStage = "Stage 13"
@@ -54,6 +55,7 @@ enum WalkthroughCatalogue {
         collection: FrameFixtureConfiguration.Collection = .none,
         startingCombo: Int = 0,
         startingComboOfLaterRuns: Int? = nil,
+        clockRate: Double? = nil,
         startingFastAnswers: Int = 0,
         startingSessionCount: Int = 0,
         startingTab: FrameFixtureConfiguration.Tab? = .drill,
@@ -67,6 +69,7 @@ enum WalkthroughCatalogue {
             collection: collection,
             startingCombo: startingCombo,
             startingComboOfLaterRuns: startingComboOfLaterRuns,
+            clockRate: clockRate,
             startingFastAnswers: startingFastAnswers,
             startingSessionCount: startingSessionCount,
             startingTab: startingTab,
@@ -82,20 +85,18 @@ enum WalkthroughCatalogue {
     private static let intoSpaceTwice = recorded(
         startingCombo: comboFourShortOfTheFourthSpaceStep,
         startingComboOfLaterRuns: comboFourShortOfTheLastSpaceStep,
+        clockRate: clockRateThatCountsAutomatedTapsAsQuickAnswers,
         startingFastAnswers: fastAnswersForARainbowBar
     )
     private static let acrossAnEarlyStepThenTheLast: [WalkthroughStep] = [
         .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
         .tap("Start", effect: .shows("End")),
-        .pause(glance),
         .answerCorrectly(times: answersAcrossASpaceStep),
         .pause(glance),
         .tap("End", effect: .shows("Start")),
-        .pause(glance),
         .tap("Start", effect: .shows("End")),
-        .pause(glance),
         .answerCorrectly(times: answersAcrossASpaceStep),
-        .pause(read),
+        .pause(glance),
         .tap("End", effect: .shows("Start")),
         .pause(glance)
     ]
@@ -155,7 +156,8 @@ enum WalkthroughCatalogue {
             fixture: recorded(
                 progress: .pathStarted,
                 startingCombo: comboTwoShortOfAFullSpeedBar,
-                startingFastAnswers: fastAnswersTwoShortOfARainbowBar,
+                clockRate: clockRateThatCountsAutomatedTapsAsQuickAnswers,
+                startingFastAnswers: fastAnswersForAPartFilledBar,
                 startingTab: .path,
                 habit: FrameFixtureConfiguration.Habit(streakDays: 3),
                 path: FrameFixtureConfiguration.PathOptions(sprintBestsFromStageOne: [60, 45]),

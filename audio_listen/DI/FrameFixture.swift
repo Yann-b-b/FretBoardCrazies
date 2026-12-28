@@ -56,6 +56,7 @@ struct FrameFixture: Decodable {
     let unseenUnlocks: Bool
     let startingCombo: Int
     let startingComboOfLaterRuns: Int?
+    let clockRate: Double?
     let startingFastAnswers: Int
     let startingSessionCount: Int
     let startingTab: String?
@@ -79,7 +80,7 @@ struct FrameFixture: Decodable {
         let scriptedPitches = pitches
         let sequence = RepeatableUnitSequence()
         return LaunchOverrides(
-            clock: motion ? RunningClock(startingAt: Self.referenceDate) : FixedClock(date: Self.referenceDate),
+            clock: motion ? RunningClock(startingAt: Self.referenceDate, rate: clockRate ?? 1) : FixedClock(date: Self.referenceDate),
             scheduler: motion ? TimerDrillScheduler() : HeldScheduler(),
             startingCombo: startingCombo,
             startingComboOfLaterRuns: startingComboOfLaterRuns,
@@ -326,10 +327,11 @@ private struct FixedClock: Clock {
 
 private struct RunningClock: Clock {
     let startingAt: Date
+    let rate: Double
     private let launchedAt = Date()
 
     func now() -> Date {
-        startingAt.addingTimeInterval(Date().timeIntervalSince(launchedAt))
+        startingAt.addingTimeInterval(Date().timeIntervalSince(launchedAt) * rate)
     }
 }
 

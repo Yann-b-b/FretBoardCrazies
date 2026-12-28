@@ -1569,6 +1569,18 @@ the player is `SilentAnswerCuePlayer`.
   (`PathStageNaming.whatOpens`), not the furthest stage the player has reached.
 - For the walkthrough videos a fixture can give the runs after the first their own starting combo
   (`startingComboOfLaterRuns`), so one recording shows an early space step and then the last.
+- A fixture can also slow the drill's stopwatch (`clockRate`). An automated tap takes about three
+  seconds, which the app counts as a slow answer that ends the combo, so the space and sprint
+  recordings run the stopwatch at 0.3 and their taps count as quick answers. Only the answer
+  timing is slowed; the picture moves at its real speed. No frame uses it.
+- Catalogue scrolls that the new Space mode section and the trophy look lines pushed out of view
+  were lengthened (`settings-tap-sound` 330 to 415 points, the kept-board shelf 200 to 240), and
+  expect texts that described the old locked-stage wording were brought up to date.
+- The 328 new or changed frames of the merged round were read from contact sheets by eight
+  read-only reviewers and the flagged ones opened full size before being approved by name. The
+  full capture needed four `--only` recaptures (two shards died while unit tests ran beside the
+  capture, some frames showed the home indicator, two scrolls landed short), so the closing
+  re-check compared the merged captures rather than one fresh run.
 **Why:** The owner's fourth answers kept "right and wrong sounds" for hands-free but the app had
 no wrong sound and no right sound below a combo of 2, so a player looking away heard nothing. A
 detector that reports a held note several times a second would otherwise buzz on every report,
