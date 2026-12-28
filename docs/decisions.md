@@ -1600,3 +1600,30 @@ records a miss, and a miss ends a run everywhere else).
 `PathStageNaming.swift`, `PathView.swift`, `FrameFixture.swift`, `LaunchOverrides.swift`,
 `WalkthroughCatalogue.swift`, `Sounds/answer-*.wav`. Nobody has heard the two sounds on a device;
 whether a quiet room's stray detections make the wrong sound a nuisance has to be tried on a phone.
+
+## 2026-12-28 — Second pass on the roots round: easier stars, a still flame, feedback at the top, space that comes at the player
+**Choice:** After watching the videos the owner asked for these changes on `next-roots`, before a
+final review on the phone:
+- Stars are 5, 10 and 15 right answers in a minute (were 10, 30, 60). A sprint finishes a stage at
+  three stars, so 15 replaces 60 there as well. Fretboard colour thresholds by star total stay.
+- The combo flame never moves, at any combo. It may still change its look by tier.
+- The answer feedback (the check mark and Riff's reaction) moves to the top of the drill screen,
+  next to the prompt, in free practice and in the sprint, so everything that changes sits in one
+  place.
+- Space mode is the Full strength only, drawn as travelling towards the player (stars and objects
+  grow outward from a point ahead) and not drifting right to left. The three-way picker goes; one
+  on/off switch stays. At very high combos parts of the screen other than the fretboard jiggle.
+- Bass, ukulele, banjo and mandolin get "Why it matters" cards written from
+  `docs/research/2026-12-28-other-instruments-order.md`.
+**Why:** The owner's words: 60 in a minute is too many; movement should be in one spot; the
+background "should be coming at the user"; "I like the biggest one". The other-instrument cards
+are wanted so all instruments can be reviewed together.
+**Considered:** Keeping 60 as the sprint finish while stars drop to 15 (two unrelated targets on
+one screen). Keeping the strength picker (the owner chose). Jiggling the fretboard too (ruled out
+by the owner).
+**Prompted by:** The owner's review of the results page on 2026-12-28. Defaults chosen by the
+coordinator and not yet confirmed: 15 as the sprint finish, jiggle starting at a combo of 500,
+feedback placed beside the prompt, an on/off switch kept for space mode.
+**Touches:** `PathStars`, sprint copy and results, `DrillHeader`, `DrillView`, `SpaceBackdrop`,
+`SpaceDepth`, Settings, `PathOrders+Bass/Ukulele/Banjo/Mandolin`, the frame and walkthrough
+catalogues.
