@@ -1360,3 +1360,18 @@ roots last, and note-first leaves beginners searching.
 **Prompted by:** The owner's choice on 2026-12-28.
 **Touches:** `Domain/Models/GuidedPath.swift` and the per-instrument stage lists, `Cosmetic.swift`,
 `SpokenPrompt.swift`.
+
+## 2026-12-28 — Build the roots round on `next-roots` in packages
+**Choice:** `next-roots` is cut from `next-trail`. Three packages run side by side in their own
+worktrees (speed bar and space mode; tap sound and hands-free voice; stars, colours, day count
+and answer-speed gradient). The Path order, its reasons and the trail-to-neck flip follow as a
+fourth package once the research on stage reasons and on other instruments is in. Fretboard
+colours unlock at 5, 12, 20, 32, 45 and 60 stars. Space mode steps at combos of 10 to 2000 in
+free practice only. The answer-speed gradient is part of this round.
+**Why:** The three packages share few files, and the Path order is the only part that waits
+on research. `next-trail` already has the stars, the boss look the owner chose and the Toolbox
+tab with every tool open.
+**Considered:** One worker doing everything in sequence (slower, no merge risk); starting from
+`next-core` (would mean rebuilding the trail and the boss).
+**Prompted by:** The owner's go-ahead on 2026-12-28, with the instruction to run unattended.
+**Touches:** Branches `next-roots`, `roots-pkg-speed`, `roots-pkg-audio`, `roots-pkg-stars`.

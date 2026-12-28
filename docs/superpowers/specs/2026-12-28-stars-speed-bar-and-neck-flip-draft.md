@@ -149,3 +149,15 @@ These override anything above that disagrees.
 - Open: whether per-note progress should become a gradient by answer speed. Today a note has
   five boxes, 0 to 4; a right answer within 3 seconds moves it up one, a miss moves it down
   one, box 2 counts as learned on the Path and box 4 as mastered.
+
+## Owner's fifth answers and go-ahead, 2026-12-28
+
+- Answer-speed gradient is in this round: each note keeps a smoothed recent answer time and the
+  Progress heat map and the Path's neck view colour by it. Boxes still decide learned and
+  mastered.
+- Star totals for fretboard colours: Maple 5, Walnut 12, Cherry 20, Ebony 32, Ocean 45,
+  Forest 60. Only fretboard colours move to stars; other items keep their trophy rules.
+- The setup screen says "Day N in a row"; the streak tag above the mascot goes.
+- The owner approved the build and asked for it to run without check-ins. Branch `next-roots`,
+  cut from `next-trail`, with packages `roots-pkg-speed`, `roots-pkg-audio`, `roots-pkg-stars`
+  and the Path order to follow once its two research reports are in.
