@@ -9,7 +9,7 @@ extension FrameFixture {
     }
 
     var pathProgressBuilder: PathProgressBuilder {
-        PathProgressBuilder(sprintBests: SprintBestStore(), rule: ReleaseScope.pathPassRule)
+        PathProgressBuilder(sprintBests: SprintBestStore())
     }
 
     func seedPath(for instrument: Instrument) {

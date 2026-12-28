@@ -25,21 +25,22 @@ struct CollectionView: View {
 
     let playerRecordStore: PlayerRecordStore
     let celebratedTrophyStore: CelebratedTrophyStore
+    let pathStars: () -> Int
     let questBoard: () -> DailyQuestBoard
 
     @EnvironmentObject private var subscription: SubscriptionState
     @EnvironmentObject private var notices: UnlockNotices
     @State private var page = Page.shelf
     @State private var record = PlayerRecord.none
+    @State private var starTotal = 0
     @State private var isShowingPaywall = false
     @State private var celebratingTrophyIDs: Set<String> = []
 
     private static let pageSwitchWidth: CGFloat = 280
-    private static let looksRule = "Each trophy on the shelf unlocks one look. Pro adds a board and a flame."
     private static let looksColumns = Array(repeating: GridItem(.flexible(), spacing: Spacing.small), count: 6)
 
     private var access: CollectionAccess {
-        CollectionAccess(record: record, isPro: subscription.isSubscribed)
+        CollectionAccess(record: record, pathStars: starTotal, isPro: subscription.isSubscribed)
     }
 
     var body: some View {
@@ -70,6 +71,7 @@ struct CollectionView: View {
         .paywall(isPresented: $isShowingPaywall)
         .onAppear {
             record = playerRecordStore.load()
+            starTotal = pathStars()
             celebratingTrophyIDs = celebratedTrophyStore.takeUncelebrated(from: Achievements.earnedIDs(in: record))
         }
         .onChange(of: page) { leftPage, _ in
@@ -83,13 +85,6 @@ struct CollectionView: View {
         HStack(spacing: Spacing.medium) {
             Text(page.title)
                 .screenTitleStyle()
-            if page == .looks {
-                Text(Self.looksRule)
-                    .font(Typeface.caption)
-                    .foregroundStyle(Palette.ink)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             Spacer(minLength: 0)
             ChoiceChips(
                 options: Page.allCases.map { page in
@@ -105,13 +100,32 @@ struct CollectionView: View {
     private var looks: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             ForEach(CosmeticSlot.drillLooks) { slot in
-                Text(slot.title)
-                    .eyebrowStyle()
-                    .padding(.leading, Spacing.small)
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
+                    Text(slot.title)
+                        .eyebrowStyle()
+                    Text(looksRule(for: slot))
+                        .font(Typeface.caption)
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(1)
+                }
+                .padding(.leading, Spacing.small)
                 CosmeticGrid(slot: slot, access: access, newIDs: notices.newIDs, columns: Self.looksColumns) { isShowingPaywall = true }
             }
         }
         .padding(.top, Spacing.xSmall)
+    }
+
+    private func looksRule(for slot: CosmeticSlot) -> String {
+        switch slot {
+        case .fretboard:
+            "Boards open with Path stars, counted on every instrument. You have \(starTotal). Pro adds one."
+        case .marker:
+            "Markers come with trophies."
+        case .flame:
+            "Flames come with trophies. Pro adds one."
+        case .feathers, .hat, .glasses, .neck:
+            Cosmetics.wardrobeRuleSummary
+        }
     }
 
     private func cosmeticIDs(on page: Page) -> Set<String> {

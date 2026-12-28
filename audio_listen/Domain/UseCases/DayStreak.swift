@@ -11,6 +11,14 @@ enum DayStreak {
             .count
     }
 
+    static func statement(forLength length: Int, practisedToday: Bool) -> String? {
+        guard length > 0 else { return nil }
+        guard practisedToday else {
+            return "\(length) \(length == 1 ? "day" : "days") in a row. Today makes \(length + 1)."
+        }
+        return length == 1 ? "Day 1 of a new run" : "Day \(length) in a row"
+    }
+
     private static func dayBefore(_ dayStart: Date, calendar: Calendar) -> Date? {
         calendar.date(byAdding: .day, value: -1, to: dayStart)
     }

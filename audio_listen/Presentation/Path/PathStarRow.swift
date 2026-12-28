@@ -23,10 +23,20 @@ struct PathStarRow: View {
     static func spoken(_ earned: Int) -> String {
         "\(earned) of \(PathStars.scores.count) sprint stars"
     }
-}
 
-extension PathStars {
-    static func scoreForNextStar(afterBest best: Int) -> Int? {
-        scores.first { best < $0 }
+    static func nextStarNote(afterBest best: Int) -> String {
+        guard let nextScore = PathStars.scoreForNextStar(afterBest: best) else {
+            return "All \(PathStars.scores.count) stars"
+        }
+        return "\(nextScore) for \(starCountInWords(PathStars.stars(forBest: nextScore)))"
+    }
+
+    private static func starCountInWords(_ count: Int) -> String {
+        switch count {
+        case 1: "one star"
+        case 2: "two stars"
+        case 3: "three stars"
+        default: "\(count) stars"
+        }
     }
 }

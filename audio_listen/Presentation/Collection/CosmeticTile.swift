@@ -4,12 +4,13 @@ enum CosmeticTileState: Equatable {
     case inUse
     case ready
     case locked(String)
+    case needsStars(needed: Int, earned: Int)
     case needsPro
 
     var isLocked: Bool {
         switch self {
         case .inUse, .ready: false
-        case .locked, .needsPro: true
+        case .locked, .needsStars, .needsPro: true
         }
     }
 
@@ -24,6 +25,7 @@ enum CosmeticTileState: Equatable {
         case .belt(let belt): self = .locked("\(belt.displayName) belt")
         case .gift(let number): self = .locked("Gift \(number)")
         case .farGoal(let id): self = .locked(FarGoals.goal(withID: id)?.title ?? "Far goal")
+        case .stars(let needed): self = .needsStars(needed: needed, earned: access.pathStars)
         case .pro: self = .needsPro
         }
     }
@@ -95,6 +97,8 @@ struct CosmeticTile: View {
             Text("Yours").foregroundStyle(Palette.jade)
         case .locked(let source):
             Text(source).foregroundStyle(Palette.inkSoft)
+        case .needsStars(let needed, let earned):
+            Text("\(earned) / \(needed) stars\non the Path").foregroundStyle(Palette.inkSoft)
         case .needsPro:
             Text("Pro").foregroundStyle(Palette.inkSoft)
         }
@@ -105,6 +109,7 @@ struct CosmeticTile: View {
         case .inUse: "in use"
         case .ready: "unlocked"
         case .locked(let source): "locked, comes with \(source)"
+        case .needsStars(let needed, let earned): "locked, comes with \(needed) stars on the Path, you have \(earned)"
         case .needsPro: "locked, comes with Pro"
         }
     }
@@ -140,7 +145,7 @@ struct CosmeticGrid: View {
             Button(action: onNeedsPro) { face }
                 .buttonStyle(.plain)
                 .accessibilityHint("Shows what Pro adds")
-        case .locked:
+        case .locked, .needsStars:
             face
         }
     }

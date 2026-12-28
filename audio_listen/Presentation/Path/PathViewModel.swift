@@ -45,7 +45,6 @@ final class PathViewModel: ObservableObject {
     }
 
     var stages: [PathStage] { progress.stages }
-    var rule: PathPassRule { progress.rule }
 
     var selectedStage: PathStage? {
         stages.indices.contains(selectedStageIndex) ? stages[selectedStageIndex] : nil
@@ -108,6 +107,16 @@ final class PathViewModel: ObservableObject {
             detail: "Stage \(stage.number) sprint: \(Int(SprintRun.seconds)) seconds on its \(planned.items.count) notes. \(passes), and a miss costs only time.",
             items: planned.items,
             session: .sprint(makeSprintProgress(stage.id))
+        )
+    }
+
+    func stageFreePlayDrill(for stage: PathStage) -> FocusedDrill {
+        FocusedDrill(
+            origin: .path,
+            title: "Stage \(stage.number) free play",
+            detail: "The \(stage.items.count) notes of stage \(stage.number), untimed, for as long as you like. Only these are asked.",
+            items: stage.items,
+            session: nil
         )
     }
 

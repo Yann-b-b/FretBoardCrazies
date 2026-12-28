@@ -8,7 +8,6 @@ struct DrillHeader: View {
     let comboCount: Int
     let beltRank: BeltRank
     let todayCount: Int
-    let dayStreak: Int
     let beltPulse: Bool
     let beltBurst: Bool
 
@@ -55,7 +54,6 @@ struct DrillHeader: View {
                 beltRank: beltRank,
                 beltNaming: density.beltNaming,
                 todayCount: todayCount,
-                dayStreak: dayStreak,
                 beltPulse: beltPulse,
                 beltBurst: beltBurst
             )
@@ -84,7 +82,6 @@ private struct RankTag: View {
     let beltRank: BeltRank
     let beltNaming: BeltNaming
     let todayCount: Int
-    let dayStreak: Int
     let beltPulse: Bool
     let beltBurst: Bool
 
@@ -130,9 +127,6 @@ private struct RankTag: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .animation(Motion.bouncy, value: todayCount)
-            if dayStreak > 0 {
-                DayStreakBadge(count: dayStreak)
-            }
         }
         .padding(.leading, Spacing.small)
         .padding(.trailing, Spacing.large)

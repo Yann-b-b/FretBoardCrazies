@@ -14,6 +14,8 @@ final class SprintBestsInTests: SprintBestKeeping {
         bests["\(instrument.id).\(stageID)"] = score
         return true
     }
+
+    func everyBest() -> [Int] { Array(bests.values) }
 }
 
 final class PathLessonsInTests: PathLessonKeeping {
@@ -32,6 +34,6 @@ final class PathLessonsInTests: PathLessonKeeping {
 
 extension PathProgressBuilder {
     static var learningOnly: PathProgressBuilder {
-        PathProgressBuilder(sprintBests: SprintBestsInTests(), rule: .either)
+        PathProgressBuilder(sprintBests: SprintBestsInTests())
     }
 }

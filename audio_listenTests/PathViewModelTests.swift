@@ -26,12 +26,12 @@ struct PathViewModelTests {
         repository.save(stats, for: instrument)
     }
 
-    private func makeViewModel(_ instrument: Instrument = Instruments.guitar, rule: PathPassRule = .either) -> PathViewModel {
+    private func makeViewModel(_ instrument: Instrument = Instruments.guitar) -> PathViewModel {
         let bests = sprintBests
         return PathViewModel(
             instrument: instrument,
             progressRepository: repository,
-            progressBuilder: PathProgressBuilder(sprintBests: bests, rule: rule),
+            progressBuilder: PathProgressBuilder(sprintBests: bests),
             lessons: lessons,
             clock: PathTestClock(date: now),
             makeSessionProgress: { SessionProgress(tally: SessionTally(goal: SessionGoal.standard.correctAnswers)) },
@@ -43,7 +43,6 @@ struct PathViewModelTests {
         let viewModel = makeViewModel()
         #expect(viewModel.selectedStage == viewModel.stages[0])
         #expect(viewModel.lessonOnShow == PathLessons.readingAPrompt)
-        #expect(viewModel.rule == .either)
         #expect(viewModel.sessionGoal == SessionGoal.standard.correctAnswers)
     }
 
@@ -112,6 +111,18 @@ struct PathViewModelTests {
         #expect(drill.items == viewModel.stages[0].items + viewModel.stages[1].items)
         #expect(drill.items == viewModel.progress.unlockedItems)
         #expect(drill.detail.contains("\(drill.items.count) notes"))
+    }
+
+    @Test func freePlayOnAStageAsksOnlyThatStagesNotesUntimed() {
+        let viewModel = makeViewModel()
+        let region = viewModel.stages[1]
+        let boss = viewModel.stages[3]
+        let regionDrill = viewModel.stageFreePlayDrill(for: region)
+        #expect(regionDrill.origin == .path)
+        #expect(regionDrill.session == nil)
+        #expect(regionDrill.items == region.items)
+        #expect(regionDrill.title == "Stage 2 free play")
+        #expect(viewModel.stageFreePlayDrill(for: boss).items == boss.items)
     }
 
     @Test func thePathIsBuiltFromTheInstrumentItIsGiven() throws {

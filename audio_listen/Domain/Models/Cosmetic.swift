@@ -33,6 +33,7 @@ enum UnlockRule: Equatable {
     case belt(Belt)
     case gift(Int)
     case farGoal(String)
+    case stars(Int)
     case pro
 }
 
@@ -55,12 +56,12 @@ struct Cosmetic: Identifiable, Equatable {
 
 enum Cosmetics {
     static let rosewood = Cosmetic(id: "board-rosewood", slot: .fretboard, title: "Rosewood", unlock: .always)
-    static let maple = Cosmetic(id: "board-maple", slot: .fretboard, title: "Maple", unlock: .trophy(Achievements.hundredInADay.id))
-    static let walnut = Cosmetic(id: "board-walnut", slot: .fretboard, title: "Walnut", unlock: .trophy(Achievements.fiveHundredNotes.id))
-    static let cherry = Cosmetic(id: "board-cherry", slot: .fretboard, title: "Cherry", unlock: .trophy(Achievements.oneStringMastered.id))
-    static let ebony = Cosmetic(id: "board-ebony", slot: .fretboard, title: "Ebony", unlock: .trophy(Achievements.thousandNotes.id))
-    static let ocean = Cosmetic(id: "board-ocean", slot: .fretboard, title: "Ocean", unlock: .trophy(Achievements.fourStringsMastered.id))
-    static let forest = Cosmetic(id: "board-forest", slot: .fretboard, title: "Forest", unlock: .trophy(Achievements.hundredDayHabit.id))
+    static let maple = Cosmetic(id: "board-maple", slot: .fretboard, title: "Maple", unlock: .stars(5))
+    static let walnut = Cosmetic(id: "board-walnut", slot: .fretboard, title: "Walnut", unlock: .stars(12))
+    static let cherry = Cosmetic(id: "board-cherry", slot: .fretboard, title: "Cherry", unlock: .stars(20))
+    static let ebony = Cosmetic(id: "board-ebony", slot: .fretboard, title: "Ebony", unlock: .stars(32))
+    static let ocean = Cosmetic(id: "board-ocean", slot: .fretboard, title: "Ocean", unlock: .stars(45))
+    static let forest = Cosmetic(id: "board-forest", slot: .fretboard, title: "Forest", unlock: .stars(60))
     static let midnight = Cosmetic(id: "board-midnight", slot: .fretboard, title: "Midnight", unlock: .pro)
 
     static let orangeMarker = Cosmetic(id: "marker-orange", slot: .marker, title: "Orange", unlock: .always)
@@ -133,6 +134,27 @@ enum Cosmetics {
         noNeckwear, bandana, tealBandana, scarf, bowTie, senseiScarf, medal
     ]
 
+    static let trophyThatOnceUnlockedBoard = [
+        maple.id: Achievements.hundredInADay.id,
+        walnut.id: Achievements.fiveHundredNotes.id,
+        cherry.id: Achievements.oneStringMastered.id,
+        ebony.id: Achievements.thousandNotes.id,
+        ocean.id: Achievements.fourStringsMastered.id,
+        forest.id: Achievements.hundredDayHabit.id
+    ]
+
+    static func boardsOwnedThroughTrophies(in record: PlayerRecord) -> Set<String> {
+        let earnedTrophyIDs = Achievements.earnedIDs(in: record)
+        return Set(trophyThatOnceUnlockedBoard.filter { earnedTrophyIDs.contains($0.value) }.keys)
+    }
+
+    static func unlocked(byStarsRisingFrom starsBefore: Int, to starsNow: Int) -> [Cosmetic] {
+        all.filter { cosmetic in
+            guard case .stars(let needed) = cosmetic.unlock else { return false }
+            return starsBefore < needed && needed <= starsNow
+        }
+    }
+
     static let wardrobeRuleSummary = "Belts, gifts and far goals dress \(Gifts.recipientName). Every \(Gifts.questsPerGift) daily quests open a gift."
 
     static func options(for slot: CosmeticSlot) -> [Cosmetic] {
@@ -173,33 +195,52 @@ struct CollectionAccess: Equatable {
     let reachedFarGoalIDs: Set<String>
     let bestBelt: Belt
     let giftsOpened: Int
+    let pathStars: Int
+    let keptCosmeticIDs: Set<String>
     let isPro: Bool
 
-    init(earnedTrophyIDs: Set<String>, reachedFarGoalIDs: Set<String> = [], bestBelt: Belt, giftsOpened: Int, isPro: Bool) {
+    init(
+        earnedTrophyIDs: Set<String>,
+        reachedFarGoalIDs: Set<String> = [],
+        bestBelt: Belt,
+        giftsOpened: Int,
+        pathStars: Int = 0,
+        keptCosmeticIDs: Set<String> = [],
+        isPro: Bool
+    ) {
         self.earnedTrophyIDs = earnedTrophyIDs
         self.reachedFarGoalIDs = reachedFarGoalIDs
         self.bestBelt = bestBelt
         self.giftsOpened = giftsOpened
+        self.pathStars = pathStars
+        self.keptCosmeticIDs = keptCosmeticIDs
         self.isPro = isPro
     }
 
-    init(record: PlayerRecord, isPro: Bool) {
+    init(record: PlayerRecord, pathStars: Int, isPro: Bool) {
         self.init(
             earnedTrophyIDs: Achievements.earnedIDs(in: record),
             reachedFarGoalIDs: FarGoals.reachedIDs(in: record),
             bestBelt: record.bestBelt,
             giftsOpened: record.giftsOpened,
+            pathStars: pathStars,
+            keptCosmeticIDs: record.boardIDsKeptFromTrophies ?? [],
             isPro: isPro
         )
     }
 
     func isUnlocked(_ cosmetic: Cosmetic) -> Bool {
+        keptCosmeticIDs.contains(cosmetic.id) || meetsItsRule(cosmetic)
+    }
+
+    private func meetsItsRule(_ cosmetic: Cosmetic) -> Bool {
         switch cosmetic.unlock {
         case .always: true
         case .trophy(let id): earnedTrophyIDs.contains(id)
         case .belt(let belt): !belt.outranks(bestBelt)
         case .gift(let number): number <= giftsOpened
         case .farGoal(let id): reachedFarGoalIDs.contains(id)
+        case .stars(let needed): pathStars >= needed
         case .pro: isPro
         }
     }

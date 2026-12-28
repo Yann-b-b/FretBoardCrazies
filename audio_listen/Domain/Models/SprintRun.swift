@@ -38,6 +38,12 @@ struct SprintResult: Equatable {
     let isNewBest: Bool
     let reachedTarget: Bool
     let endedEarly: Bool
+    let totalStarsBefore: Int
+    let totalStars: Int
+
+    var boardsUnlocked: [Cosmetic] {
+        Cosmetics.unlocked(byStarsRisingFrom: totalStarsBefore, to: totalStars)
+    }
 }
 
 enum DrillSession {

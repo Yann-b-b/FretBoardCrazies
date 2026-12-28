@@ -8,7 +8,6 @@ struct PathView: View {
     @StateObject private var viewModel: PathViewModel
     @ObservedObject private var sessionUnderWay: SessionProgress
     private let hasSessionUnderWay: Bool
-    private let dayStreak: Int
 
     @EnvironmentObject private var notation: NotationSettings
 
@@ -32,7 +31,6 @@ struct PathView: View {
     init(
         makeViewModel: @escaping () -> PathViewModel,
         sessionUnderWay: SessionProgress?,
-        dayStreak: Int,
         onStartSession: @escaping (FocusedDrill) -> Void,
         onContinueSession: @escaping () -> Void,
         onFreePractice: @escaping () -> Void
@@ -42,7 +40,6 @@ struct PathView: View {
         self.onContinueSession = onContinueSession
         self.onFreePractice = onFreePractice
         hasSessionUnderWay = sessionUnderWay != nil
-        self.dayStreak = dayStreak
         _sessionUnderWay = ObservedObject(wrappedValue: sessionUnderWay ?? SessionProgress(tally: SessionTally(goal: SessionGoal.standard.correctAnswers)))
     }
 
@@ -58,7 +55,7 @@ struct PathView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 header
-                PathMapView(progress: progress, instrument: instrument, selectedStageIndex: viewModel.selectedStageIndex, dayStreak: dayStreak, onSelect: viewModel.select)
+                PathMapView(progress: progress, instrument: instrument, selectedStageIndex: viewModel.selectedStageIndex, onSelect: viewModel.select)
                     .id(progress.furthestStage?.index)
                 HStack(alignment: .top, spacing: Spacing.medium) {
                     if let lesson = viewModel.lessonOnShow {
@@ -150,22 +147,30 @@ struct PathView: View {
                     noteChipRow(stage.items, fit: .squeezedOntoOneRow)
                 }
             }
-            if status == .complete {
-                HStack(spacing: Spacing.medium) {
-                    Button("Practise these notes") { onStartSession(viewModel.unlockedNotesDrill()) }
+            if stage.kind == .boss, status != .locked {
+                stageNoteText(bossHolds(stage))
+            }
+            switch status {
+            case .complete:
+                HStack(spacing: Spacing.small) {
+                    stageFreePlayButton(for: stage)
+                    Button("All unlocked") { onStartSession(viewModel.unlockedNotesDrill()) }
                         .buttonStyle(.sticker(.quiet))
                         .fixedSize()
-                    Text(nextStarNote(for: stage))
-                        .font(Typeface.caption)
-                        .foregroundStyle(Palette.jade)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel("\(howItWasFinished(stage)). \(nextStarNote(for: stage))")
+                        .accessibilityHint("Free play, untimed, on every note of your finished stages")
                 }
-            } else {
-                Text(stageNote(for: stage, status: status))
-                    .font(Typeface.caption)
-                    .foregroundStyle(Palette.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
+            case .current:
+                HStack(spacing: Spacing.medium) {
+                    stageFreePlayButton(for: stage)
+                    stageNoteText("\(whatFinishes(stage)) Bonus: \(nextStarNote(for: stage).lowercased()).")
+                }
+            case .open:
+                HStack(spacing: Spacing.medium) {
+                    stageFreePlayButton(for: stage)
+                    stageNoteText("\(CompanionLook.name) comes back after stage \((progress.currentStage?.number ?? stage.number)). \(whatFinishes(stage))")
+                }
+            case .locked:
+                stageNoteText(whatOpens(stage))
             }
             Spacer(minLength: 0)
         }
@@ -197,10 +202,21 @@ struct PathView: View {
     }
 
     private func nextStarNote(for stage: PathStage) -> String {
-        guard let nextScore = PathStars.scoreForNextStar(afterBest: progress.sprintBest(of: stage)) else {
-            return "All \(PathStars.scores.count) stars"
-        }
-        return "Next star at \(nextScore)"
+        PathStarRow.nextStarNote(afterBest: progress.sprintBest(of: stage))
+    }
+
+    private func stageFreePlayButton(for stage: PathStage) -> some View {
+        Button("Free play") { onStartSession(viewModel.stageFreePlayDrill(for: stage)) }
+            .buttonStyle(.sticker(.quiet))
+            .fixedSize()
+            .accessibilityHint("Untimed, on this stage's \(stage.items.count) notes only")
+    }
+
+    private func stageNoteText(_ note: String) -> some View {
+        Text(note)
+            .font(Typeface.caption)
+            .foregroundStyle(Palette.inkSoft)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func noteChipRow(_ items: [DrillItemKey], fit: NoteChipFit) -> some View {
@@ -232,26 +248,10 @@ struct PathView: View {
         .background(Palette.inkFaint, in: .capsule)
     }
 
-    private func howItWasFinished(_ stage: PathStage) -> String {
-        progress.hasLearned(stage) && progress.rule != .sprintOnly
-            ? "\(progress.learnedCounts[stage.index]) of \(stage.items.count) learned"
-            : "Passed by its sprint"
-    }
-
-    private func stageNote(for stage: PathStage, status: PathStageStatus) -> String {
+    private func whatOpens(_ stage: PathStage) -> String {
         let holds = stage.kind == .boss ? "\(bossHolds(stage)) " : ""
-        let count = "\(progress.learnedCounts[stage.index]) of \(stage.items.count) learned."
-        switch status {
-        case .complete:
-            return howItWasFinished(stage)
-        case .current:
-            return "\(holds)\(count) \(whatFinishes(stage)) Today's session teaches it."
-        case .open:
-            return "\(holds)\(count) \(whatFinishes(stage)) \(CompanionLook.name) comes back to it after stage \((progress.currentStage?.number ?? stage.number))."
-        case .locked:
-            let waitingOn = progress.furthestStage.map { "stage \($0.number)" } ?? "the stage before"
-            return "\(holds)Opens when \(waitingOn) is finished. Score \(SprintRun.target) in its sprint to test out of it now."
-        }
+        let waitingOn = progress.furthestStage.map { "stage \($0.number)" } ?? "the stage before"
+        return "\(holds)Opens when \(waitingOn) is finished. Score \(SprintRun.target) in its sprint to test out of it now."
     }
 
     private func bossHolds(_ stage: PathStage) -> String {
@@ -261,12 +261,7 @@ struct PathView: View {
     }
 
     private func whatFinishes(_ stage: PathStage) -> String {
-        let needed = PathProgress.learnedNeeded(in: stage)
-        switch progress.rule {
-        case .learnThenStars: return "Learn \(needed) to finish it. Sprint for stars: \(nextStarNote(for: stage).lowercased())."
-        case .sprintOnly: return "Score \(SprintRun.target) in its sprint to finish this stage."
-        case .either: return "Learn \(needed) or score \(SprintRun.target) in its sprint to finish."
-        }
+        "Learn \(PathProgress.learnedNeeded(in: stage)) or sprint \(SprintRun.target) to finish."
     }
 
     private var sessionCard: some View {

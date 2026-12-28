@@ -7,6 +7,7 @@ struct SprintResultCard: View {
     let onReturn: () -> Void
 
     @Environment(\.activeStyle) private var activeStyle
+    @EnvironmentObject private var notices: UnlockNotices
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private static let buttonColumnWidth: CGFloat = 230
@@ -29,7 +30,12 @@ struct SprintResultCard: View {
         guard let nextStarScore = PathStars.scoreForNextStar(afterBest: result.best) else {
             return "\(SprintRun.target - result.score) short of the target of \(SprintRun.target)"
         }
-        return "Next star at \(nextStarScore), target \(SprintRun.target)"
+        let nextStar = PathStarRow.nextStarNote(afterBest: result.best)
+        return nextStarScore == SprintRun.target ? nextStar : "\(nextStar), \(SprintRun.target) for all \(PathStars.scores.count)"
+    }
+
+    private var boardsJustUnlocked: [Cosmetic] {
+        result.boardsUnlocked.filter { notices.newIDs.contains($0.id) }
     }
 
     var body: some View {
@@ -55,6 +61,11 @@ struct SprintResultCard: View {
                 Label(targetText, systemImage: result.reachedTarget ? "checkmark.circle.fill" : "flag.checkered")
                     .font(Typeface.body)
                     .foregroundStyle(result.reachedTarget ? Palette.jade : Palette.inkSoft)
+                if !boardsJustUnlocked.isEmpty {
+                    Label("New in Collection: \(boardsJustUnlocked.map(\.rewardName).joined(separator: ", "))", systemImage: "paintpalette.fill")
+                        .font(Typeface.body)
+                        .foregroundStyle(Palette.accent)
+                }
             }
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityElement(children: .combine)

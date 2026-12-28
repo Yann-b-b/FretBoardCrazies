@@ -54,5 +54,4 @@ extension AppTab {
 
 enum ReleaseScope {
     static let shippingTabs: [AppTab] = [.path, .drill, .toolbox, .progress, .achievements, .tuner, .settings]
-    static let pathPassRule = PathPassRule.learnThenStars
 }

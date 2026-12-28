@@ -21,15 +21,14 @@ struct GuidedPathTests {
     private func pathProgress(
         _ stages: [PathStage],
         _ stats: [DrillItemKey: ItemStats],
-        sprintBests: [Int: Int] = [:],
-        rule: PathPassRule = .either
+        sprintBests: [Int: Int] = [:]
     ) -> PathProgress {
-        PathProgress(stages: stages, stats: stats, sprintBests: sprintBests, rule: rule)
+        PathProgress(stages: stages, stats: stats, sprintBests: sprintBests)
     }
 
-    private func session(_ instrument: Instrument, _ stats: [DrillItemKey: ItemStats], rule: PathPassRule = .either) -> PathSession {
+    private func session(_ instrument: Instrument, _ stats: [DrillItemKey: ItemStats]) -> PathSession {
         PathSessionBuilder.build(
-            progress: pathProgress(GuidedPath.stages(for: instrument), stats, rule: rule),
+            progress: pathProgress(GuidedPath.stages(for: instrument), stats),
             stats: stats,
             universe: instrument.drillUniverse,
             now: now
@@ -290,8 +289,7 @@ struct GuidedPathTests {
                 stats[item] = ItemStats(box: box, attempts: Int.random(in: 0...6, using: &generator), correct: 1, lastReactionTime: 1.5,
                                         lastSeenAt: now.addingTimeInterval(-Double.random(in: 0...10, using: &generator) * secondsPerDay))
             }
-            let rule: PathPassRule = Bool.random(using: &generator) ? .either : .sprintOnly
-            let planned = session(instrument, stats, rule: rule)
+            let planned = session(instrument, stats)
             let unmet = planned.items.filter { (stats[$0]?.attempts ?? 0) == 0 }
             #expect(unmet.count <= PathSession.mostNewNotes)
             #expect(Set(unmet).isSubset(of: Set(planned.stage?.items ?? [])))

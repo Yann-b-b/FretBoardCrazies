@@ -14,6 +14,8 @@ private final class SprintBestsInMemory: SprintBestKeeping {
         bests["\(instrument.id).\(stageID)"] = score
         return true
     }
+
+    func everyBest() -> [Int] { Array(bests.values) }
 }
 
 struct SprintRunTests {
@@ -80,7 +82,7 @@ struct SprintProgressTests {
     @Test func timeUpStoresAndReportsANewBest() {
         let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 41))
         #expect(progress.finishIfOver(now: start.addingTimeInterval(60)))
-        #expect(progress.result == SprintResult(score: 41, best: 41, isNewBest: true, reachedTarget: false, endedEarly: false))
+        #expect(progress.result == SprintResult(score: 41, best: 41, isNewBest: true, reachedTarget: false, endedEarly: false, totalStarsBefore: 0, totalStars: 2))
         #expect(progress.secondsLeft == 0)
         #expect(bests.best(forStage: 2, instrument: Instruments.guitar) == 41)
     }
@@ -89,7 +91,7 @@ struct SprintProgressTests {
         _ = bests.record(score: 50, forStage: 2, instrument: Instruments.guitar)
         let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 41))
         progress.finish(now: start)
-        #expect(progress.result == SprintResult(score: 41, best: 50, isNewBest: false, reachedTarget: false, endedEarly: true))
+        #expect(progress.result == SprintResult(score: 41, best: 50, isNewBest: false, reachedTarget: false, endedEarly: true, totalStarsBefore: 2, totalStars: 2))
         #expect(progress.best == 50)
     }
 
@@ -97,7 +99,7 @@ struct SprintProgressTests {
         let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 60))
         progress.finish(now: start)
         progress.finish(now: start)
-        #expect(progress.result == SprintResult(score: 60, best: 60, isNewBest: true, reachedTarget: true, endedEarly: true))
+        #expect(progress.result == SprintResult(score: 60, best: 60, isNewBest: true, reachedTarget: true, endedEarly: true, totalStarsBefore: 0, totalStars: 3))
         #expect(!progress.recordCorrect(now: start))
     }
 
