@@ -1715,3 +1715,26 @@ read as off).
 **Touches:** `DrillAnswerFeedback`, `DrillPromptView`, `DrillControlRow`, `DrillView`,
 `ComboBadge`, `ComboEscalation`, `DrillHeader`, `SpaceDepth`, `SpaceFlight`, `SpaceBackdrop`,
 `ComboJiggle`, `ComboJiggleEffect`, `SettingsView`, the frame and walkthrough catalogues.
+
+## 2026-12-28 — Integration of the second pass: the ringed planet starts beside the prompt, the settings walk scrolls back to the reminder
+**Choice:** Two things were changed while capturing the merged second pass on `next-roots`:
+- The ringed planet now starts its first flight on a heading of -2.41 at a nearness of 0.565 (was
+  -2.5 and 0.62). In the still frames of the 300 and 2000 combo steps it sits in the gap between
+  Riff and the prompt, under the header, and no longer half behind the "Fretboard Drill" capsule.
+  In motion it still drifts outward and passes behind whatever lies on its way.
+- The `settings` scenario scrolls to the end again after the `left-handed` frame. "Space mode" is
+  now the last row of the Game panel, so scrolling to "Left-handed" leaves "Daily reminder" below
+  the screen and the walk stopped there. The `left-handed` expect text names the new row.
+- `settings-space-mode` keeps its 330-point scroll: it shows the whole Game panel in both frames.
+  A try at 300 cut the "Space mode" row off and was put back.
+**Why:** An earlier round had already moved the planet clear of the title on purpose; the new
+flight geometry undid that in the stills. The settings walk failed outright on the first full run.
+**Considered:** Leaving the planet where the flight put it (it moves anyway, but the still frame is
+what gets reviewed and the title capsule cut it in half). Tapping "Daily reminder" before
+"Left-handed" (changes what the `left-handed` frame shows next to it).
+**Prompted by:** The full frame capture after the three second-pass branches were merged. In that
+run `light/welcome--first-launch` came out black and four Progress coach frames landed short of
+their scroll; a second capture of those scenarios matched the approved frames, so they were
+harness flakes and nothing was approved for them. Every frame that scrolls Settings to its end
+sits about 7 points higher than before, the same in all twelve frames and in both captures.
+**Touches:** `SpaceBackdrop.swift`, `FrameCatalogue.swift`, `frames/approved/` (276 frames).
