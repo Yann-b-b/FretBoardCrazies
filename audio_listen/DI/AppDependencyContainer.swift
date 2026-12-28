@@ -153,7 +153,9 @@ final class AppDependencyContainer {
             instrument: instrument,
             focusItems: scope.focusItems,
             sprint: sprint,
-            handsFree: makeHandsFreeCoordinator(for: focusedDrill)
+            handsFree: makeHandsFreeCoordinator(for: focusedDrill),
+            notePlayer: makeNotePlayer(),
+            playsNotesOnTap: { TapSoundStore().playsNotesOnTap }
         )
     }
 

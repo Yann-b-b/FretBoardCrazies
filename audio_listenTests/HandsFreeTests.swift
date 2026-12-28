@@ -145,16 +145,6 @@ struct SpokenPromptTests {
     @Test func aStringPastTheNamedOnesIsSpokenByNumber() {
         #expect(SpokenPrompt.stringName(9) == "string 9")
     }
-
-    @Test func wrongNoteIsNamedWithoutItsOctave() {
-        #expect(SpokenPrompt.wrongNote(Note(.fSharp, octave: 3), style: .letters) == "That was F sharp")
-        #expect(SpokenPrompt.wrongNote(Note(.g, octave: 3), style: .solfege) == "That was sol")
-    }
-
-    @Test func rightCarriesAnAnnouncementWhenThereIsOne() {
-        #expect(SpokenPrompt.right(followedBy: nil) == "Right")
-        #expect(SpokenPrompt.right(followedBy: "Quest done") == "Right. Quest done")
-    }
 }
 
 struct HandsFreeSettingsStoreTests {
@@ -220,50 +210,119 @@ struct HandsFreeDrillTests {
         #expect(drill.reactionTimeShown == 0.75)
     }
 
-    @Test func rightAnswerSaysRightThenTheNextPrompt() async {
+    @Test func rightAnswerIsNotSpokenAndTheNextPromptFollowsTheUsualHold() async {
         let drill = HandsFreeDrill()
         drill.viewModel.start()
         let first = drill.promptOnScreen
         drill.speaker.finishSpeaking()
         await drill.play(first?.targetNote)
-        #expect(drill.speaker.spoken.last == "Right")
-        #expect(drill.scheduler.requestedDelays.isEmpty)
+        #expect(drill.speaker.spoken.count == 1)
+        #expect(!drill.viewModel.isSpeaking)
         #expect(drill.reactionTimeShown != nil)
-        drill.speaker.finishSpeaking()
+        #expect(drill.scheduler.requestedDelays.last == DrillPacing.sessionHoldAfterCorrectSeconds)
+        drill.scheduler.firePendingAfter()
         #expect(drill.promptOnScreen != nil)
         #expect(drill.promptOnScreen != first)
-        #expect(drill.speaker.spoken.last == drill.spokenText(for: drill.promptOnScreen))
+        #expect(drill.speaker.spoken == [drill.spokenText(for: first), drill.spokenText(for: drill.promptOnScreen)])
     }
 
-    @Test func wrongNoteIsNamedOnceAndListeningWaitsForIt() async {
+    @Test func wrongNoteIsNotSpokenAndListeningGoesOn() async {
         let drill = HandsFreeDrill()
         drill.viewModel.start()
         let prompt = drill.promptOnScreen
         drill.speaker.finishSpeaking()
         await drill.playWrongNote(Note(.c, octave: 5))
-        #expect(drill.speaker.spoken.last == "That was C")
+        #expect(drill.viewModel.detectedNote == Note(.c, octave: 5))
+        #expect(drill.speaker.spoken.count == 1)
+        #expect(!drill.viewModel.isSpeaking)
+        await drill.play(prompt?.targetNote)
+        #expect(drill.reactionTimeShown != nil)
+        #expect(drill.speaker.spoken.count == 1)
+    }
+
+    @Test func unansweredPromptIsSaidOnceMoreAfterSixSeconds() async {
+        let drill = HandsFreeDrill()
+        drill.viewModel.start()
+        let prompt = drill.promptOnScreen
+        #expect(drill.scheduler.requestedDelays.isEmpty)
+        drill.speaker.finishSpeaking()
+        #expect(drill.scheduler.requestedDelays == [6])
+        drill.scheduler.firePendingAfter()
+        #expect(drill.speaker.spoken == [drill.spokenText(for: prompt), drill.spokenText(for: prompt)])
         #expect(drill.viewModel.isSpeaking)
         await drill.play(prompt?.targetNote)
         #expect(drill.promptOnScreen == prompt)
         drill.speaker.finishSpeaking()
-        await drill.playWrongNote(Note(.c, octave: 5))
-        await drill.playWrongNote(Note(.d, octave: 5))
-        #expect(drill.speaker.spoken.count == 2)
         #expect(!drill.viewModel.isSpeaking)
+        #expect(drill.scheduler.requestedDelays == [6])
+        drill.scheduler.firePendingAfter()
+        #expect(drill.speaker.spoken.count == 2)
         await drill.play(prompt?.targetNote)
         #expect(drill.reactionTimeShown != nil)
     }
 
-    @Test func wrongNoteIsNamedAgainOnTheNextPrompt() async {
+    @Test func reactionTimeOfARepeatedPromptStillCountsFromItsFirstSaying() async {
+        let drill = HandsFreeDrill()
+        drill.viewModel.start()
+        let prompt = drill.promptOnScreen
+        drill.speaker.finishSpeaking()
+        drill.clock.advance(by: 6)
+        drill.scheduler.firePendingAfter()
+        drill.clock.advance(by: 1.5)
+        drill.speaker.finishSpeaking()
+        drill.clock.advance(by: 0.5)
+        await drill.play(prompt?.targetNote)
+        #expect(drill.reactionTimeShown == 8)
+    }
+
+    @Test func aWrongNoteDoesNotCountAsAnAnswerSoThePromptIsStillRepeated() async {
+        let drill = HandsFreeDrill()
+        drill.viewModel.start()
+        let prompt = drill.promptOnScreen
+        drill.speaker.finishSpeaking()
+        await drill.playWrongNote()
+        drill.scheduler.firePendingAfter()
+        #expect(drill.speaker.spoken == [drill.spokenText(for: prompt), drill.spokenText(for: prompt)])
+    }
+
+    @Test func anAnsweredPromptIsNotRepeated() async {
+        let drill = HandsFreeDrill()
+        drill.viewModel.start()
+        let first = drill.promptOnScreen
+        drill.speaker.finishSpeaking()
+        await drill.play(first?.targetNote)
+        drill.scheduler.firePendingAfter()
+        #expect(drill.speaker.spoken.filter { $0 == drill.spokenText(for: first) }.count == 1)
+    }
+
+    @Test func aSkippedPromptIsNotRepeated() {
+        let drill = HandsFreeDrill()
+        drill.viewModel.start()
+        let first = drill.promptOnScreen
+        drill.speaker.finishSpeaking()
+        drill.viewModel.skip()
+        drill.scheduler.firePendingAfter()
+        #expect(drill.speaker.spoken == [drill.spokenText(for: first), drill.spokenText(for: drill.promptOnScreen)])
+    }
+
+    @Test func anEndedDrillRepeatsNothing() {
         let drill = HandsFreeDrill()
         drill.viewModel.start()
         drill.speaker.finishSpeaking()
-        await drill.playWrongNote()
+        drill.viewModel.stop()
+        drill.scheduler.firePendingAfter()
+        #expect(drill.speaker.spoken.count == 1)
+        #expect(drill.viewModel.state == .idle)
+    }
+
+    @Test func turningHandsFreeOffBeforeTheSixSecondsLeavesThePromptUnrepeated() {
+        let drill = HandsFreeDrill()
+        drill.viewModel.start()
         drill.speaker.finishSpeaking()
-        drill.viewModel.skip()
-        drill.speaker.finishSpeaking()
-        await drill.playWrongNote()
-        #expect(drill.speaker.spoken.filter { $0 == "That was C" }.count == 2)
+        drill.box.settings.isEnabled = false
+        drill.viewModel.handsFreeWasSwitched()
+        drill.scheduler.firePendingAfter()
+        #expect(drill.speaker.spoken.count == 1)
     }
 
     @Test func endStopsTheSpeechAtOnce() {
@@ -305,19 +364,6 @@ struct HandsFreeDrillTests {
         #expect(drill.scheduler.requestedDelays == [DrillPacing.sessionHoldAfterCorrectSeconds])
     }
 
-    @Test func turningItOffWhileRightIsBeingSaidMovesOn() async {
-        let drill = HandsFreeDrill()
-        drill.viewModel.start()
-        let first = drill.promptOnScreen
-        drill.speaker.finishSpeaking()
-        await drill.play(first?.targetNote)
-        drill.box.settings.isEnabled = false
-        drill.viewModel.handsFreeWasSwitched()
-        #expect(!drill.speaker.isSpeaking)
-        #expect(drill.promptOnScreen != nil)
-        #expect(drill.promptOnScreen != first)
-    }
-
     @Test func nothingIsSpokenWhenHandsFreeIsOff() async {
         let drill = HandsFreeDrill()
         drill.box.settings.isEnabled = false
@@ -326,6 +372,7 @@ struct HandsFreeDrillTests {
         await drill.playWrongNote()
         await drill.play(prompt?.targetNote)
         #expect(drill.speaker.spoken.isEmpty)
+        #expect(!drill.scheduler.requestedDelays.contains(HandsFreeSettings.secondsBeforeAnUnansweredPromptIsRepeated))
         #expect(!drill.viewModel.isHandsFree)
         #expect(drill.reactionTimeShown != nil)
     }
@@ -353,15 +400,14 @@ struct HandsFreeDrillTests {
         #expect(!drill.viewModel.isSpeaking)
     }
 
-    @Test func sprintGoesStraightToTheNextPromptWithoutSayingRight() async {
+    @Test func sprintGoesStraightToTheNextPrompt() async {
         let drill = HandsFreeDrill(sprints: true)
         drill.viewModel.start()
         let first = drill.promptOnScreen
         drill.speaker.finishSpeaking()
         await drill.play(first?.targetNote)
-        #expect(!drill.speaker.spoken.contains("Right"))
         #expect(drill.promptOnScreen != first)
-        #expect(drill.speaker.spoken.last == drill.spokenText(for: drill.promptOnScreen))
+        #expect(drill.speaker.spoken == [drill.spokenText(for: first), drill.spokenText(for: drill.promptOnScreen)])
         #expect(drill.sprint?.correctCount == 1)
     }
 
@@ -379,17 +425,11 @@ struct HandsFreeDrillTests {
 struct HandsFreeCoordinatorTests {
     private let speaker = FakePromptSpeaker()
     private let box = SettingsBox()
+    private let prompt = DrillPrompt(direction: .findPosition, targetNote: Note(.a, octave: 2), string: 6)
 
     private func makeCoordinator() -> HandsFreeCoordinator {
         let box = box
         return HandsFreeCoordinator(speaker: speaker, settings: { box.settings }, notationStyle: { box.style })
-    }
-
-    @Test func announcementIsSpokenInItsShortFormAfterRight() {
-        let coordinator = makeCoordinator()
-        coordinator.sayRight(announcement: .sessionGoalReached(goal: 30)) {}
-        coordinator.sayRight(announcement: .trophyEarned(title: "First steps")) {}
-        #expect(speaker.spoken == ["Right. Goal of 30 reached", "Right. Trophy earned"])
     }
 
     @Test func aStoppedUtteranceNeverReportsThatItFinished() {
@@ -397,7 +437,7 @@ struct HandsFreeCoordinatorTests {
         var lateFinish: (() -> Void)?
         let lateSpeaker = LateFinishingSpeaker { lateFinish = $0 }
         let coordinator = HandsFreeCoordinator(speaker: lateSpeaker, settings: { HandsFreeSettings(isEnabled: true, rate: .normal) }, notationStyle: { .letters })
-        coordinator.sayRight(announcement: nil) { finishedCount += 1 }
+        coordinator.sayPrompt(prompt) { finishedCount += 1 }
         coordinator.stop()
         lateFinish?()
         #expect(finishedCount == 0)
@@ -408,9 +448,15 @@ struct HandsFreeCoordinatorTests {
         let coordinator = makeCoordinator()
         var reports: [Bool] = []
         coordinator.onSpeakingChange = { reports.append($0) }
-        coordinator.sayRight(announcement: nil) {}
+        coordinator.sayPrompt(prompt) {}
         speaker.finishSpeaking()
         #expect(reports == [true, false])
+    }
+
+    @Test func onlyTheNoteAndItsStringAreEverSpoken() {
+        let coordinator = makeCoordinator()
+        coordinator.sayPrompt(prompt) {}
+        #expect(speaker.spoken == ["A, sixth string"])
     }
 
     @Test func theSilentSpeakerFinishesAtOnce() {

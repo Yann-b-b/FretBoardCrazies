@@ -4,6 +4,7 @@ struct SettingsView: View {
     @AppStorage(GameSettingsKeys.countdownEnabled) private var countdownEnabled = false
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @AppStorage(GameSettingsKeys.leftHanded) private var leftHanded = false
+    @AppStorage(GameSettingsKeys.playNotesOnTap) private var playNotesOnTap = TapSoundStore.playsNotesUntilChosen
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
     @AppStorage(GameSettingsKeys.sessionGoal) private var sessionGoal = SessionGoal.standard
     @EnvironmentObject private var notation: NotationSettings
@@ -51,6 +52,8 @@ struct SettingsView: View {
                         settingToggle("Countdown", detail: "3-2-1 before each prompt", isOn: $countdownEnabled)
                         rowDivider
                         settingToggle("Touch mode", detail: "Tap notes instead of playing", isOn: $touchMode)
+                        rowDivider
+                        settingToggle("Play notes on tap", detail: "A right tap in touch mode sounds its note", isOn: $playNotesOnTap)
                         rowDivider
                         settingToggle("Left-handed", detail: "Mirror every fretboard, nut on the right", isOn: $leftHanded)
                     }

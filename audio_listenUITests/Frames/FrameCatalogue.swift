@@ -200,14 +200,21 @@ enum FrameCatalogue {
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("top", expect: "Seven icons in the nav rail, all on screen, instrument tiles with sprites (guitar included) and the first options, labels not truncated")
             try walker.scrollDown(points: 260)
-            try walker.capture("middle", expect: "The middle of Settings: the Game options including the 'Path session goal' row with its choices, labels in full, nothing hidden under the nav rail")
+            try walker.capture("middle", expect: "The middle of Settings: the 'Path session goal' row with its choices above the Game panel, whose rows read Countdown, Touch mode (on) and 'Play notes on tap' (on), labels in full, nothing hidden under the nav rail")
             try walker.scrollToEnd()
             try walker.capture("scrolled", expect: "The end of Settings down to the Pro row: the 'Speech rate' row of the Hands-free panel with Normal selected, the Advanced row under 'More', and a 'Practice reminder' panel whose 'Daily reminder' switch is off and shows no time, nothing hidden under the nav rail")
             try walker.turnOnSwitch("Left-handed")
-            try walker.capture("left-handed", expect: "Game section with a 'Left-handed' row under Touch mode, its switch on, its caption on one line; under it the Hands-free panel, its switch off and greyed with the line saying hands-free needs the microphone, and the Speech rate row")
+            try walker.capture("left-handed", expect: "Game section with a 'Left-handed' row under 'Play notes on tap', its switch on, its caption on one line; under it the Hands-free panel, its switch off and greyed with the line saying hands-free needs the microphone, and the Speech rate row")
             try walker.tapSwitch("Daily reminder", effect: .changesThePicture)
             try walker.scrollToEnd()
             try walker.capture("reminder-on", expect: "'Daily reminder' switch on, a 'Remind me at' row under it with a time of 7:00 PM, no permission notice, Pro row still at the end, nothing cut off")
+        },
+        FrameScenario(name: "settings-tap-sound") { walker in
+            try walker.tapButton("Settings", effect: .selectsTheButton)
+            try walker.scrollDown(points: 330)
+            try walker.capture("on", expect: "The whole Game panel with four rows in this order: Countdown, Touch mode (on), 'Play notes on tap' and Left-handed. 'Play notes on tap' has its switch on and the caption 'A right tap in touch mode sounds its note' on one line, dividers between all four rows, nothing clipped")
+            try walker.tapSwitch("Play notes on tap", effect: .changesThePicture)
+            try walker.capture("off", expect: "The same Game panel with the 'Play notes on tap' switch off and grey; Touch mode still on, every other row unchanged")
         },
         FrameScenario(name: "settings-reminder-denied", fixture: FrameFixtureConfiguration(habit: FrameFixtureConfiguration.Habit(notificationsDenied: true))) { walker in
             try walker.tapButton("Settings", effect: .selectsTheButton)
