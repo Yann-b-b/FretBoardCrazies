@@ -1304,3 +1304,18 @@ in `docs/research/2026-12-28-fretboard-learning-order.md`; the order itself is n
 **Considered:** Requiring a star while keeping old unlocks (two kinds of finished stage).
 **Prompted by:** The owner's second set of answers on 2026-12-28.
 **Touches:** The draft spec; `SpokenPrompt.swift`, `HandsFreeCoordinator`, `ToolboxUnlock.swift`.
+
+## 2026-12-28 — One build on the roots-first order, adapted per instrument
+**Choice:** The next round is a single build. The Path teaches the two root strings first,
+naturals before accidentals, then the other strings as octaves of those, and closes with
+one-note-on-every-string drilling. Each instrument gets its own order from the strings that
+hold its chord roots. Stars unlock fretboard colours. Hands-free speaks note and string only.
+The day streak moves to the opening screen.
+**Why:** The research (`docs/research/2026-12-28-fretboard-learning-order.md`) found a majority
+for these parts and treats string-first and note-first as two halves of one method; this order
+gives every stage a reason that leads to chords.
+**Considered:** Three variants (roots first, one note everywhere, zones); zones reach barre
+roots last, and note-first leaves beginners searching.
+**Prompted by:** The owner's choice on 2026-12-28.
+**Touches:** `Domain/Models/GuidedPath.swift` and the per-instrument stage lists, `Cosmetic.swift`,
+`SpokenPrompt.swift`.

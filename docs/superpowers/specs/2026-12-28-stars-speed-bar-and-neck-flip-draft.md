@@ -111,3 +111,16 @@ mascot into the Path header as a flame with the day count and the seven day-dots
 
 Anything pushed or merged. A task plan follows once the research is in and the owner has
 chosen.
+
+## Owner's third answers, 2026-12-28
+
+These override anything above that disagrees.
+
+- One build, not three. Order A, roots first then octaves, with the one-note-everywhere drill
+  as its closing stages.
+- The order differs by instrument: each one starts on the strings that hold its chord roots.
+- Hands-free speaks the note and the string, and nothing after the answer.
+- Stars unlock fretboard colours.
+- Day streak: not the Path-header flame. It goes on the opening screen, small. Design open.
+- With one build, the three space-mode strengths become a choice for the owner to make on the
+  phone rather than three branches.
