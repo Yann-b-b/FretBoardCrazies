@@ -80,10 +80,10 @@ enum FrameCatalogue {
             try walker.capture("counting", after: 0.2, expect: "Countdown number in the control row, about the size of the prompt letter, with the upcoming prompt above a fully visible fretboard")
         },
         comboScenario(name: "combo-small-flame", startingCombo: 1, expect: "Small flame and '2 combo' badge in the header, fretboard not shifted"),
-        comboScenario(name: "combo-tier-one-peak", startingCombo: 13, expect: "Small flame held at the left end of its widest wiggle with '14 combo' in full, gap between flame and number, title in full; the belt tag makes room by reading 'White' without the word 'belt', then Today 1 and nothing after it"),
+        comboScenario(name: "combo-tier-one-peak", startingCombo: 13, expect: "Small flame held at the left end of its widest wiggle with '14 combo' in full, gap between flame and number, title in full; the belt tag reads 'White belt' in full, then Today 1 and nothing after it"),
         comboScenario(name: "combo-large-flame", startingCombo: 14, expect: "Large calm flame with '15 combo'"),
         comboScenario(name: "combo-re-energised", startingCombo: 24, expect: "Large flame with '25 combo', held still where its wiggle starts again"),
-        comboScenario(name: "combo-rainbow", startingCombo: 49, expect: "Rainbow number and a flame held at the left end of its wiggle with '50 combo' in full, title in full; the belt tag makes room by reading 'White' without the word 'belt', nothing in the header touching"),
+        comboScenario(name: "combo-rainbow", startingCombo: 49, expect: "Rainbow number and a flame held at the left end of its wiggle with '50 combo' in full, title in full; the belt tag reads 'White belt' in full, nothing in the header touching"),
         FrameScenario(name: "belt-promotion", fixture: FrameFixtureConfiguration(progress: .nearYellowBelt)) { walker in
             try walker.capture("before", expect: "White belt in the header tag")
             try walker.tapButton("Start", effect: .shows("End"))
@@ -366,7 +366,7 @@ enum FrameCatalogue {
             try walker.capture("path", expect: "After the welcome choice a new player lands on the Path: Path selected first in the rail, '0 of 25 stages', a trail of stage signposts with Riff standing at stage 1, three star outlines under every stop, and a fourth stop on a large amber sunburst badge named 'Boss' with a crown, a 'Free practice' button in the header, Riff's lesson card 'Reading a prompt' with two short sentences and a 'Got it' button under Riff where the stage card will be, the card ending above the bottom of the screen, and a 'Today's session' card with a 'Start session' button and a quiet 'Sprint' button side by side fully on screen, session goal of 30 named")
         },
         FrameScenario(name: "path-first-session", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
-            try walker.capture("map", expect: "0 of 25 stages done, Riff at stage 1 which carries the 'current' signpost, later stages locked, three star outlines under every stop and each stop's name and learned count on one line, the fourth stop on a clearly larger sunburst badge, named 'Boss' with a crown and '0/12', the stage card naming its four notes, with a 'Free play' button and lines beside it saying to learn 3 or sprint 60 to finish, bonus 10 for one star, today's session teaches it, with a small 'Lesson' link with a book at the top right and no lesson card, both cards ending above the bottom of the screen, nothing clipped, no Pro lock anywhere")
+            try walker.capture("map", expect: "0 of 25 stages done, Riff at stage 1 which carries the 'current' signpost, later stages locked, three star outlines under every stop and each stop's name and learned count on one line, the fourth stop on a clearly larger sunburst badge, named 'Boss' with a crown and '0/12', the stage card naming its four notes, with a 'Free play' button and lines beside it saying to learn 3 or sprint 60 to finish, bonus 10 for one star, in three lines, with a small 'Lesson' link with a book at the top right and no lesson card, both cards ending above the bottom of the screen, nothing clipped, no Pro lock anywhere")
             try walker.tapButton("Start session", effect: .shows("Start"))
             try walker.capture("setup", expect: "Drill selected in the rail, title 'Session' with a '0 / 30' session tag in the header, a sentence saying which stage and how many notes are new, 'Free practice' and 'Back to the Path' in full, dots only on the session's notes, Start button")
             try walker.tapButton("Start", effect: .shows("End"))
@@ -379,7 +379,7 @@ enum FrameCatalogue {
             try walker.capture("under-way", expect: "Path selected in the rail, no streak tag on the map, session card titled 'Session under way' with '1 of 30 notes right so far', 'Continue' and 'Restart' buttons side by side, labels in full")
         },
         FrameScenario(name: "path-started", fixture: FrameFixtureConfiguration(progress: .pathStarted, startingTab: .path)) { walker in
-            try walker.capture("map", expect: "2 stages done with 'done' signposts, Riff standing at stage 3, the stage card for stage 3 with one note part-learned, a 'Free play' button and lines beside it saying to learn 3 or sprint 60 to finish, bonus 10 for one star, today's session teaches it, all above the bottom of the card, a small 'Lesson' link at the card's top right, session card listing new notes, notes from this stage and reviews above 'Start session' and 'Sprint', the stage card with three star outlines and no other tag at the right of its title")
+            try walker.capture("map", expect: "2 stages done with 'done' signposts, Riff standing at stage 3, the stage card for stage 3 with one note part-learned, a 'Free play' button and lines beside it saying to learn 3 or sprint 60 to finish, bonus 10 for one star, in three lines, all above the bottom of the card, a small 'Lesson' link at the card's top right, session card listing new notes, notes from this stage and reviews above 'Start session' and 'Sprint', the stage card with three star outlines and no other tag at the right of its title")
             try walker.tapButton("Stage 1", effect: .changesThePicture)
             try walker.capture("done-stage", expect: "Stage 1 selected, its four notes all learned, 'Free play' and 'All unlocked' buttons side by side, both in full, a small 'Lesson' link at the top right, the card ending above the bottom of the screen")
             try walker.tapButton("Stage 5", effect: .changesThePicture)
@@ -388,7 +388,7 @@ enum FrameCatalogue {
         FrameScenario(name: "path-ahead", fixture: FrameFixtureConfiguration(progress: .pathAhead, startingTab: .path)) { walker in
             try walker.capture("map", expect: "Stages 1 and 3 done (stage 3 through free practice), Riff standing at stage 4, the 'Boss' stop on its sunburst badge, and never behind a finished stage, stage 2 carrying the 'current' signpost that today's session teaches, the boss open with '8/12'")
             try walker.tapButton("Stage 4", effect: .changesThePicture)
-            try walker.capture("open-stage", expect: "Stage 4 card titled 'Boss' with no note chips, a line saying it holds every note of this chapter on the Low E, A, D strings, then a 'Free play' button with lines beside it saying to learn 9 or sprint 60 to finish, bonus 10 for one star, and that Riff comes back after stage 2; a small 'Lesson' link at its top right; nothing below the bottom of the screen")
+            try walker.capture("open-stage", expect: "Stage 4 card titled 'Boss' with no note chips, a line saying it holds every note of this chapter on the Low E, A, D strings, then a 'Free play' button with lines beside it saying that Riff comes back after stage 2 and to learn 9 or sprint 60 to finish, in three lines; a small 'Lesson' link at its top right; nothing below the bottom of the screen")
         },
         FrameScenario(
             name: "path-session-goal",
@@ -445,7 +445,7 @@ enum FrameCatalogue {
             try walker.scrollDown(points: wardrobeEndPoints)
             try walker.capture("far-goals", expect: "Near the end of the page: the Neck row and the far goals in two columns (notes, days, black belts, Path, golden feathers), each with a bar, a count and the outfit it brings, no label cut short")
             try walker.tapButton("Looks", effect: .selectsTheButton)
-            try walker.capture("looks", expect: "Three groups Fretboard, Markers, Flame; a star tag reading 0 and the two-line rule beside the title; defaults in use; the six star boards locked, each reading its total 'on the Path' over '0 / 5', '0 / 12' and so on in full; markers and flames locked naming their trophy in full; Midnight and Golden showing a quiet Pro lock")
+            try walker.capture("looks", expect: "Three groups Fretboard, Markers, Flame; beside the Fretboard heading one line in full saying boards open with Path stars counted on every instrument, 'You have 0' and that Pro adds one, and beside Markers 'Markers come with trophies.'; defaults in use; the six star boards locked, each reading '0 / 5 stars', '0 / 12 stars' and so on over 'on the Path' in full; markers and flames locked; Midnight and Golden showing a quiet Pro lock")
         },
         FrameScenario(name: "collection-part-earned", fixture: FrameFixtureConfiguration(progress: .midway, collection: .partEarned), launchArguments: dressedArguments) { walker in
             try walker.capture("drill", expect: "Daily-quest strip with two of three rings filled, Today count 12, teal Riff not yet visible")
@@ -471,7 +471,7 @@ enum FrameCatalogue {
             try walker.scrollDown(points: wardrobeEndPoints)
             try walker.capture("riff-scrolled", expect: "Near the end of the Riff page: Neck row and the far goals, labels in full")
             try walker.tapButton("Looks", effect: .selectsTheButton)
-            try walker.capture("looks", expect: "Everything unlocked except Midnight board and Golden flame: the six boards read 'Yours' although the star tag reads 0, because this player owned them through trophies before boards moved to stars")
+            try walker.capture("looks", expect: "Everything unlocked except Midnight board and Golden flame: the six boards read 'Yours' although the Fretboard line says 'You have 0', because this player owned them through trophies before boards moved to stars")
             try walker.tapButton("Midnight board", effect: .shows("Restore purchases"))
             try walker.capture("paywall", expect: "The Pro paywall opened from a locked look")
         },

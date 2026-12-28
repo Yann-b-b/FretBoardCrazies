@@ -19,7 +19,7 @@ extension FrameCatalogue {
             try walker.capture("drill", expect: "A small accent dot on the Collection icon in the nav rail: the 14 Path stars opened two boards the player has not looked at yet")
             try walker.tapButton("Collection", effect: .selectsTheButton)
             try walker.tapButton("Looks", effect: .selectsTheButton)
-            try walker.capture("looks", expect: "Beside the title a small tag with an amber star and 14, then two lines saying Path stars from every instrument open boards, trophies open markers and flames and Pro adds a board and a flame, nothing cut short; Maple and Walnut read 'Yours' with a 'New' tag; Cherry, Ebony, Ocean and Forest are locked and read '20 stars on the Path' over '14 / 20', then 32, 45 and 60 the same way, each on two lines in full; Midnight shows Pro; markers and flames still name their trophy")
+            try walker.capture("looks", expect: "Beside the Fretboard heading one line in full: 'Boards open with Path stars, counted on every instrument. You have 14. Pro adds one.'; beside Markers 'Markers come with trophies.'; Maple and Walnut read 'Yours' with a 'New' tag; Cherry, Ebony, Ocean and Forest are locked and read '14 / 20 stars' over 'on the Path', then 32, 45 and 60 the same way, each on two lines in full; Midnight shows Pro")
             try walker.tapButton("Walnut board", effect: .changesThePicture)
             try walker.capture("chosen", expect: "The Walnut tile outlined and reading 'In use', Rosewood back to 'Yours'")
         },
@@ -29,7 +29,7 @@ extension FrameCatalogue {
         ) { walker in
             try walker.tapButton("Collection", effect: .selectsTheButton)
             try walker.tapButton("Looks", effect: .selectsTheButton)
-            try walker.capture("looks", expect: "A player who earned the 500 notes trophy before boards moved to stars: the star tag reads 0, yet Walnut reads 'Yours' and is not locked; Maple reads '5 stars on the Path' over '0 / 5' and the other four star boards the same way with their own totals")
+            try walker.capture("looks", expect: "A player who earned the 500 notes trophy before boards moved to stars: the Fretboard line says 'You have 0', yet Walnut reads 'Yours' and is not locked; Maple reads '0 / 5 stars' over 'on the Path' and the other four star boards the same way with their own totals")
             try walker.tapButton("Shelf", effect: .selectsTheButton)
             try walker.scrollDown(points: notesPlayedShelfPoints)
             try walker.capture("shelf", expect: "The trophy shelf: the '500 notes' and '100 in a day' trophies name no look under them any more, while the streak trophies still name their marker or flame; no gap or stray icon where the board used to be named")
@@ -49,7 +49,7 @@ extension FrameCatalogue {
             try walker.capture("result", expect: "Result card headed 'Sprint ended' with 17 'right answers', one filled star and two outlines, 'New best for this stage' in jade, '30 for two stars, 60 for all 3', and a last line in the accent colour with a palette icon, 'New in Collection: Maple board', in full; the card's text clear of the 'Again' and 'Back to the Path' buttons and nothing below the bottom of the screen; an accent dot on the Collection icon in the rail")
             try walker.tapButton("Collection", effect: .selectsTheButton)
             try walker.tapButton("Looks", effect: .selectsTheButton)
-            try walker.capture("looks", expect: "The star tag reads 5; Maple reads 'Yours' with a 'New' tag; Walnut is locked and reads '12 stars on the Path' over '5 / 12'")
+            try walker.capture("looks", expect: "The Fretboard line says 'You have 5'; Maple reads 'Yours' with a 'New' tag; Walnut is locked and reads '5 / 12 stars' over 'on the Path'")
         },
         FrameScenario(
             name: "progress-paces",
