@@ -47,6 +47,13 @@ struct SettingsView: View {
                     )
                     .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
                 }
+                section("Space mode") {
+                    ChoiceChips(
+                        options: SpaceStrength.allCases.map { ChoiceChips.Option(value: $0, title: $0.title) },
+                        selection: $spaceStrength
+                    )
+                    .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
+                }
                 section("Game") {
                     VStack(spacing: Spacing.small) {
                         settingToggle("Countdown", detail: "3-2-1 before each prompt", isOn: $countdownEnabled)
@@ -71,13 +78,6 @@ struct SettingsView: View {
                 }
                 section("More") {
                     AdvancedSettingsRow(instrument: SelectedInstrumentStore().selectedInstrument) { isShowingAdvanced = true }
-                }
-                section("Space mode") {
-                    ChoiceChips(
-                        options: SpaceStrength.allCases.map { ChoiceChips.Option(value: $0, title: $0.title) },
-                        selection: $spaceStrength
-                    )
-                    .paperPanel(cornerRadius: Radius.panel + Spacing.xSmall)
                 }
                 section("Practice reminder") {
                     ReminderSettingsRow(reminder: AppDependencyContainer.shared.practiceReminder) { isOn in

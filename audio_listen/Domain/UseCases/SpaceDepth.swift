@@ -37,16 +37,16 @@ struct SpaceScene: Equatable {
 
     static let room = SpaceScene()
 
-    private static let quietDarkness: [Double] = [0.45, 0.52, 0.58, 0.64, 0.69, 0.74, 0.78, 0.82, 0.86, 0.89, 0.92]
-    private static let quietStars: [Double] = [8, 16, 28, 42, 58, 76, 96, 118, 142, 170, 200]
+    private static let quietDarkness: [Double] = [0.55, 0.6, 0.65, 0.69, 0.73, 0.77, 0.8, 0.83, 0.86, 0.89, 0.92]
+    private static let quietStars: [Double] = [14, 24, 36, 50, 64, 80, 98, 118, 142, 170, 200]
 
-    private static let mediumDarkness: [Double] = [0.5, 0.6, 0.68, 0.75, 0.81, 0.86, 0.9, 0.93, 0.95, 0.96, 0.97]
-    private static let mediumStars: [Double] = [10, 22, 40, 60, 80, 100, 120, 140, 165, 190, 220]
+    private static let mediumDarkness: [Double] = [0.6, 0.66, 0.72, 0.77, 0.82, 0.86, 0.9, 0.93, 0.95, 0.96, 0.97]
+    private static let mediumStars: [Double] = [16, 28, 44, 62, 80, 100, 120, 140, 165, 190, 220]
     private static let mediumMeteors: [Double] = [0, 0, 0, 1, 1, 2, 2, 2, 3, 4, 6]
     private static let mediumPlanets: [Double] = [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
 
-    private static let fullDarkness: [Double] = [0.55, 0.66, 0.75, 0.82, 0.88, 0.92, 0.95, 0.97, 0.98, 0.99, 1]
-    private static let fullStars: [Double] = [14, 30, 55, 80, 105, 130, 155, 180, 210, 240, 280]
+    private static let fullDarkness: [Double] = [0.62, 0.7, 0.77, 0.83, 0.88, 0.92, 0.95, 0.97, 0.98, 0.99, 1]
+    private static let fullStars: [Double] = [20, 36, 58, 82, 105, 130, 155, 180, 210, 240, 280]
     private static let fullMeteors: [Double] = [0, 0, 1, 2, 2, 3, 3, 4, 5, 6, 8]
     private static let fullPlanets: [Double] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3]
     private static let fullColourShift: [Double] = [0, 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1]

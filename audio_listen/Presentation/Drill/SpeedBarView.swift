@@ -16,9 +16,9 @@ struct SpeedBarView: View {
     private static let rainbowTurnsPerSecond = 0.5
     private static let shakesPerSecond = 11.0
     private static let shakeReach: CGFloat = 1.5
-    private static let sparkCount = 5
-    private static let smallestSparkRadius: CGFloat = 2.5
-    private static let largestSparkRadius: CGFloat = 4
+    private static let sparkCount = 4
+    private static let smallestSparkRadius: CGFloat = 2
+    private static let largestSparkRadius: CGFloat = 3
     private static let rainbow: [Color] = [.red, .orange, .yellow, .green, .blue, .purple, .red]
 
     var body: some View {

@@ -70,6 +70,8 @@ private struct SpaceCanvas: View {
     let scene: SpaceScene
     let moment: SpaceMoment
 
+    private static let duskTop = SkyTint(red: 0.2, green: 0.15, blue: 0.46)
+    private static let duskBottom = SkyTint(red: 0.44, green: 0.24, blue: 0.5)
     private static let nightTop = SkyTint(red: 0.02, green: 0.03, blue: 0.10)
     private static let nightBottom = SkyTint(red: 0.07, green: 0.08, blue: 0.22)
     private static let shiftedTop = SkyTint(red: 0.11, green: 0.02, blue: 0.24)
@@ -101,8 +103,8 @@ private struct SpaceCanvas: View {
     }
 
     private func drawSky(in context: inout GraphicsContext, size: CGSize) {
-        let top = Self.nightTop.mixed(with: Self.shiftedTop, by: scene.colourShift)
-        let bottom = Self.nightBottom.mixed(with: Self.shiftedBottom, by: scene.colourShift)
+        let top = Self.duskTop.mixed(with: Self.nightTop, by: scene.darkness).mixed(with: Self.shiftedTop, by: scene.colourShift)
+        let bottom = Self.duskBottom.mixed(with: Self.nightBottom, by: scene.darkness).mixed(with: Self.shiftedBottom, by: scene.colourShift)
         context.fill(
             Path(CGRect(origin: .zero, size: size)),
             with: .linearGradient(

@@ -8,6 +8,7 @@ extension FrameCatalogue {
     private static let comboAtTheSixthStep = 300
     private static let comboAtTheLastStep = 2000
     private static let comboPastTheThirdStep = 60
+    private static let spaceModeRowPoints: CGFloat = 260
     private static let spaceModeKey = "-spaceMode"
 
     private static func spaceArguments(_ strength: String) -> [String] {
@@ -43,7 +44,7 @@ extension FrameCatalogue {
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("part-filled", expect: "Microphone mode: the same small speed bar filled to three fifths left of the '4 combo' flame badge, waveform with 'Detected —' below the board, nothing in the header touching")
         },
-        spaceScenario(strength: "quiet", step: "early", combo: comboAtTheSecondStep, expect: "Quiet space at a 25 combo: the room's shapes still showing through a dusk-blue wash, a dozen or so small white stars scattered over the background only, no meteor, no planet"),
+        spaceScenario(strength: "quiet", step: "early", combo: comboAtTheSecondStep, expect: "Quiet space at a 25 combo: the room's shapes still showing through a dusk-blue wash, a handful of small white stars scattered over the background only, no meteor, no planet"),
         spaceScenario(strength: "quiet", step: "middle", combo: comboAtTheSixthStep, expect: "Quiet space at a 300 combo: a darker night-blue sky with many more stars than the early step, still stars only, no meteor, no planet"),
         spaceScenario(strength: "quiet", step: "last", combo: comboAtTheLastStep, expect: "Quiet space at a 2000 combo: a deep night sky dense with stars, some with a small cross glint, nothing but stars; '2000 combo' in full in the header"),
         spaceScenario(strength: "medium", step: "early", combo: comboAtTheSecondStep, expect: "Medium space at a 25 combo: a dusk-blue wash over the room with a scattering of stars, no meteor, no planet"),
@@ -78,7 +79,7 @@ extension FrameCatalogue {
         ) { walker in
             try walker.tapButton("Start session", effect: .shows("Start"))
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "A Path session at a 60 combo with space mode on Full: the ordinary room, no sky or stars, because space is for free practice only; the header fits the stage title, the session tag, an empty speed bar, the '60 combo' flame and the belt tag without anything touching or clipped")
+            try walker.capture("prompt", expect: "A Path session at a 60 combo with space mode on Full: the ordinary room, no sky or stars, because space is for free practice only; the header fits the title 'Session', the '0 / 30' tag, an empty speed bar, the '60 combo' flame and the belt tag without anything touching or clipped")
         },
         FrameScenario(
             name: "space-not-in-sprint",
@@ -96,8 +97,8 @@ extension FrameCatalogue {
         },
         FrameScenario(name: "settings-space-mode") { walker in
             try walker.tapButton("Settings", effect: .selectsTheButton)
-            try walker.scrollToEnd()
-            try walker.capture("default", expect: "The end of Settings: a 'Space mode' section between 'More' and 'Practice reminder' with four choices Off, Quiet, Medium and Full on one row, Medium selected, every label in full; the Pro row still at the end")
+            try walker.scrollDown(points: spaceModeRowPoints)
+            try walker.capture("default", expect: "Settings scrolled to a 'Space mode' section between 'Path session goal' and 'Game' with four choices Off, Quiet, Medium and Full on one row, Medium selected, every label in full")
             try walker.tapButton("Full", effect: .selectsTheButton)
             try walker.capture("full-chosen", expect: "The same section with Full selected in the accent colour and Medium no longer selected")
         }

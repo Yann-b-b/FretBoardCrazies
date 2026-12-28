@@ -80,10 +80,10 @@ enum FrameCatalogue {
             try walker.capture("counting", after: 0.2, expect: "Countdown number in the control row, about the size of the prompt letter, with the upcoming prompt above a fully visible fretboard")
         },
         comboScenario(name: "combo-small-flame", startingCombo: 1, expect: "Small flame and '2 combo' badge in the header, fretboard not shifted"),
-        comboScenario(name: "combo-tier-one-peak", startingCombo: 13, expect: "Small flame held at the left end of its widest wiggle with '14 combo' in full, gap between flame and number, title in full; the belt tag makes room by reading 'White' without the word 'belt', then Today 1 and the day flame"),
+        comboScenario(name: "combo-tier-one-peak", startingCombo: 13, expect: "Small flame held at the left end of its widest wiggle with '14 combo' in full, a small speed bar left of it, gap between flame and number, title in full on a paper capsule over the first dusk-blue step of space; the belt tag makes room by showing the belt picture without its name, then Today 1 and the day flame"),
         comboScenario(name: "combo-large-flame", startingCombo: 14, expect: "Large calm flame with '15 combo'"),
         comboScenario(name: "combo-re-energised", startingCombo: 24, expect: "Large flame with '25 combo', held still where its wiggle starts again"),
-        comboScenario(name: "combo-rainbow", startingCombo: 49, expect: "Rainbow number and a flame held at the left end of its wiggle with '50 combo' in full, title in full; the belt tag makes room by reading 'White' without the word 'belt', nothing in the header touching"),
+        comboScenario(name: "combo-rainbow", startingCombo: 49, expect: "Rainbow number and a flame held at the left end of its wiggle with '50 combo' in full, a small speed bar left of it, title in full on a paper capsule over a dusk sky with stars (space at its third step); the belt tag makes room by showing the belt picture without its name, nothing in the header touching"),
         FrameScenario(name: "belt-promotion", fixture: FrameFixtureConfiguration(progress: .nearYellowBelt)) { walker in
             try walker.capture("before", expect: "White belt in the header tag")
             try walker.tapButton("Start", effect: .shows("End"))
@@ -200,7 +200,7 @@ enum FrameCatalogue {
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("top", expect: "Seven icons in the nav rail, all on screen, instrument tiles with sprites (guitar included) and the first options, labels not truncated")
             try walker.scrollDown(points: 260)
-            try walker.capture("middle", expect: "The middle of Settings: the Game options including the 'Path session goal' row with its choices, labels in full, nothing hidden under the nav rail")
+            try walker.capture("middle", expect: "The middle of Settings: the 'Path session goal' row with its choices, a 'Space mode' row with Off, Quiet, Medium and Full (Medium selected) under it, then the Game options, labels in full, nothing hidden under the nav rail")
             try walker.scrollToEnd()
             try walker.capture("scrolled", expect: "The end of Settings down to the Pro row: the 'Speech rate' row of the Hands-free panel with Normal selected, the Advanced row under 'More', and a 'Practice reminder' panel whose 'Daily reminder' switch is off and shows no time, nothing hidden under the nav rail")
             try walker.turnOnSwitch("Left-handed")
