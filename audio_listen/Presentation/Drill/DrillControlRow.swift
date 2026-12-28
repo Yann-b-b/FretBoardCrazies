@@ -18,6 +18,7 @@ struct DrillControlRow<Status: View>: View {
             CompanionView(look: activeStyle.companion, expression: companionExpression)
                 .frame(height: companionHeight)
             status
+                .spacePlate()
             Spacer(minLength: 0)
             Button("Skip", action: onSkip)
                 .buttonStyle(.sticker(.quiet))

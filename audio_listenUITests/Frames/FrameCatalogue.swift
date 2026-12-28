@@ -80,10 +80,10 @@ enum FrameCatalogue {
             try walker.capture("counting", after: 0.2, expect: "Countdown number in the control row, about the size of the prompt letter, with the upcoming prompt above a fully visible fretboard")
         },
         comboScenario(name: "combo-small-flame", startingCombo: 1, expect: "Small flame and '2 combo' badge in the header, fretboard not shifted"),
-        comboScenario(name: "combo-tier-one-peak", startingCombo: 13, expect: "Small flame held at the left end of its widest wiggle with '14 combo' in full, gap between flame and number, title in full; the belt tag reads 'White belt' in full, then Today 1 and nothing after it"),
+        comboScenario(name: "combo-tier-one-peak", startingCombo: 13, expect: "Small flame held at the left end of its widest wiggle with '14 combo' in full, a small speed bar left of it, gap between flame and number, title in full on a paper capsule over the first dusk-blue step of space; the belt tag makes room by showing the belt picture without its name, then Today 1"),
         comboScenario(name: "combo-large-flame", startingCombo: 14, expect: "Large calm flame with '15 combo'"),
         comboScenario(name: "combo-re-energised", startingCombo: 24, expect: "Large flame with '25 combo', held still where its wiggle starts again"),
-        comboScenario(name: "combo-rainbow", startingCombo: 49, expect: "Rainbow number and a flame held at the left end of its wiggle with '50 combo' in full, title in full; the belt tag reads 'White belt' in full, nothing in the header touching"),
+        comboScenario(name: "combo-rainbow", startingCombo: 49, expect: "Rainbow number and a flame held at the left end of its wiggle with '50 combo' in full, a small speed bar left of it, title in full on a paper capsule over a dusk sky with stars (space at its third step); the belt tag makes room by showing the belt picture without its name, nothing in the header touching"),
         FrameScenario(name: "belt-promotion", fixture: FrameFixtureConfiguration(progress: .nearYellowBelt)) { walker in
             try walker.capture("before", expect: "White belt in the header tag")
             try walker.tapButton("Start", effect: .shows("End"))
@@ -200,7 +200,7 @@ enum FrameCatalogue {
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.capture("top", expect: "Seven icons in the nav rail, all on screen, instrument tiles with sprites (guitar included) and the first options, labels not truncated")
             try walker.scrollDown(points: 260)
-            try walker.capture("middle", expect: "The middle of Settings: the 'Path session goal' row with its choices above the Game panel, whose rows read Countdown, Touch mode (on) and 'Play notes on tap' (on) in full, the Left-handed row starting at the bottom edge, nothing hidden under the nav rail")
+            try walker.capture("middle", expect: "The middle of Settings: the 'Path session goal' row with its choices, a 'Space mode' row with Off, Quiet, Medium and Full (Medium selected) under it, then the Game panel starting with Countdown, labels in full, nothing hidden under the nav rail")
             try walker.scrollToEnd()
             try walker.capture("scrolled", expect: "The end of Settings down to the Pro row: the 'Speech rate' row of the Hands-free panel with Normal selected, the Advanced row under 'More', and a 'Practice reminder' panel whose 'Daily reminder' switch is off and shows no time, nothing hidden under the nav rail")
             try walker.turnOnSwitch("Left-handed")
@@ -317,6 +317,7 @@ enum FrameCatalogue {
             fixture: FrameFixtureConfiguration(
                 progress: .pathStarted,
                 startingCombo: sprintRunningCombo,
+                startingFastAnswers: sprintRunningCombo,
                 startingTab: .path,
                 sprint: FrameFixtureConfiguration.Sprint(secondsLeft: 42, correctCount: 17, best: 23)
             )
@@ -324,11 +325,11 @@ enum FrameCatalogue {
             try walker.capture("path", expect: "Stage 3 card with 'Best 23' and three stars, the first filled amber and two outlines, at the right of its title; on the map only stage 3's stop carries a filled star, every other stop three outlines; session card with 'Start session' and a quiet 'Sprint' button side by side, both labels in full")
             try walker.tapButton("Sprint", effect: .shows("Continue"))
             try walker.tapButton("Continue", effect: .shows("End"))
-            try walker.capture("running", expect: "Title 'Sprint', a pill with a stopwatch '0:42' and '17 / 60', no combo badge (the bar stands in for it), a speed bar under the header filled five twelfths in a warm yellow-green, a prompt for a stage 3 note, Skip and End only (no Next), nothing overlapping")
+            try walker.capture("running", expect: "Title 'Sprint', a pill with a stopwatch '0:42' and '17 / 60', no combo badge, a small speed bar in the header between the pill and the belt tag, filled three quarters in green, nothing under the header but the prompt, a prompt for a stage 3 note, Skip and End only (no Next), nothing overlapping")
             for _ in sprintRunningCombo..<blazingCombo {
                 try walker.tapCorrectFretMovingStraightOn()
             }
-            try walker.capture("blazing", expect: "Pill '0:42' and '24 / 60', the speed bar full in a rainbow with small stars held still along its edges, stars inside the bar's own row and off the header text and the prompt, the next prompt already showing with no 'Correct!' hold")
+            try walker.capture("blazing", expect: "Pill '0:42' and '24 / 60', the small speed bar in the header full in a rainbow with a few small stars held still on its edges, clear of the pill and the belt tag, the next prompt already showing with no 'Correct!' hold")
             try walker.tapButton("End", effect: .shows("Again"))
             try walker.capture("new-best", expect: "The player tapped End: header pill '0:00' in the accent colour and '24 / 60', no speed bar, result card: Riff cheering, 'Sprint ended', a large 24 'right answers' on one line, a row of three stars under the heading with the first filled amber, 'New best for this stage' in jade with a trophy, '30 for two stars, 60 for all 3', 'Again' and 'Back to the Path' buttons in full, no fretboard")
             try walker.tapButton("Again", effect: .shows("Continue"))
@@ -353,9 +354,9 @@ enum FrameCatalogue {
         },
         FrameScenario(name: "sprint-first", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.tapButton("Sprint", effect: .shows("Start"))
-            try walker.capture("setup", expect: "Title 'Sprint', pill '1:00' and '0 / 60', an empty speed bar, a sentence naming stage 1, 60 seconds, the target of 60 and that a miss costs only time, in full beside 'Free practice' and 'Back to the Path', dots on the stage's notes, Start button")
+            try walker.capture("setup", expect: "Title 'Sprint', pill '1:00' and '0 / 60', no speed bar before the sprint starts, a sentence naming stage 1, 60 seconds, the target of 60 and that a miss costs only time, in full beside 'Free practice' and 'Back to the Path', dots on the stage's notes, Start button")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "The first prompt at once with no countdown, pill still '1:00' and '0 / 60', empty speed bar, tap hint, Skip and End")
+            try walker.capture("prompt", expect: "The first prompt at once with no countdown, pill still '1:00' and '0 / 60', a small empty speed bar in the header between the pill and the belt tag, tap hint, Skip and End")
             try walker.tapWrongFret()
             try walker.capture("wrong-tap", expect: "A miss marker on the tapped fret, count still '0 / 60', the same prompt")
             try walker.tapButton("End", effect: .shows("Again"))
@@ -364,7 +365,7 @@ enum FrameCatalogue {
         FrameScenario(name: "sprint-mic", mode: .instrument, fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.tapButton("Sprint", effect: .shows("Start"))
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "A sprint in microphone mode: pill '1:00' and '0 / 60', speed bar, a prompt, waveform with 'Detected —', Skip and End")
+            try walker.capture("prompt", expect: "A sprint in microphone mode: pill '1:00' and '0 / 60', a small empty speed bar in the header, a prompt, waveform with 'Detected —', Skip and End")
         },
         FrameScenario(
             name: "first-launch",
@@ -617,7 +618,7 @@ enum FrameCatalogue {
         FrameScenario(name: "path-drop-d", fixture: FrameFixtureConfiguration(startingTab: .path, tuning: dropD)) { walker in
             try walker.capture("map", expect: "Path header reading 'Guitar · Drop D' in full beside the title, 0 stages done even though nothing was reset, stage 1's notes are those of the D string (D, E, F or G), 'Free practice' and the stage count not clipped")
         }
-    ] + toolboxScenarios + pathScenarios + handsFreeScenarios + starScenarios
+    ] + toolboxScenarios + pathScenarios + handsFreeScenarios + starScenarios + speedScenarios
 
     static func scenarios(named commaSeparatedNames: String) throws -> [FrameScenario] {
         let names = Set(commaSeparatedNames.split(separator: ",").map(String.init))

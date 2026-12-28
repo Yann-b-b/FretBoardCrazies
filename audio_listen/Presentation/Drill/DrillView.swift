@@ -15,6 +15,7 @@ struct DrillView: View {
     @State private var isChoosingNote = false
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @AppStorage(GameSettingsKeys.handsFree) private var handsFreeEnabled = false
+    @AppStorage(GameSettingsKeys.spaceMode) private var spaceStrength = SpaceStrength.standard
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.ambientMotionEnabled) private var ambientMotionEnabled
     @Environment(\.soundEffectsEnabled) private var soundEffectsEnabled
@@ -45,28 +46,32 @@ struct DrillView: View {
                 tuningName: instrument.tuningName,
                 sessionTally: viewModel.sessionTally,
                 sprint: viewModel.sprint?.standing,
+                speedMeter: viewModel.state == .idle ? nil : viewModel.speedMeter,
                 comboCount: viewModel.comboCount,
                 beltRank: viewModel.beltRank,
                 todayCount: viewModel.todayCount,
                 beltPulse: beltPulse,
                 beltBurst: beltBurst
             )
-            if let sprint = viewModel.sprint, !sprint.isFinished {
-                SpeedBarView(meter: SpeedMeter(combo: viewModel.comboCount))
-            }
             if let error = viewModel.errorMessage, !viewModel.isMicrophoneAccessDenied {
                 Text(error)
                     .font(Typeface.body)
                     .foregroundStyle(Palette.accent)
                     .multilineTextAlignment(.center)
+                    .spacePlate()
             }
             content
         }
+        .environment(\.spacePlateOpacity, spaceStep > 0 ? 1 : 0)
         .padding(.horizontal, compact ? Spacing.medium : Spacing.xLarge)
         .padding(.vertical, compact ? Spacing.small : Spacing.xLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: compact ? .top : .center)
         .hostingQuestList()
-        .background { PaperBackdrop(assetName: "bg-drill") }
+        .background {
+            PaperBackdrop(assetName: "bg-drill")
+            SpaceBackdrop(strength: spaceStrength, depth: Double(spaceStep))
+                .animation(spaceFade, value: spaceStep)
+        }
         .onAppear {
             allowedStrings = allowedStringsStore.load(for: instrument)
             allowedNoteNames = allowedNoteNamesStore.load()
@@ -93,6 +98,19 @@ struct DrillView: View {
         .sensoryFeedback(trigger: viewModel.lastWrongPosition) { _, wrongPosition in
             wrongPosition == nil ? nil : .error
         }
+    }
+
+    private var isFreePractice: Bool {
+        viewModel.sprint == nil && viewModel.sessionTally == nil
+    }
+
+    private var spaceStep: Int {
+        guard isFreePractice, spaceStrength != .off, viewModel.state != .idle else { return 0 }
+        return SpaceDepth.step(forCombo: viewModel.comboCount)
+    }
+
+    private var spaceFade: Animation? {
+        ambientMotionEnabled ? .easeInOut(duration: SpaceBackdrop.fadeSeconds) : nil
     }
 
     private func stateFeedback(from oldState: DrillState, to newState: DrillState) -> SensoryFeedback? {
@@ -215,7 +233,7 @@ struct DrillView: View {
             instrument: instrument,
             fretboardMinHeight: fretboardMinHeight,
             fretboardMaxHeight: fretboardMaxHeight,
-            sparksMeter: SpeedMeter(combo: viewModel.sprint == nil ? viewModel.comboCount : 0),
+            sparksCombo: viewModel.sprint == nil ? viewModel.comboCount : 0,
             onTap: touchMode ? { viewModel.submitTouch($0) } : nil
         )
     }
