@@ -34,7 +34,7 @@ enum WalkthroughCatalogue {
     private static let answersInTheRecordedSprint = 4
     private static let comboTwoShortOfAFullSpeedBar = 10
     private static let answersThatFillTheSpeedBar = 6
-    private static let bossStage = "Stage 4"
+    private static let bossStage = "Stage 5"
     private static let silence = FrameFixtureConfiguration.ScriptedPitch(midiNumber: -1, centsOffset: 0, amplitude: 0)
     private static let playedA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
     private static let oneA2EveryTwoAndAHalfSeconds = Array(repeating: silence, count: 9) + [playedA2]

@@ -7,7 +7,7 @@ final class PathViewModel: ObservableObject {
     @Published private(set) var stats: [DrillItemKey: ItemStats]
     @Published private(set) var progress: PathProgress
     @Published private(set) var selectedStageIndex: Int
-    @Published private(set) var lessonOnShow: PathLesson?
+    @Published private(set) var stageWhoseReasonIsOnShow: PathStage?
 
     private let progressRepository: DrillProgressRepositoryProtocol
     private let progressBuilder: PathProgressBuilder
@@ -37,7 +37,7 @@ final class PathViewModel: ObservableObject {
         self.stats = stats
         self.progress = progress
         selectedStageIndex = Self.restingStageIndex(in: progress)
-        showLessonIfDue()
+        showReasonIfUnread()
     }
 
     private static func restingStageIndex(in progress: PathProgress) -> Int {
@@ -57,37 +57,43 @@ final class PathViewModel: ObservableObject {
 
     var sessionGoal: Int { makeSessionProgress().tally.goal }
 
-    func lesson(for stage: PathStage) -> PathLesson? {
-        stage.lessonID.flatMap(PathLessons.lesson(withID:))
-    }
-
     func reload() {
         stats = progressRepository.loadAll(for: instrument)
         progress = progressBuilder.progress(for: instrument, stats: stats)
         selectedStageIndex = Self.restingStageIndex(in: progress)
-        lessonOnShow = nil
-        showLessonIfDue()
+        stageWhoseReasonIsOnShow = nil
+        showReasonIfUnread()
     }
 
     func select(_ stage: PathStage) {
         selectedStageIndex = stage.index
-        lessonOnShow = nil
-        showLessonIfDue()
+        stageWhoseReasonIsOnShow = nil
     }
 
-    func showLesson(for stage: PathStage) {
-        lessonOnShow = lesson(for: stage)
+    func showReason(for stage: PathStage) {
+        guard stage.reason?.hasMoreToRead == true else { return }
+        stageWhoseReasonIsOnShow = stage
     }
 
-    func dismissLesson() {
-        guard let lesson = lessonOnShow else { return }
-        lessons.markSeen(lesson.id)
-        lessonOnShow = nil
+    func dismissReason() {
+        guard let stage = stageWhoseReasonIsOnShow else { return }
+        lessons.markSeen(reasonSeenID(of: stage))
+        stageWhoseReasonIsOnShow = nil
     }
 
     func sessionDrill() -> FocusedDrill {
         let planned = session
         let stageName = planned.stage.map { "stage \($0.number)" } ?? "review"
+        if let stage = planned.stage, stage.asksInOrder {
+            return FocusedDrill(
+                origin: .path,
+                title: "Session",
+                detail: "\(CompanionLook.name)'s \(stageName) session: one note on each string in turn, \(stage.items.count) prompts a round.",
+                items: stage.items,
+                session: .count(makeSessionProgress()),
+                asksInOrder: true
+            )
+        }
         return FocusedDrill(
             origin: .path,
             title: "Session",
@@ -102,12 +108,14 @@ final class PathViewModel: ObservableObject {
     func sprintDrill(for stage: PathStage) -> FocusedDrill {
         let planned = PathSessionBuilder.sprint(for: stage)
         let passes = progress.status(of: stage) == .locked ? "\(SprintRun.target) right passes this stage early" : "The target is \(SprintRun.target) right"
+        let notes = stage.asksInOrder ? "its \(planned.items.count) notes, one note on each string in turn" : "its \(planned.items.count) notes"
         return FocusedDrill(
             origin: .path,
             title: "Sprint",
-            detail: "Stage \(stage.number) sprint: \(Int(SprintRun.seconds)) seconds on its \(planned.items.count) notes. \(passes), and a miss costs only time.",
+            detail: "Stage \(stage.number) sprint: \(Int(SprintRun.seconds)) seconds on \(notes). \(passes), and a miss costs only time.",
             items: planned.items,
-            session: .sprint(makeSprintProgress(stage.id))
+            session: .sprint(makeSprintProgress(stage.id)),
+            asksInOrder: stage.asksInOrder
         )
     }
 
@@ -122,10 +130,14 @@ final class PathViewModel: ObservableObject {
         )
     }
 
-    private func showLessonIfDue() {
-        guard let stage = selectedStage, progress.status(of: stage) != .locked, let lesson = lesson(for: stage) else { return }
-        if !lessons.seenIDs().contains(lesson.id) {
-            lessonOnShow = lesson
+    private func reasonSeenID(of stage: PathStage) -> String {
+        PathStageReason.seenID(ofStage: stage.id, instrumentFamilyID: instrument.familyID)
+    }
+
+    private func showReasonIfUnread() {
+        guard let stage = progress.currentStage, stage.index == selectedStageIndex, stage.reason?.hasMoreToRead == true else { return }
+        if !lessons.seenIDs().contains(reasonSeenID(of: stage)) {
+            stageWhoseReasonIsOnShow = stage
         }
     }
 }

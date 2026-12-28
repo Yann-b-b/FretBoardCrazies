@@ -39,7 +39,7 @@ struct PathRulesTests {
     @Test(arguments: [PathPassRule.learnThenStars, .sprintOnly, .either])
     func reachingTheSprintTargetCompletesAnyStageWhereverItStands(rule: PathPassRule) {
         let lockedRegion = stages[5]
-        let lockedBoss = stages[11]
+        let lockedBoss = stages[8]
         let progress = progress(sprintBests: [lockedRegion.id: SprintRun.target, lockedBoss.id: SprintRun.target + 4], rule: rule)
         #expect(progress.status(of: lockedRegion) == .complete)
         #expect(progress.status(of: lockedBoss) == .complete)
@@ -47,23 +47,27 @@ struct PathRulesTests {
         #expect(!progress.hasLearned(lockedRegion))
         #expect(progress.currentStage == stages[0])
         #expect(progress.status(of: stages[0]) == .current)
-        #expect(progress.furthestStage == stages[12])
+        #expect(lockedBoss.kind == .boss)
+        #expect(progress.furthestStage == stages[9])
         #expect(progress.completedCount == 2)
     }
 
     @Test func aBossIsPassedLikeARegionOverItsLargerSetOfNotes() {
-        let boss = stages[3]
+        let boss = stages[4]
+        let regionsBefore = Array(stages[0...3])
+        let regionBests = Dictionary(uniqueKeysWithValues: regionsBefore.map { ($0.id, SprintRun.target) })
         #expect(boss.kind == .boss)
-        #expect(PathProgress.learnedNeeded(in: boss) == 9)
-        let regionsLearned = progress(learning: Array(stages[0...2]), rule: .either)
+        #expect(boss.items.count == 7)
+        #expect(PathProgress.learnedNeeded(in: boss) == 6)
+        let regionsLearned = progress(learning: regionsBefore, rule: .either)
         #expect(regionsLearned.isComplete(boss))
-        #expect(regionsLearned.currentStage == stages[4])
+        #expect(regionsLearned.currentStage == stages[5])
 
-        let regionsSprinted = progress(sprintBests: [stages[0].id: 60, stages[1].id: 60, stages[2].id: 60], rule: .either)
+        let regionsSprinted = progress(sprintBests: regionBests, rule: .either)
         #expect(regionsSprinted.currentStage == boss)
         #expect(regionsSprinted.status(of: boss) == .current)
 
-        let sprintOnly = progress(learning: Array(stages[0...2]), sprintBests: [stages[0].id: 60, stages[1].id: 60, stages[2].id: 60], rule: .sprintOnly)
+        let sprintOnly = progress(learning: regionsBefore, sprintBests: regionBests, rule: .sprintOnly)
         #expect(sprintOnly.currentStage == boss)
         #expect(progress(sprintBests: [boss.id: 60], rule: .sprintOnly).isComplete(boss))
     }
@@ -71,7 +75,8 @@ struct PathRulesTests {
     @Test func unlockedItemsAreEveryNoteOfTheCompletedStagesOnce() {
         #expect(progress(rule: .either).unlockedItems.isEmpty)
         let mixed = progress(learning: Array(stages[0...2]), sprintBests: [stages[5].id: SprintRun.target], rule: .either)
-        let expected = stages[0].items + stages[1].items + stages[2].items + stages[5].items
+        var seen = Set<DrillItemKey>()
+        let expected = (stages[0].items + stages[1].items + stages[2].items + stages[5].items).filter { seen.insert($0).inserted }
         #expect(mixed.unlockedItems == expected)
         #expect(Set(mixed.unlockedItems).count == mixed.unlockedItems.count)
         let finished = progress(learning: stages, rule: .either)
@@ -80,11 +85,11 @@ struct PathRulesTests {
     }
 
     @Test func aPlayerOfThePreviousBuildSeesLearnedStagesCompleteAndRiffAheadOfThem() {
-        let learnedBefore = Array(stages[0...2]) + Array(stages[4...6])
+        let learnedBefore = Array(stages[0...3]) + Array(stages[5...7])
         let progress = progress(learning: learnedBefore, rule: .either)
-        #expect(stages[0...7].allSatisfy { progress.status(of: $0) == .complete })
-        #expect(progress.currentStage == stages[8])
-        #expect(progress.furthestStage == stages[8])
+        #expect(stages[0...8].allSatisfy { progress.status(of: $0) == .complete })
+        #expect(progress.currentStage == stages[9])
+        #expect(progress.furthestStage == stages[9])
     }
 
     @Test func starsComeFromTheBestSprintAtTwentyFortyAndSixty() {
@@ -98,7 +103,7 @@ struct PathRulesTests {
 
     @Test func theProgressBuilderReadsEachStagesBestByItsIdentity() {
         let bests = SprintBestsInTests()
-        let boss = stages[3]
+        let boss = stages[4]
         bests.record(score: 60, forStage: boss.id, instrument: guitar)
         bests.record(score: 60, forStage: boss.id, instrument: Instruments.bass)
         let progress = PathProgressBuilder(sprintBests: bests, rule: .sprintOnly).progress(for: guitar, stats: [:])
@@ -115,38 +120,17 @@ struct PathRulesTests {
         #expect(!InstrumentStanding.from(stats: [:], instrument: Instruments.bass, path: sprintOnly).hasFinishedPath)
     }
 
-    @Test(arguments: Instruments.all.map(\.id))
-    func everyLessonIsAttachedToExactlyOneStage(instrumentID: String) throws {
-        let instrument = try #require(Instruments.all.first { $0.id == instrumentID })
-        let stages = GuidedPath.stages(for: instrument)
-        let attached = stages.compactMap(\.lessonID)
-        #expect(attached.sorted() == PathLessons.all.map(\.id).sorted())
-        let regions = stages.filter { $0.kind == .region }
-        #expect(regions.prefix(4).map(\.lessonID) == PathLessons.forTheOpeningRegions.map(\.id))
-        #expect(stages.first { $0.kind == .boss }?.lessonID == PathLessons.boss.id)
-        #expect(stages.first { $0.chapter == .sharps }?.lessonID == PathLessons.sharps.id)
-    }
-
-    @Test func aLessonIsATitleAndAtMostTwoShortSentences() {
-        #expect(Set(PathLessons.all.map(\.id)).count == PathLessons.all.count)
-        #expect(PathLessons.all.count == 6)
-        for lesson in PathLessons.all {
-            #expect(!lesson.title.isEmpty)
-            let sentences = lesson.body.split(separator: ". ")
-            #expect((1...2).contains(sentences.count), "\(lesson.id)")
-            #expect(lesson.body.count <= 150, "\(lesson.id) is \(lesson.body.count) characters")
-            #expect(PathLessons.lesson(withID: lesson.id) == lesson)
-        }
-        #expect(PathLessons.lesson(withID: "no-such-lesson") == nil)
-    }
-
-    @Test func seenLessonsAreRememberedAcrossStores() throws {
+    @Test func seenReasonsAreRememberedAcrossStores() throws {
         let suiteName = "PathRulesTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        #expect(PathLessonStore(defaults: defaults).seenIDs().isEmpty)
-        PathLessonStore(defaults: defaults).markSeen(PathLessons.sprint.id)
-        PathLessonStore(defaults: defaults).markSeen(PathLessons.boss.id)
-        #expect(PathLessonStore(defaults: defaults).seenIDs() == [PathLessons.sprint.id, PathLessons.boss.id])
+        let first = PathStageReason.seenID(ofStage: stages[0].id, instrumentFamilyID: guitar.familyID)
+        let boss = PathStageReason.seenID(ofStage: stages[4].id, instrumentFamilyID: guitar.familyID)
+        #expect(first != PathStageReason.seenID(ofStage: stages[0].id, instrumentFamilyID: Instruments.bass.familyID))
+        defaults.set(["reading-a-prompt", "boss"], forKey: GameSettingsKeys.seenPathLessons)
+        #expect(!PathLessonStore(defaults: defaults).seenIDs().contains(first))
+        PathLessonStore(defaults: defaults).markSeen(first)
+        PathLessonStore(defaults: defaults).markSeen(boss)
+        #expect(PathLessonStore(defaults: defaults).seenIDs().isSuperset(of: [first, boss]))
     }
 }

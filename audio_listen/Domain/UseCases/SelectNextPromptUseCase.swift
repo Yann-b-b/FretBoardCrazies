@@ -76,6 +76,10 @@ struct SelectNextPromptUseCase {
         return DrillPrompt(direction: direction, targetNote: note, string: chosen.string)
     }
 
+    func prompt(toFind item: DrillItemKey, frets: ClosedRange<Int>) -> DrillPrompt? {
+        noteFor(key: item, frets: frets).map { DrillPrompt(direction: .findPosition, targetNote: $0, string: item.string) }
+    }
+
     private func noteFor(key: DrillItemKey, frets: ClosedRange<Int>) -> Note? {
         for fret in frets {
             if let note = instrument.note(at: key.string, fret: fret), note.name == key.noteName {

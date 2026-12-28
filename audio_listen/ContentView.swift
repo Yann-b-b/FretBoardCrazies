@@ -141,7 +141,8 @@ struct ContentView: View {
             title: drill.title,
             detail: drill.detail,
             items: drill.items,
-            session: .sprint(container.makeSprintProgress(stageID: stageID))
+            session: .sprint(container.makeSprintProgress(stageID: stageID)),
+            asksInOrder: drill.asksInOrder
         ))
     }
 
