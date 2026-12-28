@@ -1375,3 +1375,50 @@ tab with every tool open.
 `next-core` (would mean rebuilding the trail and the boss).
 **Prompted by:** The owner's go-ahead on 2026-12-28, with the instruction to run unattended.
 **Touches:** Branches `next-roots`, `roots-pkg-speed`, `roots-pkg-audio`, `roots-pkg-stars`.
+
+## 2026-12-28 — The Path is a written order per instrument, each stage with its reason, on a trail that flips to the neck
+**Choice:** `GuidedPath` no longer derives stages from the tuning. Each instrument has a plain list
+of stage plans (`PathOrders+Guitar.swift` and its siblings for bass, ukulele, banjo and mandolin):
+an identity, a chapter, region or boss, string-and-fret positions, and the reason shown to the
+player. Guitar follows `docs/research/2026-12-28-guitar-stage-reasons.md` (24 stages); the others
+follow `docs/research/2026-12-28-other-instruments-order.md` (24, 20, 20 and 19 stages).
+- A stage is its positions. In another tuning the positions stay and the names follow the
+  tuning; the written reasons and the boss descriptions are hidden there, since they speak of
+  standard tuning, and one line says so.
+- A note in this app is a name on a string, so fret 12 is the same item as the open string. The
+  plans list fret 12 where the research does and the neck view draws it, but every drill asks
+  frets 0 to 11, which gives the final boss one answer per string. The banjo's short string
+  has no D inside frets 0 to 11, so the listed S5/12 is dropped.
+- The closing boss of every instrument, and the "one natural" and "one accidental" bosses before
+  it, ask their items in order: one note on each string from the lowest, then the next note in
+  fourths order (`PromptSequence`, `FocusedDrill.asksInOrder`). Other bosses stay shuffled.
+- New stage ids are 1000 plus the stage's number in its list; the order before used 0 to 350.
+  Sprint bests saved under old ids are never read again. Learned notes still complete whatever
+  new stage holds them.
+- The stage card gains one line, "why now", cut to fit one line. "Why it matters" and "Good
+  time to learn" open in Riff's card, which now takes the whole row under the map and is shown
+  unasked only when the player arrives at a stage. The old six lessons are gone. Note names
+  written as `{E}` in a reason follow the notation setting; chord names stay as written.
+- A narrow panel at the end of the map flips between the trail and the neck and the choice is
+  kept in `pathMapStyle`. The neck fits the panel without scrolling, draws frets 0 to 12, colours
+  a cell by the stage that introduces it (finished, reachable, fogged), outlines the selected
+  stage as its runs of frets, and lists bosses as numbered pills. A caller can pass a colour per
+  learned note (`colourOfLearnedNote`) for the answer-speed gradient.
+**Why:** The owner asked for an order with a reason that leads on to chords; a derived order
+cannot carry per-stage reasons or follow the research's stage boundaries. Positions rather than
+note names keep "fret 5 equals the next open string" true of the picture in every tuning. The
+reason card is too long for half the row on a landscape iPhone, and a one-line reason is all
+the stage card has height for.
+**Considered:** Keeping stages by note name under retuning (a "naturals" stage stays natural, but
+the coordinator's rule and the fret-based reasons point the other way). Keying items by fret so
+fret 12 is drilled apart from the open string (changes every saved statistic). A scrolling neck
+with brackets for bosses as on `next-neck` (eight bosses on bass do not fit as brackets). Showing
+the reason card on every newly selected stage (it would open while browsing the map).
+**Prompted by:** The owner's third and fourth answers in
+`docs/superpowers/specs/2026-12-28-stars-speed-bar-and-neck-flip-draft.md` and the two research
+reports.
+**Touches:** `Domain/Models/GuidedPath.swift`, `PathStagePlan.swift`, `PathStageReason.swift`,
+`PathOrders+*.swift`, `PromptSequence.swift`, `SelectNextPromptUseCase.swift`,
+`Presentation/Path/` (all files; `PathLessonCard`, `NeckMapView`, `NeckMapLayout`,
+`PathMapStyle`, `PathStageNaming`, `PathStageWhyNowLine` are new or rewritten),
+`DrillViewModel.swift`, `FocusedDrill.swift`, `DI/FrameFixture*.swift`, the frame catalogue.

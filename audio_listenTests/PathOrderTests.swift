@@ -168,7 +168,9 @@ struct PathOrderTests {
             #expect(stages.map(\.positions) == standard.map(\.positions))
             #expect(stages.map(\.kind) == standard.map(\.kind))
             #expect(Set(stages.filter { $0.kind == .region }.flatMap(\.items)) == Set(retuned.drillUniverse))
-            #expect(stages.allSatisfy { $0.reason == nil && $0.label == nil })
+            #expect(stages.allSatisfy { $0.reason == nil })
+            #expect(stages.allSatisfy { $0.kind == .region || $0.label == nil })
+            #expect(stages[0].label == standard[0].label)
             for stage in stages {
                 #expect(stage.items.allSatisfy { item in
                     stage.positions.contains { retuned.note(at: $0.string, fret: $0.fret)?.name == item.noteName && $0.string == item.string }

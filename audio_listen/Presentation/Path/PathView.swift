@@ -138,6 +138,40 @@ struct PathView: View {
     private func stageCard(_ stage: PathStage) -> some View {
         let status = progress.status(of: stage)
         return VStack(alignment: .leading, spacing: Spacing.small) {
+            stageCardHeading(stage)
+            if stage.kind == .region, stage.items.count <= Self.mostNotesShownAsChips {
+                ViewThatFits(in: .horizontal) {
+                    noteChipRow(stage.items, fit: .roomy)
+                    noteChipRow(stage.items, fit: .squeezedOntoOneRow)
+                }
+            }
+            if status == .complete {
+                HStack(spacing: Spacing.medium) {
+                    Button("Practise these notes") { onStartSession(viewModel.unlockedNotesDrill()) }
+                        .buttonStyle(.sticker(.quiet))
+                        .fixedSize()
+                    Text(nextStarNote(for: stage))
+                        .font(Typeface.caption)
+                        .foregroundStyle(Palette.jade)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel("\(howItWasFinished(stage)). \(nextStarNote(for: stage))")
+                }
+            } else {
+                Text(stageNote(for: stage, status: status))
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Spacing.large)
+        .padding(.vertical, Spacing.medium)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .paperPanel()
+    }
+
+    private func stageCardHeading(_ stage: PathStage) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.hairline) {
             HStack(alignment: .center, spacing: Spacing.small) {
                 Text("Stage \(stage.number) · \(stage.chapter.shortTitle)")
                     .eyebrowStyle()
@@ -168,35 +202,7 @@ struct PathView: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("path-stage-card")
             PathStageWhyNowLine(stage: stage, instrument: instrument, naming: naming)
-            if stage.kind == .region, stage.items.count <= Self.mostNotesShownAsChips {
-                ViewThatFits(in: .horizontal) {
-                    noteChipRow(stage.items, fit: .roomy)
-                    noteChipRow(stage.items, fit: .squeezedOntoOneRow)
-                }
-            }
-            if status == .complete {
-                HStack(spacing: Spacing.medium) {
-                    Button("Practise these notes") { onStartSession(viewModel.unlockedNotesDrill()) }
-                        .buttonStyle(.sticker(.quiet))
-                        .fixedSize()
-                    Text(nextStarNote(for: stage))
-                        .font(Typeface.caption)
-                        .foregroundStyle(Palette.jade)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel("\(howItWasFinished(stage)). \(nextStarNote(for: stage))")
-                }
-            } else {
-                Text(stageNote(for: stage, status: status))
-                    .font(Typeface.caption)
-                    .foregroundStyle(Palette.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, Spacing.large)
-        .padding(.vertical, Spacing.medium)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .paperPanel()
     }
 
     private func sprintBestTag(for stage: PathStage) -> some View {

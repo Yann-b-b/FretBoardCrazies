@@ -68,7 +68,7 @@ enum GuidedPath {
                 strings: placed.map(\.position.string).filter { seenStrings.insert($0).inserted },
                 items: placed.map(\.item).filter { seenItems.insert($0).inserted },
                 positions: placed.map(\.position),
-                label: isInTheTuningTheOrderWasWrittenFor ? plan.label : nil,
+                label: isInTheTuningTheOrderWasWrittenFor || plan.kind == .region ? plan.label : nil,
                 reason: isInTheTuningTheOrderWasWrittenFor ? plan.reason : nil,
                 asksInOrder: plan.asksInOrder
             )
