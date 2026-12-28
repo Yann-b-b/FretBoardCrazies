@@ -1299,3 +1299,64 @@ stage 5.
 **Touches:** `Presentation/Coach/CoachCards.swift`, `TotalsCard.swift`,
 `Presentation/Drill/MasteryView.swift`, `Presentation/Path/PathView.swift`,
 `DI/FrameFixture+Sprint.swift`, `DI/FrameFixture.swift`, `FrameCatalogue.swift`.
+
+## 2026-12-27 — Three variants built from `next-core`; captures narrowed and videos given their own slot
+**Choice:** `next-trail`, `next-neck` and `next-daily` were cut from `next-core` before its last
+baseline fixes and each merged those fixes afterwards. Each variant recaptured only the scenarios
+it changes rather than the whole catalogue, and video recording got a lock of its own
+(`video.lock`) beside the frame-capture lock, both taken with an atomic `mkdir`. The comparison
+page for the owner is https://claude.ai/artifact/BdhSVxUg1HMqMjWEzLKD3e (private).
+**Why:** Waiting for the base to be fully approved would have cost about forty minutes of idle
+variant work, and the queue for one simulator slot, not the size of a capture, was what slowed
+the run. A recording uses one simulator, so frames plus one recording stays at three, far under
+the ten that froze the machine. The `pgrep` guard used earlier could match its own waiter.
+**Considered:** Full catalogue runs per variant (three more 25-minute runs for a rail that gains
+one icon); relying on unit tests for unchanged screens (every defect found this round was
+visual and passed the unit tests).
+**Prompted by:** The owner asking on 2026-12-27 whether capturing could be kept local to the
+change.
+**Touches:** The three variant branches; scenarios outside each variant's representative set
+still carry six-icon baselines and will show as changed on a full run.
+
+## 2026-12-28 — Next round varies the learning order; a star finishes a stage
+**Choice:** The next variants differ in the order the Path teaches notes, chosen from research
+into how the fretboard is memorised; if the research shows a consensus only one build is made.
+Shared by all: stars at 10, 30 and 60 right answers in a minute, at least one star needed to
+finish a stage, the speed bar small beside the flame and shown in free practice too (fast is
+under 1 second by touch, under 2 by microphone), a space background that deepens with a fast
+run in three strengths, the trail with a flip to the neck, variant A's boss, a right tap in
+touch mode sounding its note and a wrong one staying silent. Long form:
+`docs/superpowers/specs/2026-12-28-stars-speed-bar-and-neck-flip-draft.md`.
+**Why:** The owner judged that the trail and neck flip only earn their place if the order of
+the segments has a reason that leads on to chords. Layout was explored last round.
+**Considered:** Three more layout variants (already compared); stars as a bonus on top of
+learning (the owner wants the sprint to be the gate).
+**Prompted by:** The owner's review of `next-trail`, `next-neck` and `next-daily` on 2026-12-28.
+**Touches:** `Domain/Models/GuidedPath.swift`, `SpeedMeter.swift`, `Cosmetic.swift`, the Path
+and Drill presentation, a new single-note player.
+
+## 2026-12-28 — Stars stay a bonus, tools are all open, the voice speaks only the target
+**Choice:** Reverses part of the entry above: a star is not needed to finish a stage; the
+`.either` rule stays and stars at 10, 30 and 60 sit on top. All four tools are open from day
+one. Hands-free no longer says "Right" or "That was D". Space mode follows the combo (answers
+under 3 seconds), while the speed bar follows sub-second answers. The learning-order research is
+in `docs/research/2026-12-28-fretboard-learning-order.md`; the order itself is not yet chosen.
+**Why:** Requiring a star would have shown returning players' learned stages as unfinished.
+**Considered:** Requiring a star while keeping old unlocks (two kinds of finished stage).
+**Prompted by:** The owner's second set of answers on 2026-12-28.
+**Touches:** The draft spec; `SpokenPrompt.swift`, `HandsFreeCoordinator`, `ToolboxUnlock.swift`.
+
+## 2026-12-28 — One build on the roots-first order, adapted per instrument
+**Choice:** The next round is a single build. The Path teaches the two root strings first,
+naturals before accidentals, then the other strings as octaves of those, and closes with
+one-note-on-every-string drilling. Each instrument gets its own order from the strings that
+hold its chord roots. Stars unlock fretboard colours. Hands-free speaks note and string only.
+The day streak moves to the opening screen.
+**Why:** The research (`docs/research/2026-12-28-fretboard-learning-order.md`) found a majority
+for these parts and treats string-first and note-first as two halves of one method; this order
+gives every stage a reason that leads to chords.
+**Considered:** Three variants (roots first, one note everywhere, zones); zones reach barre
+roots last, and note-first leaves beginners searching.
+**Prompted by:** The owner's choice on 2026-12-28.
+**Touches:** `Domain/Models/GuidedPath.swift` and the per-instrument stage lists, `Cosmetic.swift`,
+`SpokenPrompt.swift`.
