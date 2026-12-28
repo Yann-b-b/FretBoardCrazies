@@ -96,15 +96,21 @@ struct PathMapView: View {
         .clipShape(.rect(cornerRadius: Radius.panel))
     }
 
+    private var stagesOpeningAChapter: [PathStage] {
+        progress.stages.filter { $0.index == 0 || progress.stages[$0.index - 1].chapter != $0.chapter }
+    }
+
+    private var naming: PathStageNaming {
+        PathStageNaming(instrument: instrument, style: notation.style, lastStageIndex: progress.stages.count - 1)
+    }
+
     private var chapterLabels: some View {
-        ForEach(PathChapter.allCases, id: \.self) { chapter in
-            if let first = progress.stages.first(where: { $0.chapter == chapter }) {
-                Text(chapter.shortTitle)
-                    .eyebrowStyle()
-                    .fixedSize()
-                    .padding(.leading, CGFloat(first.index) * PathMapLayout.stopWidth + Spacing.large)
-                    .padding(.top, Spacing.small)
-            }
+        ForEach(stagesOpeningAChapter) { first in
+            Text(first.chapter.shortTitle)
+                .eyebrowStyle()
+                .fixedSize()
+                .padding(.leading, CGFloat(first.index) * PathMapLayout.stopWidth + Spacing.large)
+                .padding(.top, Spacing.small)
         }
     }
 
@@ -148,7 +154,7 @@ struct PathMapView: View {
                             .font(Typeface.eyebrow)
                             .foregroundStyle(status == .locked ? Palette.inkSoft : Palette.amber)
                     }
-                    Text(stopName(stage))
+                    Text(naming.stopName(of: stage))
                         .font(Typeface.caption)
                         .foregroundStyle(status == .locked ? Palette.inkSoft : Palette.ink)
                     Text("\(learned)/\(stage.items.count)")
@@ -162,7 +168,7 @@ struct PathMapView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Stage \(stage.number), \(stopName(stage))\(stage.kind == .boss ? "" : " string"), \(stage.chapter.title)")
+        .accessibilityLabel(naming.spokenName(of: stage))
         .accessibilityValue("\(accessibilityStatus(status, learned: learned, of: stage.items.count)), \(PathStarRow.spoken(stars))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -184,13 +190,6 @@ struct PathMapView: View {
                 picture
                     .frame(width: PathMapLayout.bossMarkerSize, height: PathMapLayout.bossMarkerSize)
             }
-        }
-    }
-
-    private func stopName(_ stage: PathStage) -> String {
-        switch stage.kind {
-        case .region: stage.strings.map { instrument.stringLabel($0, style: notation.style) }.joined(separator: ", ")
-        case .boss: "Boss"
         }
     }
 

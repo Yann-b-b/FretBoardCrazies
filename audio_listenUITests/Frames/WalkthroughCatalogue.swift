@@ -38,7 +38,7 @@ enum WalkthroughCatalogue {
     private static let comboSixShortOfTheLastSpaceStep = 1994
     private static let fastAnswersForARainbowBar = 8
     private static let answersAcrossTheLastSpaceStep = 12
-    private static let bossStage = "Stage 4"
+    private static let bossStage = "Stage 5"
     private static let silence = FrameFixtureConfiguration.ScriptedPitch(midiNumber: -1, centsOffset: 0, amplitude: 0)
     private static let playedA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
     private static let oneA2EveryTwoAndAHalfSeconds = Array(repeating: silence, count: 9) + [playedA2]

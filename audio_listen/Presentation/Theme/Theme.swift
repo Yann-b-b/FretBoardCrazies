@@ -19,6 +19,7 @@ enum Palette {
     static let bone = Color(red: 0.95, green: 0.90, blue: 0.79)
     static let steel = Color(red: 0.86, green: 0.83, blue: 0.77)
     static let pearl = Color(red: 0.92, green: 0.87, blue: 0.78)
+    static let fog = Color(red: 0.66, green: 0.63, blue: 0.60)
 
     static let shelfWood = Color(red: 0.66, green: 0.42, blue: 0.24)
     static let shelfWoodDeep = Color(red: 0.47, green: 0.27, blue: 0.14)

@@ -8,8 +8,10 @@ struct PathView: View {
     @StateObject private var viewModel: PathViewModel
     @ObservedObject private var sessionUnderWay: SessionProgress
     private let hasSessionUnderWay: Bool
+    private let paceScale: PaceScale
 
     @EnvironmentObject private var notation: NotationSettings
+    @AppStorage(GameSettingsKeys.pathMapStyle) private var mapStyle = PathMapStyle.trail
 
     private enum NoteChipFit {
         case roomy
@@ -27,15 +29,18 @@ struct PathView: View {
     private static let summaryBarWidth: CGFloat = 60
     private static let summaryBarHeight: CGFloat = 8
     private static let cardStarSize: CGFloat = 18
+    private static let mostNotesShownAsChips = 7
 
     init(
         makeViewModel: @escaping () -> PathViewModel,
         sessionUnderWay: SessionProgress?,
+        paceScale: PaceScale,
         onStartSession: @escaping (FocusedDrill) -> Void,
         onContinueSession: @escaping () -> Void,
         onFreePractice: @escaping () -> Void
     ) {
         _viewModel = StateObject(wrappedValue: makeViewModel())
+        self.paceScale = paceScale
         self.onStartSession = onStartSession
         self.onContinueSession = onContinueSession
         self.onFreePractice = onFreePractice
@@ -55,18 +60,22 @@ struct PathView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 header
-                PathMapView(progress: progress, instrument: instrument, selectedStageIndex: viewModel.selectedStageIndex, onSelect: viewModel.select)
-                    .id(progress.furthestStage?.index)
-                HStack(alignment: .top, spacing: Spacing.medium) {
-                    if let lesson = viewModel.lessonOnShow {
-                        PathLessonCard(lesson: lesson, onDismiss: viewModel.dismissLesson)
-                    } else if let stage = viewModel.selectedStage {
-                        stageCard(stage)
-                    }
-                    sessionCard
-                        .frame(width: Self.sessionColumnWidth)
+                HStack(spacing: Spacing.small) {
+                    map
+                    PathMapFlipControl(style: $mapStyle)
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                if let stage = viewModel.stageWhoseReasonIsOnShow, let reason = stage.reason {
+                    PathLessonCard(stage: stage, reason: reason, naming: naming, onDismiss: viewModel.dismissReason)
+                } else {
+                    HStack(alignment: .top, spacing: Spacing.medium) {
+                        if let stage = viewModel.selectedStage {
+                            stageCard(stage)
+                        }
+                        sessionCard
+                            .frame(width: Self.sessionColumnWidth)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .padding(.horizontal, Spacing.medium)
             .padding(.vertical, Spacing.small)
@@ -75,6 +84,27 @@ struct PathView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { PaperBackdrop(assetName: "bg-progress") }
         .onAppear(perform: viewModel.reload)
+    }
+
+    private var naming: PathStageNaming {
+        PathStageNaming(instrument: instrument, style: notation.style, lastStageIndex: stages.count - 1)
+    }
+
+    @ViewBuilder
+    private var map: some View {
+        switch mapStyle {
+        case .trail:
+            PathMapView(progress: progress, instrument: instrument, selectedStageIndex: viewModel.selectedStageIndex, onSelect: viewModel.select)
+                .id(progress.furthestStage?.index)
+        case .neck:
+            NeckMapView(
+                progress: progress,
+                instrument: instrument,
+                selectedStageIndex: viewModel.selectedStageIndex,
+                colourOfLearnedNote: { paceScale.pace(of: viewModel.stats[$0]).map(Palette.pace) },
+                onSelect: viewModel.select
+            )
+        }
     }
 
     private var header: some View {
@@ -114,41 +144,15 @@ struct PathView: View {
     private func stageCard(_ stage: PathStage) -> some View {
         let status = progress.status(of: stage)
         return VStack(alignment: .leading, spacing: Spacing.small) {
-            HStack(alignment: .center, spacing: Spacing.small) {
-                Text("Stage \(stage.number) · \(stage.chapter.shortTitle)")
-                    .eyebrowStyle()
-                Spacer(minLength: 0)
-                if viewModel.lesson(for: stage) != nil {
-                    Button {
-                        viewModel.showLesson(for: stage)
-                    } label: {
-                        Label("Lesson", systemImage: "book.fill")
-                            .font(Typeface.eyebrow)
-                            .foregroundStyle(Palette.accent)
-                            .frame(minWidth: Sizing.tapTarget, minHeight: Sizing.tapTarget, alignment: .trailing)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.vertical, -Spacing.large)
-                }
-            }
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
-                Text(stageTitle(stage))
-                    .font(Typeface.stat)
-                    .foregroundStyle(Palette.ink)
-                Spacer(minLength: 0)
-                sprintBestTag(for: stage)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("path-stage-card")
-            if stage.kind == .region {
+            stageCardHeading(stage)
+            if stage.kind == .region, stage.items.count <= Self.mostNotesShownAsChips {
                 ViewThatFits(in: .horizontal) {
                     noteChipRow(stage.items, fit: .roomy)
                     noteChipRow(stage.items, fit: .squeezedOntoOneRow)
                 }
             }
             if stage.kind == .boss, status != .locked {
-                stageNoteText(bossHolds(stage))
+                stageNoteText(naming.bossScope(of: stage))
             }
             switch status {
             case .complete:
@@ -174,15 +178,47 @@ struct PathView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(Spacing.large)
+        .padding(.horizontal, Spacing.large)
+        .padding(.vertical, Spacing.medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .paperPanel()
     }
 
-    private func stageTitle(_ stage: PathStage) -> String {
-        switch stage.kind {
-        case .region: "\(stage.strings.map { instrument.stringLabel($0, style: notation.style) }.joined(separator: ", ")) string"
-        case .boss: "Boss"
+    private func stageCardHeading(_ stage: PathStage) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.hairline) {
+            HStack(alignment: .center, spacing: Spacing.small) {
+                Text("Stage \(stage.number) · \(stage.chapter.shortTitle)")
+                    .eyebrowStyle()
+                    .lineLimit(1)
+                    .minimumScaleFactor(Typeface.tightFitScale)
+                Spacer(minLength: 0)
+                if stage.reason?.hasMoreToRead == true {
+                    Button {
+                        viewModel.showReason(for: stage)
+                    } label: {
+                        Label("Why it matters", systemImage: "book.fill")
+                            .font(Typeface.eyebrow)
+                            .foregroundStyle(Palette.accent)
+                            .frame(minWidth: Sizing.tapTarget, minHeight: Sizing.tapTarget, alignment: .trailing)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .fixedSize()
+                    .padding(.vertical, -Spacing.large)
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
+                Text(naming.title(of: stage))
+                    .font(Typeface.stat)
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Typeface.tightFitScale)
+                Spacer(minLength: 0)
+                sprintBestTag(for: stage)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("path-stage-card")
+            PathStageWhyNowLine(stage: stage, instrument: instrument, naming: naming)
         }
     }
 
@@ -249,15 +285,9 @@ struct PathView: View {
     }
 
     private func whatOpens(_ stage: PathStage) -> String {
-        let holds = stage.kind == .boss ? "\(bossHolds(stage)) " : ""
+        let holds = stage.kind == .boss ? "\(naming.bossScope(of: stage)) " : ""
         let waitingOn = progress.furthestStage.map { "stage \($0.number)" } ?? "the stage before"
         return "\(holds)Opens when \(waitingOn) is finished. Score \(SprintRun.target) in its sprint to test out of it now."
-    }
-
-    private func bossHolds(_ stage: PathStage) -> String {
-        guard stage.chapter != .wholeNeck else { return "Every note on the neck." }
-        let strings = stage.strings.map { instrument.stringLabel($0, style: notation.style) }.joined(separator: ", ")
-        return "Every note of this chapter on the \(strings) strings."
     }
 
     private func whatFinishes(_ stage: PathStage) -> String {

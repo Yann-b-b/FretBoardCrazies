@@ -41,6 +41,7 @@ struct FrameFixtureConfiguration: Encodable {
 
     struct PathOptions: Encodable {
         var unseenLessons = false
+        var opensOnNeck = false
         var testedOutStageNumbers: [Int] = []
         var sprintBestsFromStageOne: [Int] = []
     }

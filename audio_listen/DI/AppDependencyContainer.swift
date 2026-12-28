@@ -154,6 +154,7 @@ final class AppDependencyContainer {
             startingFastAnswers: overrides.startingFastAnswers,
             instrument: instrument,
             focusItems: scope.focusItems,
+            promptSequence: focusedDrill.flatMap { $0.asksInOrder ? PromptSequence(items: $0.items) : nil },
             sprint: sprint,
             handsFree: makeHandsFreeCoordinator(for: focusedDrill),
             notePlayer: makeNotePlayer(),

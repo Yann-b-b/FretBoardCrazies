@@ -39,43 +39,82 @@ struct PathViewModelTests {
         )
     }
 
-    @Test func aNewPlayerRestsOnTheFirstStageAndIsShownItsLesson() {
+    private func seenID(_ stage: PathStage) -> String {
+        PathStageReason.seenID(ofStage: stage.id, instrumentFamilyID: Instruments.guitar.familyID)
+    }
+
+    @Test func aNewPlayerRestsOnTheFirstStageAndIsShownWhyItComesNow() {
         let viewModel = makeViewModel()
         #expect(viewModel.selectedStage == viewModel.stages[0])
-        #expect(viewModel.lessonOnShow == PathLessons.readingAPrompt)
+        #expect(viewModel.stageWhoseReasonIsOnShow == viewModel.stages[0])
         #expect(viewModel.sessionGoal == SessionGoal.standard.correctAnswers)
     }
 
-    @Test func aDismissedLessonIsRememberedAndCanBeReadAgainFromItsStage() {
+    @Test func aDismissedReasonIsRememberedAndCanBeReadAgainFromItsStage() {
         let viewModel = makeViewModel()
-        viewModel.dismissLesson()
-        #expect(viewModel.lessonOnShow == nil)
-        #expect(lessons.seen == [PathLessons.readingAPrompt.id])
+        viewModel.dismissReason()
+        #expect(viewModel.stageWhoseReasonIsOnShow == nil)
+        #expect(lessons.seen == [seenID(viewModel.stages[0])])
         viewModel.reload()
-        #expect(viewModel.lessonOnShow == nil)
-        #expect(makeViewModel().lessonOnShow == nil)
+        #expect(viewModel.stageWhoseReasonIsOnShow == nil)
+        #expect(makeViewModel().stageWhoseReasonIsOnShow == nil)
 
-        viewModel.showLesson(for: viewModel.stages[0])
-        #expect(viewModel.lessonOnShow == PathLessons.readingAPrompt)
-        viewModel.dismissLesson()
-        #expect(viewModel.lessonOnShow == nil)
+        viewModel.showReason(for: viewModel.stages[0])
+        #expect(viewModel.stageWhoseReasonIsOnShow == viewModel.stages[0])
+        viewModel.dismissReason()
+        #expect(viewModel.stageWhoseReasonIsOnShow == nil)
     }
 
-    @Test func aLessonWaitsUntilThePlayerReachesItsStage() {
+    @Test func aReasonIsShownUnaskedOnlyWhenThePlayerArrivesAtItsStage() {
         let viewModel = makeViewModel()
-        viewModel.dismissLesson()
+        viewModel.dismissReason()
         let lockedSecondStage = viewModel.stages[1]
         viewModel.select(lockedSecondStage)
         #expect(viewModel.selectedStage == lockedSecondStage)
-        #expect(viewModel.lessonOnShow == nil)
-        #expect(viewModel.lesson(for: lockedSecondStage) == PathLessons.stringsAndFrets)
+        #expect(viewModel.stageWhoseReasonIsOnShow == nil)
 
         learn([viewModel.stages[0]], on: Instruments.guitar)
         viewModel.reload()
         #expect(viewModel.selectedStage == viewModel.stages[1])
-        #expect(viewModel.lessonOnShow == PathLessons.stringsAndFrets)
+        #expect(viewModel.stageWhoseReasonIsOnShow == viewModel.stages[1])
         viewModel.select(viewModel.stages[0])
-        #expect(viewModel.lessonOnShow == nil)
+        #expect(viewModel.stageWhoseReasonIsOnShow == nil)
+        viewModel.select(viewModel.stages[1])
+        #expect(viewModel.stageWhoseReasonIsOnShow == nil)
+    }
+
+    @Test func aStageWithNothingMoreToReadOpensNoReasonCard() throws {
+        let bassViewModel = makeViewModel(Instruments.bass)
+        #expect(bassViewModel.stages[0].reason?.hasMoreToRead == false)
+        #expect(bassViewModel.stageWhoseReasonIsOnShow == nil)
+        bassViewModel.showReason(for: bassViewModel.stages[0])
+        #expect(bassViewModel.stageWhoseReasonIsOnShow == nil)
+
+        let dropD = try #require(Tunings.common(for: Instruments.guitar).first { $0.id == "drop-d" })
+        let retuned = makeViewModel(Instruments.guitar.retuned(to: dropD))
+        #expect(retuned.stageWhoseReasonIsOnShow == nil)
+    }
+
+    @Test func theFinalBossAsksOneNoteOnEveryStringInOrder() throws {
+        let viewModel = makeViewModel()
+        let finalBoss = try #require(viewModel.stages.last)
+        let sprint = viewModel.sprintDrill(for: finalBoss)
+        #expect(sprint.asksInOrder)
+        #expect(sprint.items == finalBoss.items)
+        #expect(sprint.detail.contains("one note on each string in turn"))
+        #expect(!viewModel.sprintDrill(for: viewModel.stages[4]).asksInOrder)
+        #expect(!viewModel.sessionDrill().asksInOrder)
+
+        learn(Array(viewModel.stages.dropLast()), on: Instruments.guitar)
+        for stage in viewModel.stages.dropLast() { sprintBests.record(score: SprintRun.target, forStage: stage.id, instrument: Instruments.guitar) }
+        var stats = repository.loadAll(for: Instruments.guitar)
+        for item in finalBoss.items.prefix(40) { stats[item] = ItemStats(box: 1, attempts: 3, correct: 1, lastReactionTime: 2, lastSeenAt: now) }
+        repository.save(stats, for: Instruments.guitar)
+        viewModel.reload()
+        #expect(viewModel.progress.currentStage == finalBoss)
+        let session = viewModel.sessionDrill()
+        #expect(session.asksInOrder)
+        #expect(session.items == finalBoss.items)
     }
 
     @Test func theSessionDrillIsACountedSessionOnTheCurrentStage() {
@@ -89,7 +128,7 @@ struct PathViewModelTests {
 
     @Test func aSprintOnALockedStageIsATestOutKeyedByTheStagesIdentity() {
         let viewModel = makeViewModel()
-        let lockedBoss = viewModel.stages[3]
+        let lockedBoss = viewModel.stages[4]
         let testOut = viewModel.sprintDrill(for: lockedBoss)
         #expect(testOut.items == lockedBoss.items)
         #expect(testOut.session?.sprintProgress?.stageID == lockedBoss.id)
@@ -108,7 +147,8 @@ struct PathViewModelTests {
         let drill = viewModel.unlockedNotesDrill()
         #expect(drill.origin == .path)
         #expect(drill.session == nil)
-        #expect(drill.items == viewModel.stages[0].items + viewModel.stages[1].items)
+        var seen = Set<DrillItemKey>()
+        #expect(drill.items == (viewModel.stages[0].items + viewModel.stages[1].items).filter { seen.insert($0).inserted })
         #expect(drill.items == viewModel.progress.unlockedItems)
         #expect(drill.detail.contains("\(drill.items.count) notes"))
     }
@@ -139,11 +179,11 @@ struct PathViewModelTests {
 
     @Test func aReturningPlayerRestsOnTheFirstUnfinishedStage() {
         let stages = GuidedPath.stages(for: Instruments.guitar)
-        learn(Array(stages[0...2]), on: Instruments.guitar)
+        learn(Array(stages[0...3]), on: Instruments.guitar)
         let viewModel = makeViewModel()
-        #expect(viewModel.progress.completedCount == 4)
-        #expect(viewModel.selectedStage == stages[4])
-        #expect(viewModel.progress.furthestStage == stages[4])
-        #expect(viewModel.lessonOnShow == PathLessons.handsFree)
+        #expect(viewModel.progress.completedCount == 5)
+        #expect(viewModel.selectedStage == stages[5])
+        #expect(viewModel.progress.furthestStage == stages[5])
+        #expect(viewModel.stageWhoseReasonIsOnShow == stages[5])
     }
 }

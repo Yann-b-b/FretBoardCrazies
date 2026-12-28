@@ -1,7 +1,9 @@
 import SwiftUI
 
 struct PathLessonCard: View {
-    let lesson: PathLesson
+    let stage: PathStage
+    let reason: PathStageReason
+    let naming: PathStageNaming
     let onDismiss: () -> Void
 
     @Environment(\.activeStyle) private var activeStyle
@@ -9,7 +11,7 @@ struct PathLessonCard: View {
     private static let teacherSize: CGFloat = 64
 
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.medium) {
+        HStack(alignment: .top, spacing: Spacing.large) {
             VStack(spacing: Spacing.small) {
                 CompanionView(look: activeStyle.companion, expression: .wink)
                     .frame(width: Self.teacherSize, height: Self.teacherSize)
@@ -19,20 +21,31 @@ struct PathLessonCard: View {
                     .fixedSize()
             }
             VStack(alignment: .leading, spacing: Spacing.small) {
-                Text("\(CompanionLook.name)'s lesson")
+                Text("Why stage \(stage.number) comes now · \(naming.title(of: stage))")
                     .eyebrowStyle()
-                Text(lesson.title)
-                    .font(Typeface.stat)
-                    .foregroundStyle(Palette.ink)
-                Text(lesson.body)
-                    .font(Typeface.caption)
+                    .lineLimit(1)
+                Text(naming.shownAsSentence(reason.whyNow))
+                    .font(Typeface.sectionTitle)
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                if let whyItMatters = reason.whyItMatters {
+                    Text(naming.shownAsSentence(whyItMatters))
+                        .font(Typeface.caption)
+                        .foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let goodTimeToLearn = reason.goodTimeToLearn {
+                    Text("Good time to learn: \(naming.shown(goodTimeToLearn))")
+                        .font(Typeface.caption)
+                        .foregroundStyle(Palette.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .accessibilityElement(children: .combine)
         }
-        .padding(Spacing.large)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.horizontal, Spacing.large)
+        .padding(.vertical, Spacing.medium)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .paperPanel()
         .accessibilityIdentifier("path-lesson-card")
     }

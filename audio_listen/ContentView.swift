@@ -65,6 +65,7 @@ struct ContentView: View {
             PathView(
                 makeViewModel: container.makePathViewModel,
                 sessionUnderWay: focusedDrill?.origin == .path ? focusedDrill?.session?.countProgress : nil,
+                paceScale: PaceScale.scale(for: container.selectedInputMode),
                 onStartSession: startFocusedDrill,
                 onContinueSession: { selection = .drill },
                 onFreePractice: practiseFreely
@@ -142,7 +143,8 @@ struct ContentView: View {
             title: drill.title,
             detail: drill.detail,
             items: drill.items,
-            session: .sprint(container.makeSprintProgress(stageID: stageID))
+            session: .sprint(container.makeSprintProgress(stageID: stageID)),
+            asksInOrder: drill.asksInOrder
         ))
     }
 

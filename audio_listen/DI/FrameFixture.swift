@@ -222,7 +222,12 @@ struct FrameFixture: Decodable {
         case .pathAhead:
             return seededPathStats(for: instrument, learnedStageNumbers: [1, 3], attemptedStageNumber: 2)
         case .pathPastFirstBoss:
-            return seededPathStats(for: instrument, learnedStageNumbers: [1, 2, 3], attemptedStageNumber: 5)
+            let stagesBeforeTheFirstBoss = GuidedPath.stages(for: instrument).prefix { $0.kind != .boss }.map(\.number)
+            return seededPathStats(
+                for: instrument,
+                learnedStageNumbers: Set(stagesBeforeTheFirstBoss),
+                attemptedStageNumber: stagesBeforeTheFirstBoss.count + 2
+            )
         case .midway:
             boxes = keys.indices.map { ($0 * 7 + $0 / 5) % (DrillTuning.maxBox + 1) }
         case .complete:
@@ -255,15 +260,16 @@ struct FrameFixture: Decodable {
     }
 
     private func seededPathStats(for instrument: Instrument, learnedStageNumbers: Set<Int>, attemptedStageNumber: Int) -> [DrillItemKey: ItemStats] {
+        let stages = GuidedPath.stages(for: instrument)
         var stats: [DrillItemKey: ItemStats] = [:]
-        for stage in GuidedPath.stages(for: instrument) {
-            if learnedStageNumbers.contains(stage.number) {
-                for key in stage.items {
-                    stats[key] = ItemStats(box: 3, attempts: 6, correct: 5, lastReactionTime: 1.4, lastSeenAt: Self.referenceDate)
-                }
-            } else if stage.number == attemptedStageNumber, let firstNote = stage.items.first {
-                stats[firstNote] = ItemStats(box: 1, attempts: 3, correct: 1, lastReactionTime: 2.6, lastSeenAt: Self.referenceDate)
+        for stage in stages where learnedStageNumbers.contains(stage.number) {
+            for key in stage.items {
+                stats[key] = ItemStats(box: 3, attempts: 6, correct: 5, lastReactionTime: 1.4, lastSeenAt: Self.referenceDate)
             }
+        }
+        let attemptedStage = stages.first { $0.number == attemptedStageNumber }
+        if let firstNewNote = attemptedStage?.items.first(where: { stats[$0] == nil }) {
+            stats[firstNewNote] = ItemStats(box: 1, attempts: 3, correct: 1, lastReactionTime: 2.6, lastSeenAt: Self.referenceDate)
         }
         return stats
     }

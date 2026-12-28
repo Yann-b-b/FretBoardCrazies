@@ -40,6 +40,7 @@ final class DrillViewModel: ObservableObject {
     private let speedPace: SpeedPace
     private let instrument: Instrument
     private let focusItems: Set<DrillItemKey>?
+    private var promptSequence: PromptSequence?
     let sprint: SprintProgress?
     private let handsFree: HandsFreeCoordinator?
     private let notePlayer: NotePlaying
@@ -74,6 +75,7 @@ final class DrillViewModel: ObservableObject {
         startingFastAnswers: Int = 0,
         instrument: Instrument = Instruments.guitar,
         focusItems: Set<DrillItemKey>? = nil,
+        promptSequence: PromptSequence? = nil,
         sprint: SprintProgress? = nil,
         handsFree: HandsFreeCoordinator? = nil,
         notePlayer: NotePlaying = SilentNotePlayer(),
@@ -101,6 +103,7 @@ final class DrillViewModel: ObservableObject {
         self.speedMeter = SpeedMeter(pace: speedPace)
         self.instrument = instrument
         self.focusItems = focusItems
+        self.promptSequence = promptSequence
         self.sprint = sprint
         self.handsFree = handsFree
         self.notePlayer = notePlayer
@@ -233,7 +236,7 @@ final class DrillViewModel: ObservableObject {
 
     private func nextPrompt(excluding excludedKey: DrillItemKey? = nil) -> DrillPrompt? {
         let frets = fretRange()
-        let prompt = selectNextPrompt.next(
+        let prompt = promptSequence?.next().flatMap { selectNextPrompt.prompt(toFind: $0, frets: frets) } ?? selectNextPrompt.next(
             allowedStrings: allowedStrings(),
             allowedNoteNames: allowedNoteNames(),
             maxFretInclusive: frets.upperBound,

@@ -1,31 +1,8 @@
 import Foundation
 
-enum PathChapter: Int, CaseIterable, Equatable {
-    case lowNaturals
-    case highNaturals
-    case sharps
-    case wholeNeck
-
-    static let lastLowFret = 5
-    static let taughtByString: [PathChapter] = [.lowNaturals, .highNaturals, .sharps]
-
-    var title: String {
-        switch self {
-        case .lowNaturals: "Natural notes, frets 0–\(Self.lastLowFret)"
-        case .highNaturals: "Natural notes up the neck"
-        case .sharps: "Sharps"
-        case .wholeNeck: "The whole neck"
-        }
-    }
-
-    var shortTitle: String {
-        switch self {
-        case .lowNaturals: "Low frets"
-        case .highNaturals: "Up the neck"
-        case .sharps: "Sharps"
-        case .wholeNeck: "Whole neck"
-        }
-    }
+struct PathChapter: Equatable {
+    let title: String
+    let shortTitle: String
 }
 
 enum PathStageKind: Equatable {
@@ -34,15 +11,10 @@ enum PathStageKind: Equatable {
 }
 
 enum PathStageIdentity {
-    static let idsPerChapter = 100
-    static let bossOffset = 50
+    static let rootsFirstOrderOffset = 1000
 
-    static func region(in chapter: PathChapter, string: Int) -> Int {
-        chapter.rawValue * idsPerChapter + string
-    }
-
-    static func boss(in chapter: PathChapter, number: Int) -> Int {
-        chapter.rawValue * idsPerChapter + bossOffset + number
+    static func id(ofRootsFirstStage number: Int) -> Int {
+        rootsFirstOrderOffset + number
     }
 }
 
@@ -53,7 +25,10 @@ struct PathStage: Identifiable, Equatable {
     let kind: PathStageKind
     let strings: [Int]
     let items: [DrillItemKey]
-    let lessonID: String?
+    let positions: [FretPosition]
+    let label: String?
+    let reason: PathStageReason?
+    let asksInOrder: Bool
 
     var number: Int { index + 1 }
 }
@@ -75,101 +50,31 @@ enum PathStars {
 }
 
 enum GuidedPath {
-    static let smallestStage = 2
-    static let mostRegionsBeforeABoss = 3
-
-    private struct Draft {
-        let id: Int
-        let chapter: PathChapter
-        let kind: PathStageKind
-        let strings: [Int]
-        let items: [DrillItemKey]
-    }
-
     static func stages(for instrument: Instrument) -> [PathStage] {
-        let strings = instrument.stringsByPitch.map(\.number)
-        let groupsByString = Dictionary(uniqueKeysWithValues: strings.map { ($0, groups(onString: $0, of: instrument)) })
-        var drafts: [Draft] = []
-        for chapter in PathChapter.taughtByString {
-            let regions = strings.compactMap { string -> Draft? in
-                guard let items = groupsByString[string]?[chapter], !items.isEmpty else { return nil }
-                return Draft(id: PathStageIdentity.region(in: chapter, string: string), chapter: chapter, kind: .region, strings: [string], items: items)
+        let family = Instruments.all.first { $0.id == instrument.familyID } ?? instrument
+        let isInTheTuningTheOrderWasWrittenFor = instrument.strings == family.strings
+        let universe = Set(instrument.drillUniverse)
+        return PathOrders.plans(for: family).enumerated().map { index, plan in
+            let placed = plan.positions.compactMap { position -> (position: FretPosition, item: DrillItemKey)? in
+                guard let name = instrument.note(at: position.string, fret: position.fret)?.name else { return nil }
+                let item = DrillItemKey(noteName: name, string: position.string)
+                return universe.contains(item) ? (position, item) : nil
             }
-            for (blockIndex, block) in bossBlocks(of: regions).enumerated() {
-                drafts += block
-                if block.count > 1 {
-                    drafts.append(boss(over: block, id: PathStageIdentity.boss(in: chapter, number: blockIndex + 1), chapter: chapter))
-                }
-            }
+            var seenItems = Set<DrillItemKey>()
+            var seenStrings = Set<Int>()
+            return PathStage(
+                id: plan.id,
+                index: index,
+                chapter: plan.chapter,
+                kind: plan.kind,
+                strings: placed.map(\.position.string).filter { seenStrings.insert($0).inserted },
+                items: placed.map(\.item).filter { seenItems.insert($0).inserted },
+                positions: placed.map(\.position),
+                label: isInTheTuningTheOrderWasWrittenFor || plan.kind == .region ? plan.label : nil,
+                reason: isInTheTuningTheOrderWasWrittenFor ? plan.reason : nil,
+                asksInOrder: plan.asksInOrder
+            )
         }
-        let everyRegion = drafts.filter { $0.kind == .region }
-        if everyRegion.count > 1 {
-            drafts.append(boss(over: everyRegion, id: PathStageIdentity.boss(in: .wholeNeck, number: 1), chapter: .wholeNeck))
-        }
-        return withLessons(drafts)
-    }
-
-    private static func boss(over regions: [Draft], id: Int, chapter: PathChapter) -> Draft {
-        var seenStrings = Set<Int>()
-        let strings = regions.flatMap(\.strings).filter { seenStrings.insert($0).inserted }
-        return Draft(id: id, chapter: chapter, kind: .boss, strings: strings, items: regions.flatMap(\.items))
-    }
-
-    private static func bossBlocks(of regions: [Draft]) -> [[Draft]] {
-        guard !regions.isEmpty else { return [] }
-        let blockCount = (regions.count + mostRegionsBeforeABoss - 1) / mostRegionsBeforeABoss
-        let smallestBlock = regions.count / blockCount
-        let largerBlocks = regions.count % blockCount
-        var blocks: [[Draft]] = []
-        var start = 0
-        for blockIndex in 0..<blockCount {
-            let size = smallestBlock + (blockIndex < largerBlocks ? 1 : 0)
-            blocks.append(Array(regions[start..<start + size]))
-            start += size
-        }
-        return blocks
-    }
-
-    private static func withLessons(_ drafts: [Draft]) -> [PathStage] {
-        var openingLessons = PathLessons.forTheOpeningRegions.map(\.id)[...]
-        var bossLesson: String? = PathLessons.boss.id
-        var sharpsLesson: String? = PathLessons.sharps.id
-        return drafts.enumerated().map { index, draft in
-            let lessonID: String?
-            switch (draft.kind, draft.chapter) {
-            case (.boss, _):
-                lessonID = bossLesson
-                bossLesson = nil
-            case (.region, .sharps):
-                lessonID = sharpsLesson
-                sharpsLesson = nil
-            case (.region, _):
-                lessonID = openingLessons.popFirst()
-            }
-            return PathStage(id: draft.id, index: index, chapter: draft.chapter, kind: draft.kind, strings: draft.strings, items: draft.items, lessonID: lessonID)
-        }
-    }
-
-    private static func groups(onString string: Int, of instrument: Instrument) -> [PathChapter: [DrillItemKey]] {
-        let placed = instrument.drillUniverse
-            .filter { $0.string == string }
-            .compactMap { key in instrument.lowestFret(of: key).map { (key: key, fret: $0) } }
-            .sorted { $0.fret < $1.fret }
-        let naturals = placed.filter { $0.key.noteName.isNatural }
-        var low = naturals.filter { $0.fret <= PathChapter.lastLowFret }.map(\.key)
-        var high = naturals.filter { $0.fret > PathChapter.lastLowFret }.map(\.key)
-        if low.count < smallestStage {
-            high = low + high
-            low = []
-        } else if high.count < smallestStage {
-            low += high
-            high = []
-        }
-        return [
-            .lowNaturals: low,
-            .highNaturals: high,
-            .sharps: placed.filter { !$0.key.noteName.isNatural }.map(\.key)
-        ]
     }
 }
 

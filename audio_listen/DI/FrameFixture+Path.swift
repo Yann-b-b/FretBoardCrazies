@@ -4,6 +4,7 @@ import Foundation
 extension FrameFixture {
     struct PathOptions: Decodable {
         let unseenLessons: Bool
+        let opensOnNeck: Bool
         let testedOutStageNumbers: [Int]
         let sprintBestsFromStageOne: [Int]
     }
@@ -15,7 +16,12 @@ extension FrameFixture {
     func seedPath(for instrument: Instrument) {
         if path?.unseenLessons != true {
             let lessons = PathLessonStore()
-            PathLessons.all.forEach { lessons.markSeen($0.id) }
+            for stage in GuidedPath.stages(for: instrument) {
+                lessons.markSeen(PathStageReason.seenID(ofStage: stage.id, instrumentFamilyID: instrument.familyID))
+            }
+        }
+        if path?.opensOnNeck == true {
+            UserDefaults.standard.set(PathMapStyle.neck.rawValue, forKey: GameSettingsKeys.pathMapStyle)
         }
         let testedOut = Set(path?.testedOutStageNumbers ?? [])
         let bests = SprintBestStore()
