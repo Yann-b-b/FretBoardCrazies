@@ -92,13 +92,11 @@ enum WalkthroughCatalogue {
         .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
         .tap("Start", effect: .shows("End")),
         .answerCorrectly(times: answersAcrossASpaceStep),
-        .pause(glance),
         .tap("End", effect: .shows("Start")),
         .tap("Start", effect: .shows("End")),
         .answerCorrectly(times: answersAcrossASpaceStep),
         .pause(glance),
-        .tap("End", effect: .shows("Start")),
-        .pause(glance)
+        .tap("End", effect: .shows("Start"))
     ]
 
     static let walkthroughs: [Walkthrough] = [

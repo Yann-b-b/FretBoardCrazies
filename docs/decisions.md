@@ -1738,3 +1738,26 @@ their scroll; a second capture of those scenarios matched the approved frames, s
 harness flakes and nothing was approved for them. Every frame that scrolls Settings to its end
 sits about 7 points higher than before, the same in all twelve frames and in both captures.
 **Touches:** `SpaceBackdrop.swift`, `FrameCatalogue.swift`, `frames/approved/` (276 frames).
+
+## 2026-12-28 — The prompt and the bottom row keep their identity through a round, so the jiggle reaches them
+**Choice:** `DrillView.content` now handles the countdown, playing and success states in one
+branch: one prompt view and one control row live for the whole round, and only what they are
+given changes (the answer feedback, the countdown or listening status). The `space` walkthrough
+lost two of its three pauses and now runs 56 seconds.
+**Why:** Each state used to build its own prompt view and control row. A right answer moves the
+state to success and raises the combo in the same update, so the views that carried the jiggle
+were brand new at that moment and a keyframe animation does not run on a view that has just
+appeared. Measured frame by frame in the recorded `space` walkthrough, only the header (title,
+belt tag) moved; the prompt, Riff, the tap hint and Skip, End and Next stayed still. After the
+change the hint and the three buttons move 3 to 4 pixels at 1440 wide for a third of a second
+after each right answer past 2000, each towards its own corner, and the fretboard stays still.
+**Considered:** Triggering the jiggle from `onAppear` in the success state (would also fire when
+the drill is merely re-entered, and the bottom row would still be rebuilt). Leaving it and
+reporting it (the owner asked for jiggle on different parts of the screen).
+**Prompted by:** Viewing the `space` walkthrough during the second-pass integration: the jiggle
+could not be seen below the header. The first recording also ran 62 seconds against the
+60-second limit of `walkthroughs.py`.
+**Touches:** `DrillView.swift`, `WalkthroughCatalogue.swift`. One side effect: the marker that
+reveals the answer on the fretboard now uses the scale-in transition `FretboardView` already
+declared for it. Twelve drill, sprint and space scenarios were captured again (66 frames) and
+none changed.

@@ -161,15 +161,23 @@ struct DrillView: View {
             } else {
                 setup
             }
-        case .countdown(let remaining, let prompt):
-            promptView(prompt, success: nil)
-            controlRow { DrillCountdownStatus(remaining: remaining) }
-        case .playing(_, let prompt):
-            promptView(prompt, success: nil)
-            controlRow { listeningStatus }
-        case .success(let time, let prompt):
-            promptView(prompt, success: DrillAnswerFeedback.Success(reactionTime: time, announcement: viewModel.announcement))
-            controlRow { listeningStatus }
+        case .countdown(_, let prompt), .playing(_, let prompt), .success(_, let prompt):
+            promptView(prompt, success: answeredSuccess)
+            controlRow { roundStatus }
+        }
+    }
+
+    private var answeredSuccess: DrillAnswerFeedback.Success? {
+        guard case .success(let reactionTime, _) = viewModel.state else { return nil }
+        return DrillAnswerFeedback.Success(reactionTime: reactionTime, announcement: viewModel.announcement)
+    }
+
+    @ViewBuilder
+    private var roundStatus: some View {
+        if case .countdown(let remaining, _) = viewModel.state {
+            DrillCountdownStatus(remaining: remaining)
+        } else {
+            listeningStatus
         }
     }
 
