@@ -30,11 +30,11 @@ struct SprintRunTests {
         #expect(run.remaining(now: start.addingTimeInterval(75)) == 0)
     }
 
-    @Test func reachingSixtyRightAnswersReachesTheTarget() {
+    @Test func reachingFifteenRightAnswersReachesTheTarget() {
         var run = SprintRun(startedAt: start, correctCount: SprintRun.target - 1)
         #expect(!run.hasReachedTarget)
         run.recordCorrect()
-        #expect(run.correctCount == 60)
+        #expect(run.correctCount == 15)
         #expect(run.hasReachedTarget)
     }
 }
@@ -80,26 +80,26 @@ struct SprintProgressTests {
     }
 
     @Test func timeUpStoresAndReportsANewBest() {
-        let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 41))
+        let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 12))
         #expect(progress.finishIfOver(now: start.addingTimeInterval(60)))
-        #expect(progress.result == SprintResult(score: 41, best: 41, isNewBest: true, reachedTarget: false, endedEarly: false, totalStarsBefore: 0, totalStars: 2))
+        #expect(progress.result == SprintResult(score: 12, best: 12, isNewBest: true, reachedTarget: false, endedEarly: false, totalStarsBefore: 0, totalStars: 2))
         #expect(progress.secondsLeft == 0)
-        #expect(bests.best(forStage: 2, instrument: Instruments.guitar) == 41)
+        #expect(bests.best(forStage: 2, instrument: Instruments.guitar) == 12)
     }
 
     @Test func lowerScoreKeepsTheEarlierBest() {
-        _ = bests.record(score: 50, forStage: 2, instrument: Instruments.guitar)
-        let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 41))
+        _ = bests.record(score: 14, forStage: 2, instrument: Instruments.guitar)
+        let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 12))
         progress.finish(now: start)
-        #expect(progress.result == SprintResult(score: 41, best: 50, isNewBest: false, reachedTarget: false, endedEarly: true, totalStarsBefore: 2, totalStars: 2))
-        #expect(progress.best == 50)
+        #expect(progress.result == SprintResult(score: 12, best: 14, isNewBest: false, reachedTarget: false, endedEarly: true, totalStarsBefore: 2, totalStars: 2))
+        #expect(progress.best == 14)
     }
 
     @Test func finishingTwiceKeepsTheFirstResult() {
-        let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 60))
+        let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 15))
         progress.finish(now: start)
         progress.finish(now: start)
-        #expect(progress.result == SprintResult(score: 60, best: 60, isNewBest: true, reachedTarget: true, endedEarly: true, totalStarsBefore: 0, totalStars: 3))
+        #expect(progress.result == SprintResult(score: 15, best: 15, isNewBest: true, reachedTarget: true, endedEarly: true, totalStarsBefore: 0, totalStars: 3))
         #expect(!progress.recordCorrect(now: start))
     }
 

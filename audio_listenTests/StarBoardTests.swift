@@ -77,7 +77,7 @@ struct StarBoardTests {
         #expect(Cosmetics.unlocked(byStarsRisingFrom: 4, to: 5) == [Cosmetics.maple])
         #expect(Cosmetics.unlocked(byStarsRisingFrom: 5, to: 6).isEmpty)
         #expect(Cosmetics.unlocked(byStarsRisingFrom: 10, to: 21) == [Cosmetics.walnut, Cosmetics.cherry])
-        let result = SprintResult(score: 30, best: 30, isNewBest: true, reachedTarget: false, endedEarly: false, totalStarsBefore: 4, totalStars: 6)
+        let result = SprintResult(score: 12, best: 12, isNewBest: true, reachedTarget: false, endedEarly: false, totalStarsBefore: 4, totalStars: 6)
         #expect(result.boardsUnlocked == [Cosmetics.maple])
     }
 
@@ -87,21 +87,21 @@ struct StarBoardTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let store = SprintBestStore(defaults: defaults)
         #expect(store.totalStars() == 0)
-        _ = store.record(score: 60, forStage: 1, instrument: Instruments.guitar)
-        _ = store.record(score: 31, forStage: 2, instrument: Instruments.guitar)
-        _ = store.record(score: 12, forStage: 1, instrument: Instruments.bass)
-        _ = store.record(score: 9, forStage: 2, instrument: Instruments.bass)
+        _ = store.record(score: 15, forStage: 1, instrument: Instruments.guitar)
+        _ = store.record(score: 12, forStage: 2, instrument: Instruments.guitar)
+        _ = store.record(score: 7, forStage: 1, instrument: Instruments.bass)
+        _ = store.record(score: 4, forStage: 2, instrument: Instruments.bass)
         defaults.set(44, forKey: "unrelated.sprintBest")
-        #expect(store.everyBest().sorted() == [9, 12, 31, 60])
+        #expect(store.everyBest().sorted() == [4, 7, 12, 15])
         #expect(store.totalStars() == 6)
     }
 
     @Test func finishingASprintReportsTheStarTotalBeforeAndAfter() {
         let bests = SprintBestsInTests()
-        bests.record(score: 60, forStage: 1, instrument: Instruments.guitar)
-        bests.record(score: 12, forStage: 2, instrument: Instruments.guitar)
+        bests.record(score: 15, forStage: 1, instrument: Instruments.guitar)
+        bests.record(score: 7, forStage: 2, instrument: Instruments.guitar)
         let start = Date(timeIntervalSince1970: 1_780_000_000)
-        let progress = SprintProgress(stageID: 2, instrument: Instruments.guitar, bests: bests, run: SprintRun(startedAt: start, correctCount: 33))
+        let progress = SprintProgress(stageID: 2, instrument: Instruments.guitar, bests: bests, run: SprintRun(startedAt: start, correctCount: 12))
         progress.finish(now: start.addingTimeInterval(60))
         #expect(progress.result?.totalStarsBefore == 4)
         #expect(progress.result?.totalStars == 5)

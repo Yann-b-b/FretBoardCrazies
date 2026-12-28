@@ -4,7 +4,7 @@ import XCTest
 extension FrameCatalogue {
     private static let stagesBeforeTheFirstBoss = [1, 2, 3, 4]
     private static let firstBoss = 5
-    private static let sprintBestsOfThreeTwoAndOneStars = [60, 31, 12]
+    private static let sprintBestsOfThreeTwoAndOneStars = [15, 12, 7]
     private static let streakDays = 4
     private static let onTheNeck = FrameFixtureConfiguration.PathOptions(opensOnNeck: true)
 
@@ -29,7 +29,7 @@ extension FrameCatalogue {
         ) { walker in
             try walker.capture("lesson", expect: "4 of 24 stages done, Riff standing at stage 5, a stop named 'Boss' with a crown, its 'current' signpost on a large amber sunburst badge, three filled stars under each of the first four stops, and Riff's reason card across the row: 'Why stage 5 comes now · Boss', 'Notes learnt in a row need shuffling to be found cold.', two sentences on why it matters, 'Good time to learn: a three-chord song in power chords on one string…' and 'Got it'")
             try walker.tapButton("Got it", effect: .shows("Why it matters"))
-            try walker.capture("boss", expect: "The boss's card: 'Stage 5 · Root strings', 'Boss' with three star outlines at the right, a small 'Why it matters' link, the line 'Notes learnt in a row need shuffling to be found cold.', no note chips, the line 'String 6 naturals, mixed.', then a 'Free play' button with lines beside it saying to learn 6 or sprint 60 to finish and the bonus of 10 for one star, all above the bottom of the screen; the boss stop on its sunburst badge clearly larger than its neighbours, Riff in front of it, and nothing clipped by the map's edge")
+            try walker.capture("boss", expect: "The boss's card: 'Stage 5 · Root strings', 'Boss' with three star outlines at the right, a small 'Why it matters' link, the line 'Notes learnt in a row need shuffling to be found cold.', no note chips, the line 'String 6 naturals, mixed.', then a 'Free play' button with lines beside it saying to learn 6 or sprint 15 to finish and the bonus of 5 for one star, all above the bottom of the screen; the boss stop on its sunburst badge clearly larger than its neighbours, Riff in front of it, and nothing clipped by the map's edge")
             try walker.tapButton("Sprint", effect: .shows("Start"))
             try walker.capture("sprint-setup", expect: "Title 'Sprint', a sentence naming stage 5 and its 7 notes, dots on the seven natural notes of the lowest string only")
         },
@@ -43,11 +43,11 @@ extension FrameCatalogue {
         ) { walker in
             try walker.capture("map", expect: "3 of 24 stages done: stages 1 and 2 learned and the stage 5 boss carrying a 'done' medal on its sunburst badge and three filled stars ahead of the others, Riff standing at stage 6 and not behind it, stage 3 carrying the 'current' signpost")
             try walker.tapButton("Stage \(firstBoss)", effect: .changesThePicture)
-            try walker.capture("tested-out", expect: "Stage 5's card: 'Boss' with 'Best 60' in jade and three filled amber stars, its one-line reason, 'String 6 naturals, mixed.', 'Free play' and 'All unlocked' buttons side by side, both labels in full, the card ending above the bottom of the screen")
+            try walker.capture("tested-out", expect: "Stage 5's card: 'Boss' with 'Best 15' in jade and three filled amber stars, its one-line reason, 'String 6 naturals, mixed.', 'Free play' and 'All unlocked' buttons side by side, both labels in full, the card ending above the bottom of the screen")
             try walker.tapButton("Stage 7", effect: .changesThePicture)
-            try walker.capture("offer", expect: "A locked stage's card, 'A string' with chips D and E and the line about fret 5 equalling the next open string, saying 'Opens when stage 6 is finished.' (the stage just before it) and that 60 in its sprint tests out of it; the session card's quiet button reads 'Test out' beside 'Start session', both labels in full")
+            try walker.capture("offer", expect: "A locked stage's card, 'A string' with chips D and E and the line about fret 5 equalling the next open string, saying 'Opens when stage 6 is finished.' (the stage just before it) and that 15 in its sprint tests out of it; the session card's quiet button reads 'Test out' beside 'Start session', both labels in full")
             try walker.tapButton("Test out", effect: .shows("Start"))
-            try walker.capture("setup", expect: "Title 'Sprint', pill '1:00' and '0 / 60', a sentence naming stage 7 and saying 60 right passes this stage early, in full beside 'Free practice' and 'Back to the Path'")
+            try walker.capture("setup", expect: "Title 'Sprint', pill '1:00' and '0 / 15', a sentence naming stage 7 and saying 15 right passes this stage early, in full beside 'Free practice' and 'Back to the Path'")
         },
         FrameScenario(
             name: "path-stars",
@@ -58,11 +58,11 @@ extension FrameCatalogue {
                 path: FrameFixtureConfiguration.PathOptions(sprintBestsFromStageOne: sprintBestsOfThreeTwoAndOneStars)
             )
         ) { walker in
-            try walker.capture("map", expect: "Stars under each stop of the trail: three filled amber under stage 1, two filled and one outline under stage 2, one filled and two outlines under stage 3, three faint outlines under every later stop; each stop's name and learned count on one line under its stars ('Open strings 6/6' in full); the fifth stop a 'Boss' with a crown on an amber sunburst badge clearly larger than the round stops; no streak tag anywhere on the map although this player has a four-day run; stage 3's card tagged 'Best 12' with one filled star, chips A and B, a 'Free play' button and lines beside it saying to learn 2 or sprint 60 to finish, bonus 30 for two stars, all above the bottom of the card")
+            try walker.capture("map", expect: "Stars under each stop of the trail: three filled amber under stage 1, two filled and one outline under stage 2, one filled and two outlines under stage 3, three faint outlines under every later stop; each stop's name and learned count on one line under its stars ('Open strings 6/6' in full); the fifth stop a 'Boss' with a crown on an amber sunburst badge clearly larger than the round stops; no streak tag anywhere on the map although this player has a four-day run; stage 3's card tagged 'Best 7' with one filled star, chips A and B, a 'Free play' button and lines beside it saying to learn 2 or sprint 15 to finish, bonus 10 for two stars, all above the bottom of the card")
             try walker.tapButton("Stage 2", effect: .changesThePicture)
-            try walker.capture("two-stars", expect: "Stage 2's card: 'Low E string', 'Best 31' with two filled stars and one outline (30 now earns the second star), chips E F G all learned, 'Free play' and 'All unlocked' side by side, the session card's quiet button reading 'Sprint', and 'Start session' in full")
+            try walker.capture("two-stars", expect: "Stage 2's card: 'Low E string', 'Best 12' with two filled stars and one outline (10 earns the second star), chips E F G all learned, 'Free play' and 'All unlocked' side by side, the session card's quiet button reading 'Sprint', and 'Start session' in full")
             try walker.tapButton("Stage 1", effect: .changesThePicture)
-            try walker.capture("three-stars", expect: "Stage 1's card: 'Open strings', 'Best 60' in jade with three filled stars, six chips, 'Free play' and 'All unlocked' side by side")
+            try walker.capture("three-stars", expect: "Stage 1's card: 'Open strings', 'Best 15' in jade with three filled stars, six chips, 'Free play' and 'All unlocked' side by side")
             try walker.tapButton("Stage \(firstBoss)", effect: .changesThePicture)
             try walker.capture("boss-selected", expect: "The boss selected: an accent ring round its sunburst badge, not clipped by the map and not touching its stars or the stops beside it; its card titled 'Boss' with three star outlines")
         },
@@ -113,7 +113,7 @@ extension FrameCatalogue {
             try walker.capture("octave-reason", expect: "The fuller reason for stage 13 across the row under the neck: 'Why stage 13 comes now · D string', the same line in bold, 'Two strings over and two frets up is the same note an octave higher. String 4 is the third string that chord roots sit on.', and 'Good time to learn: the octave shape as a playing technique', with 'Got it' under Riff, ending above the bottom of the screen")
             try walker.tapButton("Got it", effect: .shows("Why it matters"))
             try walker.tapButton("Stage 24", effect: .changesThePicture)
-            try walker.capture("final-boss", expect: "The final boss selected from its pill: one accent outline round frets 0 to 11 of all six strings; its card 'Stage 24 · Whole neck', 'Final boss', the line 'The last step is speed: one note, six strings, in time.', the words 'One note on every string, in fourths order.' and 'Opens when stage 23 is finished.' (the stage just before it, not the player's own place on the Path), then that 60 in its sprint tests out of it, 'Test out' on the session card")
+            try walker.capture("final-boss", expect: "The final boss selected from its pill: one accent outline round frets 0 to 11 of all six strings; its card 'Stage 24 · Whole neck', 'Final boss', the line 'The last step is speed: one note, six strings, in time.', the words 'One note on every string, in fourths order.' and 'Opens when stage 23 is finished.' (the stage just before it, not the player's own place on the Path), then that 15 in its sprint tests out of it, 'Test out' on the session card")
             try walker.tapButton("Test out", effect: .shows("Start"))
             try walker.capture("final-boss-setup", expect: "Title 'Sprint', a sentence in full naming stage 24 and 'one note on each string in turn', dots on every fret from 0 to 11 of every string")
             try walker.tapButton("Start", effect: .shows("End"))

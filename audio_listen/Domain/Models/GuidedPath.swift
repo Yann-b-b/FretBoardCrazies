@@ -34,7 +34,7 @@ struct PathStage: Identifiable, Equatable {
 }
 
 enum PathStars {
-    static let scores = [10, 30, SprintRun.target]
+    static let scores = [5, 10, SprintRun.target]
 
     static func stars(forBest best: Int) -> Int {
         scores.count { best >= $0 }

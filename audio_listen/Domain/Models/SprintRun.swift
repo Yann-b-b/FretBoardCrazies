@@ -2,7 +2,7 @@ import Foundation
 
 struct SprintRun: Equatable {
     static let seconds: TimeInterval = 60
-    static let target = 60
+    static let target = 15
 
     let startedAt: Date
     private(set) var correctCount: Int
