@@ -211,8 +211,8 @@ enum FrameCatalogue {
         },
         FrameScenario(name: "settings-tap-sound") { walker in
             try walker.tapButton("Settings", effect: .selectsTheButton)
-            try walker.scrollDown(points: 415)
-            try walker.capture("on", expect: "The whole Game panel with four rows in this order: Countdown, Touch mode (on), 'Play notes on tap' and Left-handed. 'Play notes on tap' has its switch on and the caption 'A right tap in touch mode sounds its note' on one line, dividers between all four rows, nothing clipped")
+            try walker.scrollDown(points: 330)
+            try walker.capture("on", expect: "The whole Game panel from its 'Game' heading down, five rows in this order: Countdown, Touch mode (on), 'Play notes on tap', Left-handed and Space mode. 'Play notes on tap' has its switch on and the caption 'A right tap in touch mode sounds its note' on one line, dividers between all four rows, nothing clipped")
             try walker.tapSwitch("Play notes on tap", effect: .changesThePicture)
             try walker.capture("off", expect: "The same Game panel with the 'Play notes on tap' switch off and grey; Touch mode still on, every other row unchanged")
         },
@@ -399,7 +399,7 @@ enum FrameCatalogue {
             try walker.tapButton("Stage 11", effect: .changesThePicture)
             try walker.capture("map", expect: "The finished Path with do ré mi names: stage 11, the lowest string's five sharp notes fa# sol# la# do# ré# on one row of smaller chips, each name in full, inside the stage card above 'Free play' and 'All unlocked', the card ending above the bottom of the screen like the Sprint card beside it, nothing wider than the screen")
             try walker.tapButton("Stage 4", effect: .changesThePicture)
-            try walker.capture("reason-in-solfege", expect: "Stage 4's card with chips do ré mi and its one-line reason naming the notes the same way: 'si to do is the second one-fret step; fret 12 is mi again.'")
+            try walker.capture("reason-in-solfege", expect: "Stage 4's card with chips do ré mi and its one-line reason naming the notes the same way: 'Si to do is the second one-fret step; fret 12 is mi again.'")
             try walker.tapButton("Why it matters", effect: .shows("Got it"))
             try walker.capture("fuller-reason-in-solfege", expect: "The fuller reason for stage 4 across the row, note names in do ré mi where a note is meant and chord names left as written ('E-shape barre chord'), ending above the bottom of the screen")
         },

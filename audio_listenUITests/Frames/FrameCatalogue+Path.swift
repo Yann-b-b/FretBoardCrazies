@@ -93,7 +93,7 @@ extension FrameCatalogue {
             try walker.tapButton("Neck view", effect: .selectsTheButton)
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.tapButton("Path", effect: .selectsTheButton)
-            try walker.capture("remembered", expect: "After leaving for Settings and coming back the Path opens on the neck, 'Neck' still the filled button, the stage 3 card under it")
+            try walker.capture("remembered", expect: "After leaving for Settings and coming back the Path opens on the neck, 'Neck' still the filled button, stage 1 still selected with its 'Open strings' card under it")
         },
         FrameScenario(name: "path-neck-start", fixture: FrameFixtureConfiguration(startingTab: .path, path: onTheNeck)) { walker in
             try walker.capture("start", expect: "A new player's neck: the six open strings as dark dots with pale rings naming E B G D A E from the top inside one accent outline, grey fog over frets 1 to 12, no jade or speed colour anywhere, the speed legend strip under the board, five boss pills with locks under 'Bosses', every pill inside the panel; under it the stage 1 card 'Open strings' and the Sprint card, both ending above the bottom of the screen")
