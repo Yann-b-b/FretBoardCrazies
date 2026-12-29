@@ -75,6 +75,8 @@ struct DrillPromptView: View {
                     .font(Typeface.display(promptNoteSize))
                     .foregroundStyle(Palette.accent)
             }
+            .shadow(color: Palette.paper, radius: Self.haloRadius)
+            .shadow(color: Palette.paper, radius: Self.haloRadius)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("\(Self.openStringPromptIdentifierPrefix)\(prompt.string)")
             .spacePlate()
@@ -93,6 +95,7 @@ struct DrillPromptView: View {
     }
 
     private static let openStringPromptIdentifierPrefix = "open-string-prompt-string-"
+    private static let haloRadius: CGFloat = 3
 
     private static func word(for register: OpenStringDrill.Register) -> String {
         switch register {
