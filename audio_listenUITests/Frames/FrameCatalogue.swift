@@ -143,7 +143,7 @@ enum FrameCatalogue {
             try walker.tapButton("Progress", effect: .selectsTheButton)
             try walker.scrollDown(points: coachDrillsPoints)
             try walker.tapButton("Drill weak spots", effect: .shows("Back to Progress"))
-            try walker.capture("setup", expect: "Drill tab selected in the rail, title 'Weak spots', a sentence saying how many notes, 'Free practice' and 'Back to Progress' buttons in full, the fretboard showing dots only on those notes, Start button")
+            try walker.capture("setup", expect: "Drill tab selected in the rail, title 'Weak spots', a sentence saying how many notes, 'Free practice' and 'Back to Progress' buttons in full, the fretboard showing round dots carrying their note names only on those notes, Start button")
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("prompt", expect: "A prompt for one of the weak notes, usual drill layout")
             try walker.tapCorrectFret()
@@ -156,7 +156,7 @@ enum FrameCatalogue {
             try walker.tapButton("Progress", effect: .selectsTheButton)
             try walker.scrollDown(points: coachDrillsPoints)
             try walker.tapButton("Dust off these notes", effect: .shows("Back to Progress"))
-            try walker.capture("setup", expect: "Drill titled 'Dust-off', fretboard dots only on the stale notes, 'Free practice', 'Back to Progress' and Start buttons")
+            try walker.capture("setup", expect: "Drill titled 'Dust-off', round dots carrying their note names only on the stale notes, 'Free practice', 'Back to Progress' and Start buttons")
             try walker.tapButton("Free practice", effect: .hides("Back to Progress"))
             try walker.capture("free-practice", expect: "The ordinary drill setup again: quest strip, string and note pickers, title 'Fretboard Drill'")
         },
@@ -354,11 +354,11 @@ enum FrameCatalogue {
         },
         FrameScenario(name: "sprint-first", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.tapButton("Sprint", effect: .shows("Start"))
-            try walker.capture("setup", expect: "Title 'Sprint', pill '1:00' and '0 / 15', no speed bar before the sprint starts, a sentence naming stage 1, 60 seconds, the target of 15 and that a miss costs only time, in full beside 'Free practice' and 'Back to the Path', dots on the stage's notes, Start button")
+            try walker.capture("setup", expect: "Title 'Sprint', pill '1:00' and '0 / 15', no speed bar before the sprint starts, a sentence naming stage 1, 60 seconds, the target of 15 and that a miss costs only time, in full beside 'Free practice' and 'Back to the Path', the six open strings shown as round dots carrying their names E A D G B E, Start button")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "The first prompt at once with no countdown, pill still '1:00' and '0 / 15', a small empty speed bar in the header between the pill and the belt tag, tap hint, Skip and End")
+            try walker.capture("prompt", expect: "The first prompt at once with no countdown, pill still '1:00' and '0 / 15', a small empty speed bar in the header between the pill and the belt tag, the prompt naming only an open string's note ('A', or 'low E' and 'high E' for the two E strings) with no 'on string' and no string glowing, tap hint, Skip and End")
             try walker.tapWrongFret()
-            try walker.capture("wrong-tap", expect: "A miss marker on the tapped fret, count still '0 / 15', the same prompt")
+            try walker.capture("wrong-tap", expect: "A miss marker exactly where the tap landed, count still '0 / 15', the same prompt, still no string glowing")
             try walker.tapButton("End", effect: .shows("Again"))
             try walker.capture("ended-early", expect: "The player tapped End straight away: header pill '0:00' and '0 / 15', result card headed 'Sprint ended' (not 'Time is up') with 0, three star outlines and none filled, 'Best for this stage: 0', '5 for one star, 15 for all 3'")
         },

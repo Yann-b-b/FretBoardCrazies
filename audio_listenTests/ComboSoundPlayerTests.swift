@@ -36,30 +36,26 @@ struct ComboSoundPlayerTests {
     @Test func askingForASoundDoesNotWaitForTheAudioDevice() {
         let device = SlowAudioDevice()
         let player = ComboSoundPlayer(playSound: device.play)
-        player.play(combo: 2)
+        player.play(combo: ComboMilestones.firstMilestone)
         device.release(sounds: 1)
         #expect(device.waitUntilPlayed(sounds: 1))
         #expect(!device.blockedItsCaller)
-        #expect(device.played == ["combo-hit-1"])
+        #expect(device.played == ["combo-tierup-2"])
     }
 
-    @Test func enteringAHigherTierPlaysItsStingerBeforeTheHit() {
-        let device = SlowAudioDevice()
-        let player = ComboSoundPlayer(playSound: device.play)
-        device.release(sounds: 3)
-        player.play(combo: ComboTier.tier2Threshold - 1)
-        player.play(combo: ComboTier.tier2Threshold)
-        #expect(device.waitUntilPlayed(sounds: 3))
-        #expect(device.played == ["combo-hit-1", "combo-tierup-2", "combo-hit-2"])
+    @Test func onlyAMilestoneMakesASound() {
+        let silentCombos = (1...60).filter { !ComboMilestones.isMilestone($0) }
+        #expect(silentCombos.allSatisfy { ComboSoundPlayer.soundName(reaching: $0) == nil })
+        #expect(ComboMilestones.all == [5, 10, 25, 50, 100, 200, 300, 400, 500, 750, 1000, 2000])
+        #expect(ComboMilestones.all.allSatisfy { ComboSoundPlayer.soundName(reaching: $0) != nil })
     }
 
-    @Test func aComboBelowTwoIsSilent() {
-        let device = SlowAudioDevice()
-        let player = ComboSoundPlayer(playSound: device.play)
-        device.release(sounds: 1)
-        player.play(combo: 1)
-        player.play(combo: 2)
-        #expect(device.waitUntilPlayed(sounds: 1))
-        #expect(device.played == ["combo-hit-1"])
+    @Test func biggerMilestonesSoundBigger() {
+        #expect(ComboSoundPlayer.soundName(reaching: 5) == "combo-tierup-2")
+        #expect(ComboSoundPlayer.soundName(reaching: 10) == "combo-tierup-2")
+        #expect(ComboSoundPlayer.soundName(reaching: 25) == "combo-tierup-3")
+        #expect(ComboSoundPlayer.soundName(reaching: 50) == "combo-tierup-3")
+        #expect(ComboSoundPlayer.soundName(reaching: 100) == "combo-tierup-4")
+        #expect(ComboSoundPlayer.soundName(reaching: 2000) == "combo-tierup-4")
     }
 }

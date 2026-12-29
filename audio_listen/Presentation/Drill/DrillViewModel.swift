@@ -41,6 +41,8 @@ final class DrillViewModel: ObservableObject {
     private let speedPace: SpeedPace
     private let instrument: Instrument
     private let focusItems: Set<DrillItemKey>?
+    let openStringDrill: OpenStringDrill?
+    private var lastTappedPosition: FretPosition?
     private var promptSequence: PromptSequence?
     let sprint: SprintProgress?
     private let handsFree: HandsFreeCoordinator?
@@ -110,6 +112,7 @@ final class DrillViewModel: ObservableObject {
         self.speedMeter = SpeedMeter(pace: speedPace)
         self.instrument = instrument
         self.focusItems = focusItems
+        openStringDrill = OpenStringDrill(items: focusItems, instrument: instrument)
         self.promptSequence = promptSequence
         self.sprint = sprint
         self.handsFree = handsFree
@@ -240,7 +243,8 @@ final class DrillViewModel: ObservableObject {
 
     func submitTouch(_ position: FretPosition) {
         guard case .playing(_, let prompt) = state else { return }
-        guard position.string == prompt.string else { return }
+        guard openStringDrill != nil || position.string == prompt.string else { return }
+        lastTappedPosition = position
         touchSubmit?(position)
     }
 
@@ -399,6 +403,11 @@ final class DrillViewModel: ObservableObject {
         notePlayer.play(note, on: instrument)
     }
 
+    private func wrongPosition(of note: Note, whileAnswering prompt: DrillPrompt) -> FretPosition? {
+        if openStringDrill != nil, touchSubmit != nil { return lastTappedPosition }
+        return instrument.positions(for: note, maxFretInclusive: 12).first { $0.string == prompt.string }
+    }
+
     private func countWrongTapOncePerPrompt() {
         guard touchSubmit != nil, !hasCountedWrongTap else { return }
         hasCountedWrongTap = true
@@ -409,7 +418,7 @@ final class DrillViewModel: ObservableObject {
         detectedNote = note
         guard case .playing(let startTime, let prompt) = state, !endSprintIfOver() else { return }
         guard validateNote.execute(detected: note, target: prompt.targetNote) else {
-            lastWrongPosition = instrument.positions(for: note, maxFretInclusive: 12).first { $0.string == prompt.string }
+            lastWrongPosition = wrongPosition(of: note, whileAnswering: prompt)
             countWrongTapOncePerPrompt()
             if wrongNoteCueGate.wrongNoteDeservesCue(note, at: clock.now()) {
                 soundCue(.wrong, whileAnswering: prompt)

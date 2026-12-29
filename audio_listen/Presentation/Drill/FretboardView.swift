@@ -5,6 +5,7 @@ struct FretboardView: View {
     var highlightedPosition: FretPosition? = nil
     var revealLabel: String? = nil
     var heatmap: [DrillItemKey: MasteryLevel] = [:]
+    var namesHeatmapNotes = false
     var paces: [DrillItemKey: Double] = [:]
     var onTap: ((FretPosition) -> Void)? = nil
     var wrongPosition: FretPosition? = nil
@@ -13,6 +14,7 @@ struct FretboardView: View {
 
     @Environment(\.activeStyle) private var activeStyle
     @Environment(\.handedness) private var handedness
+    @EnvironmentObject private var notation: NotationSettings
 
     private enum Style {
         static let nutWidth: CGFloat = 5
@@ -153,7 +155,9 @@ struct FretboardView: View {
         ForEach(Array(heatmap.keys), id: \.self) { key in
             if let fret = fret(for: key), let level = heatmap[key] {
                 Group {
-                    if let pace = paces[key], level != .unseen {
+                    if namesHeatmapNotes {
+                        NamedNoteDot(name: key.noteName.displayName(style: notation.style), level: level, size: Style.markerSize)
+                    } else if let pace = paces[key], level != .unseen {
                         PaceDot(pace: pace, isMastered: level == .mastered, size: Style.paceDotSize)
                     } else {
                         MasteryDot(level: level, size: Style.heatmapDotSize, unseenColour: look.unseenDot)
@@ -206,6 +210,36 @@ struct MasteryDot: View {
         case .mastered:
             Circle().fill(Palette.jade).frame(width: size, height: size)
         }
+    }
+}
+
+struct NamedNoteDot: View {
+    let name: String
+    let level: MasteryLevel
+    let size: CGFloat
+
+    private static let ringWidth: CGFloat = 2
+
+    private var fill: Color {
+        switch level {
+        case .unseen: Palette.rosewoodLight
+        case .learning: Palette.amber
+        case .mastered: Palette.jade
+        }
+    }
+
+    var body: some View {
+        Circle()
+            .fill(fill)
+            .overlay { Circle().strokeBorder(Palette.onAccent, lineWidth: Self.ringWidth) }
+            .overlay {
+                Text(name)
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.onAccent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Typeface.tightFitScale)
+            }
+            .frame(width: size, height: size)
     }
 }
 

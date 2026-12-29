@@ -199,7 +199,7 @@ struct DrillView: View {
                 isChoosingNote: $isChoosingNote
             )
         }
-        FretboardView(heatmap: focus?.heatmap ?? [:], minHeight: fretboardMinHeight, instrument: instrument)
+        FretboardView(heatmap: focus?.heatmap ?? [:], namesHeatmapNotes: focus != nil, minHeight: fretboardMinHeight, instrument: instrument)
             .frame(maxHeight: fretboardMaxHeight)
             .overlay {
                 if viewModel.isMicrophoneAccessDenied {
@@ -244,6 +244,7 @@ struct DrillView: View {
             feedback: DrillAnswerFeedback(companionExpression: companionExpression, success: success),
             wrongPosition: viewModel.lastWrongPosition,
             instrument: instrument,
+            openStringDrill: viewModel.openStringDrill,
             fretboardMinHeight: fretboardMinHeight,
             fretboardMaxHeight: fretboardMaxHeight,
             sparksCombo: viewModel.sprint == nil ? viewModel.comboCount : 0,

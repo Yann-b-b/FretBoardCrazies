@@ -31,7 +31,7 @@ extension FrameCatalogue {
             try walker.tapButton("Got it", effect: .shows("Why it matters"))
             try walker.capture("boss", expect: "The boss's card: 'Stage 5 · Root strings', 'Boss' with three star outlines at the right, a small 'Why it matters' link, the line 'Notes learnt in a row need shuffling to be found cold.', no note chips, the line 'String 6 naturals, mixed.', then a 'Free play' button with lines beside it saying to learn 6 or sprint 15 to finish and the bonus of 5 for one star, all above the bottom of the screen; the boss stop on its sunburst badge clearly larger than its neighbours, Riff in front of it, and nothing clipped by the map's edge")
             try walker.tapButton("Sprint", effect: .shows("Start"))
-            try walker.capture("sprint-setup", expect: "Title 'Sprint', a sentence naming stage 5 and its 7 notes, dots on the seven natural notes of the lowest string only")
+            try walker.capture("sprint-setup", expect: "Title 'Sprint', a sentence naming stage 5 and its 7 notes, a round dot carrying its note name on each of the seven natural notes of the lowest string only")
         },
         FrameScenario(
             name: "path-tested-out",
@@ -74,11 +74,11 @@ extension FrameCatalogue {
         FrameScenario(name: "path-practise", fixture: FrameFixtureConfiguration(progress: .pathStarted, startingTab: .path)) { walker in
             try walker.tapButton("Stage 1", effect: .changesThePicture)
             try walker.tapButton("Free play", effect: .shows("Start"))
-            try walker.capture("stage-setup", expect: "Drill selected in the rail, title 'Stage 1 free play', no sprint pill, a sentence saying the 6 notes of stage 1 are asked, untimed, for as long as you like, in full beside 'Free practice' and 'Back to the Path', dots only on the six open strings")
+            try walker.capture("stage-setup", expect: "Drill selected in the rail, title 'Stage 1 free play', no sprint pill, a sentence saying the 6 notes of stage 1 are asked, untimed, for as long as you like, in full beside 'Free practice' and 'Back to the Path', round dots carrying their note names (E A D G B E) only on the six open strings")
             try walker.tapButton("Back to the Path", effect: .shows("Free play"))
             try walker.tapButton("Stage 1", effect: .changesThePicture)
             try walker.tapButton("All unlocked", effect: .shows("Start"))
-            try walker.capture("setup", expect: "Drill selected in the rail, title 'Unlocked notes', no sprint pill, a sentence naming the 8 notes of the finished Path stages, in full beside 'Free practice' and 'Back to the Path', dots only on the six open strings and on F and G of the lowest string")
+            try walker.capture("setup", expect: "Drill selected in the rail, title 'Unlocked notes', no sprint pill, a sentence naming the 8 notes of the finished Path stages, in full beside 'Free practice' and 'Back to the Path', round dots carrying their note names only on the six open strings and on F and G of the lowest string")
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("prompt", expect: "A prompt for an open string or for F or G on the low E string, free-practice controls")
         },
@@ -115,7 +115,7 @@ extension FrameCatalogue {
             try walker.tapButton("Stage 24", effect: .changesThePicture)
             try walker.capture("final-boss", expect: "The final boss selected from its pill: one accent outline round frets 0 to 11 of all six strings; its card 'Stage 24 · Whole neck', 'Final boss', the line 'The last step is speed: one note, six strings, in time.', the words 'One note on every string, in fourths order.' and 'Opens when stage 23 is finished.' (the stage just before it, not the player's own place on the Path), then that 15 in its sprint tests out of it, 'Test out' on the card beside it")
             try walker.tapButton("Test out", effect: .shows("Start"))
-            try walker.capture("final-boss-setup", expect: "Title 'Sprint', a sentence in full naming stage 24 and 'one note on each string in turn', dots on every fret from 0 to 11 of every string")
+            try walker.capture("final-boss-setup", expect: "Title 'Sprint', a sentence in full naming stage 24 and 'one note on each string in turn', a round dot carrying its note name on every fret from 0 to 11 of every string, no two dots overlapping")
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("final-boss-first-prompt", expect: "The first prompt of the final boss asks for C on the lowest string: the run starts on C, string 6")
         },

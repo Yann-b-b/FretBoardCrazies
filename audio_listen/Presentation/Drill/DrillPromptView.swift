@@ -7,6 +7,7 @@ struct DrillPromptView: View {
     let feedback: DrillAnswerFeedback
     let wrongPosition: FretPosition?
     let instrument: Instrument
+    let openStringDrill: OpenStringDrill?
     let fretboardMinHeight: CGFloat
     let fretboardMaxHeight: CGFloat
     let sparksCombo: Int
@@ -32,18 +33,9 @@ struct DrillPromptView: View {
         VStack(spacing: compact ? Spacing.small : Spacing.medium) {
             switch prompt.direction {
             case .findPosition:
-                promptRow(HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
-                    Text(targetNoteName)
-                        .font(Typeface.display(promptNoteSize))
-                        .foregroundStyle(Palette.accent)
-                    Text("on string \(prompt.string)")
-                        .font(Typeface.screenTitle)
-                        .foregroundStyle(Palette.ink)
-                }
-                .accessibilityElement(children: .combine)
-                .spacePlate())
+                promptRow(findPositionPrompt)
                 FretboardView(
-                    highlightedString: prompt.string,
+                    highlightedString: openStringDrill == nil ? prompt.string : nil,
                     highlightedPosition: reveal ? targetPosition : nil,
                     revealLabel: reveal ? targetNoteName : nil,
                     onTap: reveal ? nil : onTap,
@@ -68,6 +60,50 @@ struct DrillPromptView: View {
                 .background { ComboSparksBackdrop(combo: sparksCombo) }
             }
         }
+    }
+
+    @ViewBuilder
+    private var findPositionPrompt: some View {
+        if let openStringDrill {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
+                if let register = openStringDrill.register(of: prompt.targetNote) {
+                    Text(Self.word(for: register))
+                        .font(Typeface.screenTitle)
+                        .foregroundStyle(Palette.ink)
+                }
+                Text(targetNoteName)
+                    .font(Typeface.display(promptNoteSize))
+                    .foregroundStyle(Palette.accent)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("\(Self.openStringPromptIdentifierPrefix)\(prompt.string)")
+            .spacePlate()
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
+                Text(targetNoteName)
+                    .font(Typeface.display(promptNoteSize))
+                    .foregroundStyle(Palette.accent)
+                Text("on string \(prompt.string)")
+                    .font(Typeface.screenTitle)
+                    .foregroundStyle(Palette.ink)
+            }
+            .accessibilityElement(children: .combine)
+            .spacePlate()
+        }
+    }
+
+    private static let openStringPromptIdentifierPrefix = "open-string-prompt-string-"
+
+    private static func word(for register: OpenStringDrill.Register) -> String {
+        switch register {
+        case .low: "low"
+        case .high: "high"
+        }
+    }
+
+    private func openStringName(of note: Note, in drill: OpenStringDrill) -> String {
+        let name = note.name.displayName(style: notation.style)
+        return drill.register(of: note).map { "\(Self.word(for: $0)) \(name)" } ?? name
     }
 
     private func promptRow(_ prompt: some View) -> some View {
@@ -106,7 +142,12 @@ struct DrillPromptView: View {
 
     private func summary(ofUpcoming upcoming: DrillPrompt) -> String {
         switch upcoming.direction {
-        case .findPosition: "\(upcoming.targetNote.name.displayName(style: notation.style)) · string \(upcoming.string)"
+        case .findPosition:
+            if let openStringDrill {
+                openStringName(of: upcoming.targetNote, in: openStringDrill)
+            } else {
+                "\(upcoming.targetNote.name.displayName(style: notation.style)) · string \(upcoming.string)"
+            }
         case .nameNote: "Name a note"
         }
     }

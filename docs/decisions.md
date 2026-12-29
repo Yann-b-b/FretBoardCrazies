@@ -1787,3 +1787,31 @@ changes nothing is a defect).
 `frames/approved/`. What is lost: nothing in the Path brings old notes back on a schedule any
 more; "Weak spots" and "Dust-off" on the Progress screen still do. A stage still finishes by
 learning its notes in any practice or by sprinting 15.
+
+## 2026-12-29 — Only milestones chime, a focused drill shows its notes by name, open strings are asked without the string, and the Drill tab is always free practice
+**Choice:** Four changes asked for by the owner on the phone, the same day as the session removal.
+- A right answer no longer plays a combo sound each time. A sound plays only when the combo
+  reaches 5 or one of the space steps (10, 25, 50, 100, 200, 300, 400, 500, 750, 1000, 2000):
+  the small stinger up to 10, the middle one at 25 and 50, the big one from 100. The plucked note
+  on a right tap is otherwise the only sound. The four `combo-hit` sounds are deleted.
+- Before a sprint, a stage's free play or a coach drill starts, each of its notes is drawn on the
+  fretboard as a round dot carrying the note's name, coloured by how well it is known, in place
+  of a small plain dot.
+- A drill whose notes are all open strings (stage 1 on guitar, bass, banjo and mandolin) asks for
+  the note alone: "A", or "low E" and "high E" when two open strings share a name. No string is
+  named or lit, a tap on any string counts, and a wrong tap is marked where it landed. The
+  "Next" preview follows. Hands-free speech still says the string.
+- Leaving the Drill tab drops the focused drill, so the Drill tab opened from the rail is always
+  free practice. A sprint or stage free play is reached only from the Path or Progress.
+**Why:** The owner: "there should just be the note of the guitar played unless you get to like a
+milestone"; "some showing first for each sprint of what the notes are"; "about the first sprint,
+the string gives away which note to play"; "The fretboard drill should stay as free practice
+whenever you flip to it".
+**Considered:** Asking open strings by name-the-note (touch mode has no way to answer it).
+Accepting either E string for "E" (the two are different items with different stats). Clearing
+the focused drill only when "Drill" is tapped in the rail (the same result, more code).
+**Prompted by:** The owner's review of the blank install.
+**Touches:** `ComboSoundPlayer.swift`, `ComboMilestones.swift`, `OpenStringDrill.swift`,
+`DrillPromptView.swift`, `DrillViewModel.swift`, `FretboardView.swift`, `DrillView.swift`,
+`ContentView.swift`, `FrameWalker.swift`, the catalogue expectations. The walker reads an
+open-string prompt's string from its accessibility identifier, which VoiceOver does not speak.

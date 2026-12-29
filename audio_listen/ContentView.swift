@@ -27,7 +27,7 @@ struct ContentView: View {
                     .environmentObject(container.unlockNotices)
                     .padding(.leading, Spacing.hairline)
             }
-            .onChange(of: selection) { _, openTab in rememberOpenTab(openTab) }
+            .onChange(of: selection) { leftTab, openTab in open(openTab, leaving: leftTab) }
             .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
             .onChange(of: selectedTunings) { _, _ in focusedDrill = nil }
         #else
@@ -38,14 +38,17 @@ struct ContentView: View {
                     .tag(tab)
             }
         }
-        .onChange(of: selection) { _, openTab in rememberOpenTab(openTab) }
+        .onChange(of: selection) { leftTab, openTab in open(openTab, leaving: leftTab) }
         .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
         .onChange(of: selectedTunings) { _, _ in focusedDrill = nil }
         #endif
     }
 
-    private func rememberOpenTab(_ tab: AppTab) {
+    private func open(_ tab: AppTab, leaving leftTab: AppTab) {
         container.lastOpenTabStore.save(tab.rawValue)
+        if leftTab == .drill {
+            focusedDrill = nil
+        }
     }
 
     @ViewBuilder

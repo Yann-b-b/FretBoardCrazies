@@ -143,18 +143,23 @@ final class FrameWalker {
         )
     }
 
+    private static let openStringPromptIdentifierPrefix = "open-string-prompt-string-"
+
     func readPrompt() throws -> DrillPromptReading {
         let prompt = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS 'on string'"))
+            .matching(NSPredicate(format: "label CONTAINS 'on string' OR identifier BEGINSWITH %@", Self.openStringPromptIdentifierPrefix))
             .firstMatch
         guard prompt.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("find-the-note prompt in scenario \(scenario.name)")
         }
         let words = prompt.label.replacingOccurrences(of: ",", with: "").split(separator: " ")
-        guard let noteName = words.first,
-              let semitone = Self.semitonesByName[String(noteName)],
-              let lastWord = words.last,
-              let string = Int(lastWord) else {
+        let namesAnOpenString = prompt.identifier.hasPrefix(Self.openStringPromptIdentifierPrefix)
+        let noteWord = namesAnOpenString ? words.last : words.first
+        let stringWord = namesAnOpenString ? Substring(prompt.identifier.dropFirst(Self.openStringPromptIdentifierPrefix.count)) : words.last
+        guard let noteWord,
+              let semitone = Self.semitonesByName[String(noteWord)],
+              let stringWord,
+              let string = Int(stringWord) else {
             throw FrameWalkError.unreadablePrompt(prompt.label)
         }
         return DrillPromptReading(semitone: semitone, string: string)

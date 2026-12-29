@@ -1,39 +1,30 @@
 import Foundation
 
 final class ComboSoundPlayer {
-    private static let hitFiles: [ComboTier: String] = [
-        .one: "combo-hit-1",
-        .two: "combo-hit-2",
-        .three: "combo-hit-3",
-        .four: "combo-hit-4"
-    ]
-
-    private static let tierUpFiles: [ComboTier: String] = [
-        .two: "combo-tierup-2",
-        .three: "combo-tierup-3",
-        .four: "combo-tierup-4"
-    ]
+    private static let smallMilestoneSound = "combo-tierup-2"
+    private static let mediumMilestoneSound = "combo-tierup-3"
+    private static let largeMilestoneSound = "combo-tierup-4"
+    private static let firstMediumMilestone = 25
+    private static let firstLargeMilestone = 100
 
     private let playSound: (String) -> Void
     private let playbackQueue = DispatchQueue(label: "com.yannbaglinbunod.fretboardmastery.combo-sounds", qos: .userInitiated)
-    private var lastTier: ComboTier = .none
 
     init(playSound: @escaping (String) -> Void = BundledSoundBank().play) {
         self.playSound = playSound
     }
 
     func play(combo: Int) {
-        let sounds = soundNames(reaching: combo)
-        guard !sounds.isEmpty else { return }
+        guard let sound = Self.soundName(reaching: combo) else { return }
         playbackQueue.async { [playSound] in
-            sounds.forEach(playSound)
+            playSound(sound)
         }
     }
 
-    private func soundNames(reaching combo: Int) -> [String] {
-        let tier = ComboTier.tier(for: combo)
-        let tierUp = tier.rawValue > lastTier.rawValue ? Self.tierUpFiles[tier] : nil
-        lastTier = tier
-        return [tierUp, Self.hitFiles[tier]].compactMap { $0 }
+    static func soundName(reaching combo: Int) -> String? {
+        guard ComboMilestones.isMilestone(combo) else { return nil }
+        if combo >= firstLargeMilestone { return largeMilestoneSound }
+        if combo >= firstMediumMilestone { return mediumMilestoneSound }
+        return smallMilestoneSound
     }
 }
