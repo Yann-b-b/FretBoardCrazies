@@ -251,7 +251,7 @@ struct NeckMapView: View {
     private func spokenState(_ state: NeckRegionState, of stage: PathStage) -> String {
         switch state {
         case .lit: "Finished"
-        case .open: stage == progress.currentStage ? "Today's session teaches this stage" : "Open"
+        case .open: stage == progress.currentStage ? "Your current stage" : "Open"
         case .fogged: "Not open yet"
         }
     }

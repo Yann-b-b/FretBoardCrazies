@@ -158,13 +158,3 @@ struct SprintBestStoreTests {
         #expect(!SprintBestStore(defaults: defaults).record(score: 0, forStage: 1, instrument: Instruments.guitar))
     }
 }
-
-struct PathSprintTests {
-    @Test func sprintForAStageAsksOnlyThatStagesNotes() {
-        let stage = GuidedPath.stages(for: Instruments.guitar)[2]
-        let sprint = PathSessionBuilder.sprint(for: stage)
-        #expect(sprint.stage == stage)
-        #expect(sprint.items == stage.items)
-        #expect(sprint.newItems.isEmpty)
-    }
-}

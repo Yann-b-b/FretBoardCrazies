@@ -1761,3 +1761,29 @@ could not be seen below the header. The first recording also ran 62 seconds agai
 reveals the answer on the fretboard now uses the scale-in transition `FretboardView` already
 declared for it. Twelve drill, sprint and space scenarios were captured again (66 frames) and
 none changed.
+
+## 2026-12-29 — The Path session is removed; Sprint is the Path's main button
+**Choice:** The "Start session" round is gone from the app. Beside the stage card the Path now
+shows a Sprint card: its title, one line ("One minute on this stage's N notes. 5, 10 and 15 right
+earn the stars."), and one wide accent "Sprint" button. On a locked stage the card and button read
+"Test out". Practice before a sprint is the stage card's "Free play" (that stage's notes) or the
+header's "Free practice" (everything). Removed with it: the session builder that mixed new notes,
+due reviews and weak spots; the "0 / 30" tag in the drill header; the "goal reached" announcement;
+the "Path session goal" row in Settings; the review schedule, which nothing else used; their
+tests, fixture options, frames (`path-first-session`, `path-session-goal`, `path-session-sixty`,
+`space-not-in-session`) and the `path-session` walkthrough. `FocusedDrill` and
+`RecordAnswerUseCase` now carry an optional `SprintProgress` instead of a `DrillSession` enum.
+**Why:** The owner, on the phone with a fresh install: "I don't like this start session and
+sprint", Sprint "should be the captain of the show", "I thought i would do free practice and then
+the sprints", the session "looks and feels sucky". The session held the big button only because it
+was built before stars became the reward.
+**Considered:** Keeping the session as a small "Practice" button (my first suggestion; the owner
+turned it down). Hiding the button but leaving the code and the Settings row (a setting that
+changes nothing is a defect).
+**Prompted by:** The owner's first look at a blank install on 2026-12-29.
+**Touches:** `PathView.swift`, `PathViewModel.swift`, `FocusedDrill.swift`, `SprintRun.swift`,
+`RecordAnswerUseCase.swift`, `DrillHeader.swift`, `DrillView.swift`, `DrillViewModel.swift`,
+`SettingsView.swift`, `AppDependencyContainer.swift`, the fixtures, both catalogues and
+`frames/approved/`. What is lost: nothing in the Path brings old notes back on a schedule any
+more; "Weak spots" and "Dust-off" on the Progress screen still do. A stage still finishes by
+learning its notes in any practice or by sprinting 15.

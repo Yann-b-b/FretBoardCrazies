@@ -96,15 +96,8 @@ final class AppDependencyContainer {
             progressRepository: drillProgressRepository,
             progressBuilder: pathProgressBuilder,
             lessons: PathLessonStore(),
-            clock: overrides.clock,
-            makeSessionProgress: makePathSessionProgress,
             makeSprintProgress: makeSprintProgress
         )
-    }
-
-    func makePathSessionProgress() -> SessionProgress {
-        let chosenGoal = SessionGoal(rawValue: UserDefaults.standard.integer(forKey: GameSettingsKeys.sessionGoal)) ?? .standard
-        return SessionProgress(tally: SessionTally(goal: chosenGoal.correctAnswers, correctCount: overrides.startingSessionCount))
     }
 
     func practiceTotals() -> PracticeTotals {
@@ -131,7 +124,7 @@ final class AppDependencyContainer {
         let instrument = currentInstrument
         let input = drillInputFactory.makeInput(mode: selectedInputMode, instrument: instrument)
         let scope = drillInputFactory.makeScope(focusItems: focusedDrill?.items, instrument: instrument)
-        let sprint = focusedDrill?.session?.sprintProgress
+        let sprint = focusedDrill?.sprint
         let countdownEnabled = UserDefaults.standard.bool(forKey: GameSettingsKeys.countdownEnabled)
 
         return DrillViewModel(
@@ -142,7 +135,7 @@ final class AppDependencyContainer {
             validateNote: ValidateNoteUseCase(),
             stateMachine: DrillStateMachine(),
             progressRepository: drillProgressRepository,
-            recordAnswer: makeRecordAnswerUseCase(instrument: instrument, session: focusedDrill?.session),
+            recordAnswer: makeRecordAnswerUseCase(instrument: instrument, sprint: sprint),
             clock: overrides.clock,
             scheduler: overrides.scheduler,
             allowedStrings: scope.allowedStrings,
@@ -181,7 +174,7 @@ final class AppDependencyContainer {
         SprintProgress(stageID: stageID, instrument: currentInstrument, bests: sprintBestStore, run: overrides.startingSprintRun)
     }
 
-    func makeRecordAnswerUseCase(instrument: Instrument, session: DrillSession?) -> RecordAnswerUseCase {
+    func makeRecordAnswerUseCase(instrument: Instrument, sprint: SprintProgress?) -> RecordAnswerUseCase {
         RecordAnswerUseCase(
             instrument: instrument,
             updateStats: UpdateItemStatsUseCase(),
@@ -189,7 +182,7 @@ final class AppDependencyContainer {
             dailyHistory: dailyHistoryStore,
             playerRecord: ReminderRefreshingPlayerRecord(playerRecord: playerRecordStore, reminder: practiceReminder),
             questsForDay: overrides.questsForDay,
-            session: session,
+            sprint: sprint,
             path: pathProgressBuilder
         )
     }

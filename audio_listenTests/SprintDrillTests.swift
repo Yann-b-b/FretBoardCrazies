@@ -64,7 +64,7 @@ private struct SprintDrill {
                 dailyHistory: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 questsForDay: { _ in [] },
-                session: .sprint(sprint),
+                sprint: sprint,
                 path: .learningOnly
             ),
             clock: clock,
@@ -193,7 +193,7 @@ struct SprintDrillViewModelTests {
                 dailyHistory: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 questsForDay: { _ in [] },
-                session: .sprint(sprint),
+                sprint: sprint,
                 path: .learningOnly
             ),
             clock: clock,
@@ -239,14 +239,12 @@ struct RecordAnswerInASprintTests {
             dailyHistory: DailyHistoryStore(defaults: defaults, calendar: .current),
             playerRecord: PlayerRecordStore(defaults: defaults, calendar: .current),
             questsForDay: { _ in [] },
-            session: .sprint(sprint),
+            sprint: sprint,
             path: .learningOnly
         )
         let outcome = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, now: now)
         #expect(sprint.correctCount == 1)
         #expect(outcome.standing.todayCount == 1)
-        #expect(outcome.standing.sessionTally == nil)
-        #expect(outcome.reachedSessionGoal == nil)
     }
 }
 

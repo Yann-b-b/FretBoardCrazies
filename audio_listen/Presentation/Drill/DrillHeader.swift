@@ -3,7 +3,6 @@ import SwiftUI
 struct DrillHeader: View {
     let title: String
     let tuningName: String?
-    let sessionTally: SessionTally?
     let sprint: SprintStanding?
     let speedMeter: SpeedMeter?
     let comboCount: Int
@@ -39,10 +38,6 @@ struct DrillHeader: View {
             if let tuningName {
                 TuningTag(name: tuningName, showsName: density != .tight)
                     .jigglesAtVeryHighCombos(leaningFirstTowards: .bottomTrailing)
-            }
-            if let sessionTally {
-                SessionTallyTag(tally: sessionTally)
-                    .jigglesAtVeryHighCombos(leaningFirstTowards: .topTrailing)
             }
             if let sprint {
                 SprintHeaderView(secondsLeft: sprint.secondsLeft, correctCount: sprint.correctCount)
@@ -154,30 +149,5 @@ private struct RankTag: View {
         .frame(height: Sizing.tapTarget)
         .paperPanel(cornerRadius: Sizing.tapTarget / 2)
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct SessionTallyTag: View {
-    let tally: SessionTally
-
-    var body: some View {
-        HStack(spacing: Spacing.xSmall) {
-            if tally.hasReachedGoal {
-                Image(systemName: "checkmark.circle.fill")
-            }
-            Text("\(tally.correctCount) / \(tally.goal)")
-                .monospacedDigit()
-                .contentTransition(.numericText())
-        }
-        .font(Typeface.sectionTitle)
-        .foregroundStyle(tally.hasReachedGoal ? Palette.jade : Palette.inkSoft)
-        .fixedSize()
-        .padding(.horizontal, Spacing.medium)
-        .padding(.vertical, Spacing.xSmall)
-        .paperPanel(cornerRadius: Spacing.large)
-        .animation(Motion.bouncy, value: tally.correctCount)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Session")
-        .accessibilityValue("\(tally.correctCount) of \(tally.goal) notes\(tally.hasReachedGoal ? ", goal reached" : "")")
     }
 }

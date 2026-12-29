@@ -67,15 +67,6 @@ extension FrameCatalogue {
             try walker.capture("prompt", expect: "Space mode off at a 2000 combo: the ordinary room, no sky, no stars, no paper capsules behind the title or the prompt; rainbow speed bar and '2000 combo' in the header")
         },
         FrameScenario(
-            name: "space-not-in-session",
-            fixture: FrameFixtureConfiguration(progress: .pathStarted, startingCombo: comboPastTheThirdStep, startingTab: .path),
-            launchArguments: spaceArguments(isOn: true)
-        ) { walker in
-            try walker.tapButton("Start session", effect: .shows("Start"))
-            try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "A Path session at a 60 combo with space mode on: the ordinary room, no sky and no space stars, because space is for free practice only (the small four-point sparkles round the fretboard's edge are the ordinary combo sparks); the header fits the title 'Session', the '0 / 30' tag, an empty speed bar, the '60 combo' flame and the belt tag without anything touching or clipped")
-        },
-        FrameScenario(
             name: "space-not-in-sprint",
             fixture: FrameFixtureConfiguration(
                 progress: .pathStarted,

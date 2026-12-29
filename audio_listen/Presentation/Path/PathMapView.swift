@@ -205,7 +205,7 @@ struct PathMapView: View {
     private func accessibilityStatus(_ status: PathStageStatus, learned: Int, of total: Int) -> String {
         switch status {
         case .complete: "Learned, \(learned) of \(total)"
-        case .current: "Today's session teaches this stage, \(learned) of \(total) learned"
+        case .current: "Your current stage, \(learned) of \(total) learned"
         case .open: "Open, \(learned) of \(total) learned"
         case .locked: "Not open yet"
         }

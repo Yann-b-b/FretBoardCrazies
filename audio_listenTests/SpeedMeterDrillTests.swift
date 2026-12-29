@@ -32,7 +32,7 @@ struct SpeedMeterDrillTests {
                 dailyHistory: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 questsForDay: { _ in [] },
-                session: nil,
+                sprint: nil,
                 path: .learningOnly
             ),
             clock: clock,

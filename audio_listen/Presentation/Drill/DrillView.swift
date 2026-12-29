@@ -44,7 +44,6 @@ struct DrillView: View {
             DrillHeader(
                 title: focus?.title ?? "Fretboard Drill",
                 tuningName: instrument.tuningName,
-                sessionTally: viewModel.sessionTally,
                 sprint: viewModel.sprint?.standing,
                 speedMeter: viewModel.state == .idle ? nil : viewModel.speedMeter,
                 comboCount: viewModel.comboCount,
@@ -102,7 +101,7 @@ struct DrillView: View {
     }
 
     private var isFreePractice: Bool {
-        viewModel.sprint == nil && viewModel.sessionTally == nil
+        viewModel.sprint == nil
     }
 
     private var spaceStep: Int {
@@ -209,7 +208,7 @@ struct DrillView: View {
                 }
             }
         Button(action: viewModel.start) {
-            Label(sessionIsUnderWay ? "Continue" : "Start", systemImage: "play.fill")
+            Label(sprintIsUnderWay ? "Continue" : "Start", systemImage: "play.fill")
         }
         .buttonStyle(.sticker)
         .keyboardShortcut(.space, modifiers: [])
@@ -223,8 +222,8 @@ struct DrillView: View {
         return viewModel.isSpeaking ? .speaking : .listening
     }
 
-    private var sessionIsUnderWay: Bool {
-        (viewModel.sessionTally?.correctCount ?? 0) > 0 || viewModel.sprint?.run != nil
+    private var sprintIsUnderWay: Bool {
+        viewModel.sprint?.run != nil
     }
 
     private func chooseStrings(_ strings: Set<Int>) {

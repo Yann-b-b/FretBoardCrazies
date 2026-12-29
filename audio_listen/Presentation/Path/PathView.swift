@@ -1,13 +1,10 @@
 import SwiftUI
 
 struct PathView: View {
-    private let onStartSession: (FocusedDrill) -> Void
-    private let onContinueSession: () -> Void
+    private let onStartDrill: (FocusedDrill) -> Void
     private let onFreePractice: () -> Void
 
     @StateObject private var viewModel: PathViewModel
-    @ObservedObject private var sessionUnderWay: SessionProgress
-    private let hasSessionUnderWay: Bool
     private let paceScale: PaceScale
 
     @EnvironmentObject private var notation: NotationSettings
@@ -25,7 +22,7 @@ struct PathView: View {
         var smallestTextScale: CGFloat { self == .roomy ? 1 : Typeface.tightFitScale }
     }
 
-    private static let sessionColumnWidth: CGFloat = 346
+    private static let sprintColumnWidth: CGFloat = 346
     private static let summaryBarWidth: CGFloat = 60
     private static let summaryBarHeight: CGFloat = 8
     private static let cardStarSize: CGFloat = 18
@@ -33,28 +30,19 @@ struct PathView: View {
 
     init(
         makeViewModel: @escaping () -> PathViewModel,
-        sessionUnderWay: SessionProgress?,
         paceScale: PaceScale,
-        onStartSession: @escaping (FocusedDrill) -> Void,
-        onContinueSession: @escaping () -> Void,
+        onStartDrill: @escaping (FocusedDrill) -> Void,
         onFreePractice: @escaping () -> Void
     ) {
         _viewModel = StateObject(wrappedValue: makeViewModel())
         self.paceScale = paceScale
-        self.onStartSession = onStartSession
-        self.onContinueSession = onContinueSession
+        self.onStartDrill = onStartDrill
         self.onFreePractice = onFreePractice
-        hasSessionUnderWay = sessionUnderWay != nil
-        _sessionUnderWay = ObservedObject(wrappedValue: sessionUnderWay ?? SessionProgress(tally: SessionTally(goal: SessionGoal.standard.correctAnswers)))
     }
 
     private var instrument: Instrument { viewModel.instrument }
     private var stages: [PathStage] { viewModel.stages }
     private var progress: PathProgress { viewModel.progress }
-    private var session: PathSession { viewModel.session }
-    private var tallyUnderWay: SessionTally? {
-        hasSessionUnderWay && sessionUnderWay.tally.correctCount > 0 ? sessionUnderWay.tally : nil
-    }
 
     var body: some View {
         ScrollView {
@@ -70,9 +58,9 @@ struct PathView: View {
                     HStack(alignment: .top, spacing: Spacing.medium) {
                         if let stage = viewModel.selectedStage {
                             stageCard(stage)
+                            sprintCard(for: stage)
+                                .frame(width: Self.sprintColumnWidth)
                         }
-                        sessionCard
-                            .frame(width: Self.sessionColumnWidth)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
@@ -158,7 +146,7 @@ struct PathView: View {
             case .complete:
                 HStack(spacing: Spacing.small) {
                     stageFreePlayButton(for: stage)
-                    Button("All unlocked") { onStartSession(viewModel.unlockedNotesDrill()) }
+                    Button("All unlocked") { onStartDrill(viewModel.unlockedNotesDrill()) }
                         .buttonStyle(.sticker(.quiet))
                         .fixedSize()
                         .accessibilityHint("Free play, untimed, on every note of your finished stages")
@@ -242,7 +230,7 @@ struct PathView: View {
     }
 
     private func stageFreePlayButton(for stage: PathStage) -> some View {
-        Button("Free play") { onStartSession(viewModel.stageFreePlayDrill(for: stage)) }
+        Button("Free play") { onStartDrill(viewModel.stageFreePlayDrill(for: stage)) }
             .buttonStyle(.sticker(.quiet))
             .fixedSize()
             .accessibilityHint("Untimed, on this stage's \(stage.items.count) notes only")
@@ -293,77 +281,35 @@ struct PathView: View {
         "Learn \(PathProgress.learnedNeeded(in: stage)) or sprint \(SprintRun.target) to finish."
     }
 
-    private var sessionCard: some View {
-        VStack(alignment: .leading, spacing: Spacing.small) {
-            Text(sessionTitle)
+    private func sprintCard(for stage: PathStage) -> some View {
+        let isLocked = progress.status(of: stage) == .locked
+        return VStack(alignment: .leading, spacing: Spacing.small) {
+            Text(isLocked ? "Test out" : "Sprint")
                 .font(Typeface.sectionTitle)
                 .foregroundStyle(Palette.ink)
-            Text(sessionNote)
+            Text(sprintNote(for: stage, isLocked: isLocked))
                 .font(Typeface.caption)
                 .foregroundStyle(Palette.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            sessionButtons
+            Button {
+                onStartDrill(viewModel.sprintDrill(for: stage))
+            } label: {
+                Label(isLocked ? "Test out" : "Sprint", systemImage: "bolt.fill")
+            }
+            .buttonStyle(.sticker(.primary, fillsWidth: true))
+            .accessibilityHint("One minute on this stage's notes for up to \(PathStars.scores.count) stars")
         }
         .padding(Spacing.large)
         .frame(maxHeight: .infinity, alignment: .topLeading)
         .paperPanel()
     }
 
-    private var sessionTitle: String {
-        guard let tally = tallyUnderWay else { return "Today's session" }
-        return tally.hasReachedGoal ? "Session goal reached" : "Session under way"
-    }
-
-    @ViewBuilder
-    private var sessionButtons: some View {
-        if tallyUnderWay != nil {
-            HStack(spacing: Spacing.small) {
-                Button("Continue", action: onContinueSession)
-                    .buttonStyle(.sticker(.primary, fillsWidth: true))
-                Button("Restart") { onStartSession(viewModel.sessionDrill()) }
-                    .buttonStyle(.sticker(.quiet, fillsWidth: true))
-                    .disabled(session.isEmpty)
-            }
-        } else {
-            HStack(spacing: Spacing.small) {
-                Button {
-                    onStartSession(viewModel.sessionDrill())
-                } label: {
-                    Label("Start session", systemImage: "play.fill")
-                }
-                .buttonStyle(.sticker(.primary, fillsWidth: true))
-                .disabled(session.isEmpty)
-                if let stage = viewModel.selectedStage {
-                    Button(progress.status(of: stage) == .locked ? "Test out" : "Sprint") {
-                        onStartSession(viewModel.sprintDrill(for: stage))
-                    }
-                    .accessibilityHint("One minute on this stage's notes for up to \(PathStars.scores.count) stars")
-                    .buttonStyle(.sticker(.quiet))
-                }
-            }
-        }
-    }
-
-    private var sessionNote: String {
-        if let tally = tallyUnderWay {
-            return tally.hasReachedGoal
-                ? "\(tally.correctCount) notes right, goal of \(tally.goal) reached. Keep going as long as you like."
-                : "\(tally.correctCount) of \(tally.goal) notes right so far."
-        }
-        guard !session.isEmpty else {
-            return "Nothing is due today. Every stage is learned and your reviews are up to date. Free practice is always open."
-        }
-        let parts = [
-            countText(session.newItems.count, singular: "new note", plural: "new notes"),
-            countText(session.stageItems.count, singular: "from this stage", plural: "from this stage"),
-            countText(session.reviewItems.count, singular: "review", plural: "reviews"),
-            countText(session.weakItems.count, singular: "weak spot", plural: "weak spots")
-        ].compactMap(\.self)
-        return parts.joined(separator: " · ") + ". The goal is \(viewModel.sessionGoal) right answers, and you can keep going after it."
-    }
-
-    private func countText(_ count: Int, singular: String, plural: String) -> String? {
-        count == 0 ? nil : "\(count) \(count == 1 ? singular : plural)"
+    private func sprintNote(for stage: PathStage, isLocked: Bool) -> String {
+        let scores = PathStars.scores.map(String.init).formatted(.list(type: .and))
+        let minute = "One minute on this stage's \(stage.items.count) notes."
+        return isLocked
+            ? "\(minute) \(SprintRun.target) right passes the stage early."
+            : "\(minute) \(scores) right earn the stars."
     }
 }

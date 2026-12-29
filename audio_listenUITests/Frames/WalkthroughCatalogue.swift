@@ -21,9 +21,6 @@ struct Walkthrough {
 enum WalkthroughCatalogue {
     private static let glance: TimeInterval = 1.5
     private static let read: TimeInterval = 3
-    private static let sessionGoal = 30
-    private static let answersBeforeTheGoal = 4
-    private static let answersPastTheGoal = 2
     private static let answersThatFinishTheFirstStage = 4
     private static let oneAnswerShortOfTheFirstStar = 4
     private static let sprintOneAnswerFromItsFirstStar = FrameFixtureConfiguration.Sprint(
@@ -57,7 +54,6 @@ enum WalkthroughCatalogue {
         startingComboOfLaterRuns: Int? = nil,
         clockRate: Double? = nil,
         startingFastAnswers: Int = 0,
-        startingSessionCount: Int = 0,
         startingTab: FrameFixtureConfiguration.Tab? = .drill,
         pitches: [FrameFixtureConfiguration.ScriptedPitch] = [],
         habit: FrameFixtureConfiguration.Habit? = nil,
@@ -71,7 +67,6 @@ enum WalkthroughCatalogue {
             startingComboOfLaterRuns: startingComboOfLaterRuns,
             clockRate: clockRate,
             startingFastAnswers: startingFastAnswers,
-            startingSessionCount: startingSessionCount,
             startingTab: startingTab,
             motion: true,
             showsTouches: true,
@@ -113,11 +108,11 @@ enum WalkthroughCatalogue {
                 .pause(read),
                 .tap("Got it", effect: .shows("Why it matters")),
                 .pause(read),
-                .tap("Start session", effect: .shows("Start")),
+                .tap("Free play", effect: .shows("Start")),
                 .pause(glance),
                 .tap("Start", effect: .shows("End")),
                 .answerCorrectly(times: answersThatFinishTheFirstStage),
-                .tap("End", effect: .shows("Continue")),
+                .tap("End", effect: .shows("Start")),
                 .tap("Back to the Path", effect: .shows("Got it")),
                 .pause(read),
                 .tap("Got it", effect: .shows("Why it matters")),
@@ -171,7 +166,7 @@ enum WalkthroughCatalogue {
                 .pause(glance),
                 .tap("End", effect: .shows("Again")),
                 .pause(read),
-                .tap("Back to the Path", effect: .shows("Start session")),
+                .tap("Back to the Path", effect: .shows("Free play")),
                 .pause(read)
             ]
         ),
@@ -193,7 +188,7 @@ enum WalkthroughCatalogue {
                 .answerCorrectly(times: answersInTheRecordedSprint),
                 .tap("End", effect: .shows("Again")),
                 .pause(read),
-                .tap("Back to the Path", effect: .shows("Start session")),
+                .tap("Back to the Path", effect: .shows("Free play")),
                 .pause(glance),
                 .tapWithoutWaiting(bossStage),
                 .pause(read)
@@ -255,32 +250,13 @@ enum WalkthroughCatalogue {
             .pause(read),
             .tapWithoutWaiting("Stage 1"),
             .pause(glance),
-            .tap("Start session", effect: .shows("Start")),
+            .tap("Free play", effect: .shows("Start")),
             .pause(read),
             .tap("Start", effect: .shows("End")),
             .answerCorrectly(times: 3),
-            .tap("End", effect: .shows("Continue")),
+            .tap("End", effect: .shows("Start")),
             .pause(glance)
         ]),
-        Walkthrough(
-            name: "path-session",
-            fixture: recorded(progress: .pathStarted, startingSessionCount: sessionGoal - answersBeforeTheGoal, startingTab: .path),
-            steps: [
-                .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
-                .pause(read),
-                .tap("Start session", effect: .shows("Continue")),
-                .pause(glance),
-                .tap("Continue", effect: .shows("End")),
-                .answerCorrectly(times: answersBeforeTheGoal),
-                .answerCorrectly(times: answersPastTheGoal),
-                .tap("End", effect: .shows("Continue")),
-                .tap("Back to the Path", effect: .shows("Restart")),
-                .pause(read),
-                .tap("Continue", effect: .shows("Back to the Path")),
-                .tap("Free practice", effect: .hides("Back to the Path")),
-                .pause(glance)
-            ]
-        ),
         Walkthrough(name: "quest-gift-wardrobe", fixture: recorded(collection: .giftReady), steps: [
             .tap(FrameScenario.Mode.tapping.rawValue, effect: .hides(FrameScenario.Mode.tapping.rawValue)),
             .pause(glance),

@@ -2,11 +2,6 @@ import Foundation
 import Testing
 @testable import audio_listen
 
-private struct PathTestClock: Clock {
-    let date: Date
-    func now() -> Date { date }
-}
-
 struct PathViewModelTests {
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
     private let sprintBests = SprintBestsInTests()
@@ -33,8 +28,6 @@ struct PathViewModelTests {
             progressRepository: repository,
             progressBuilder: PathProgressBuilder(sprintBests: bests),
             lessons: lessons,
-            clock: PathTestClock(date: now),
-            makeSessionProgress: { SessionProgress(tally: SessionTally(goal: SessionGoal.standard.correctAnswers)) },
             makeSprintProgress: { SprintProgress(stageID: $0, instrument: instrument, bests: bests, run: nil) }
         )
     }
@@ -47,7 +40,6 @@ struct PathViewModelTests {
         let viewModel = makeViewModel()
         #expect(viewModel.selectedStage == viewModel.stages[0])
         #expect(viewModel.stageWhoseReasonIsOnShow == viewModel.stages[0])
-        #expect(viewModel.sessionGoal == SessionGoal.standard.correctAnswers)
     }
 
     @Test func aDismissedReasonIsRememberedAndCanBeReadAgainFromItsStage() {
@@ -109,27 +101,6 @@ struct PathViewModelTests {
         #expect(sprint.items == finalBoss.items)
         #expect(sprint.detail.contains("one note on each string in turn"))
         #expect(!viewModel.sprintDrill(for: viewModel.stages[4]).asksInOrder)
-        #expect(!viewModel.sessionDrill().asksInOrder)
-
-        learn(Array(viewModel.stages.dropLast()), on: Instruments.guitar)
-        for stage in viewModel.stages.dropLast() { sprintBests.record(score: SprintRun.target, forStage: stage.id, instrument: Instruments.guitar) }
-        var stats = repository.loadAll(for: Instruments.guitar)
-        for item in finalBoss.items.prefix(40) { stats[item] = ItemStats(box: 1, attempts: 3, correct: 1, lastReactionTime: 2, lastSeenAt: now) }
-        repository.save(stats, for: Instruments.guitar)
-        viewModel.reload()
-        #expect(viewModel.progress.currentStage == finalBoss)
-        let session = viewModel.sessionDrill()
-        #expect(session.asksInOrder)
-        #expect(session.items == finalBoss.items)
-    }
-
-    @Test func theSessionDrillIsACountedSessionOnTheCurrentStage() {
-        let viewModel = makeViewModel()
-        let drill = viewModel.sessionDrill()
-        #expect(drill.origin == .path)
-        #expect(drill.items == viewModel.session.items)
-        #expect(drill.session?.countProgress?.tally.goal == SessionGoal.standard.correctAnswers)
-        #expect(drill.detail.contains("stage 1"))
     }
 
     @Test func aSprintOnALockedStageIsATestOutKeyedByTheStagesIdentity() {
@@ -137,7 +108,7 @@ struct PathViewModelTests {
         let lockedBoss = viewModel.stages[4]
         let testOut = viewModel.sprintDrill(for: lockedBoss)
         #expect(testOut.items == lockedBoss.items)
-        #expect(testOut.session?.sprintProgress?.stageID == lockedBoss.id)
+        #expect(testOut.sprint?.stageID == lockedBoss.id)
         #expect(testOut.detail.contains("passes this stage early"))
         #expect(!viewModel.sprintDrill(for: viewModel.stages[0]).detail.contains("passes this stage early"))
 
@@ -152,7 +123,7 @@ struct PathViewModelTests {
         let viewModel = makeViewModel()
         let drill = viewModel.unlockedNotesDrill()
         #expect(drill.origin == .path)
-        #expect(drill.session == nil)
+        #expect(drill.sprint == nil)
         var seen = Set<DrillItemKey>()
         #expect(drill.items == (viewModel.stages[0].items + viewModel.stages[1].items).filter { seen.insert($0).inserted })
         #expect(drill.items == viewModel.progress.unlockedItems)
@@ -165,7 +136,7 @@ struct PathViewModelTests {
         let boss = viewModel.stages[3]
         let regionDrill = viewModel.stageFreePlayDrill(for: region)
         #expect(regionDrill.origin == .path)
-        #expect(regionDrill.session == nil)
+        #expect(regionDrill.sprint == nil)
         #expect(regionDrill.items == region.items)
         #expect(regionDrill.title == "Stage 2 free play")
         #expect(viewModel.stageFreePlayDrill(for: boss).items == boss.items)

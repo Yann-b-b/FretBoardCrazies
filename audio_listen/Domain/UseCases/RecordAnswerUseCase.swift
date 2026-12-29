@@ -5,14 +5,12 @@ struct PlayerStanding: Equatable {
     let todayCount: Int
     let dayStreak: Int
     let questBoard: DailyQuestBoard
-    let sessionTally: SessionTally?
 }
 
 struct CorrectAnswerOutcome: Equatable {
     let combo: Int
     let standing: PlayerStanding
     let recorded: RecordedAnswer
-    let reachedSessionGoal: Int?
 }
 
 struct RecordAnswerUseCase {
@@ -22,7 +20,7 @@ struct RecordAnswerUseCase {
     private let dailyHistory: DailyHistoryRecording
     private let playerRecord: PlayerRecordKeeping
     private let questsForDay: (Date) -> [Quest]
-    private let session: DrillSession?
+    private let sprint: SprintProgress?
     private let path: PathProgressBuilder
 
     init(
@@ -32,7 +30,7 @@ struct RecordAnswerUseCase {
         dailyHistory: DailyHistoryRecording,
         playerRecord: PlayerRecordKeeping,
         questsForDay: @escaping (Date) -> [Quest],
-        session: DrillSession?,
+        sprint: SprintProgress?,
         path: PathProgressBuilder
     ) {
         self.instrument = instrument
@@ -41,7 +39,7 @@ struct RecordAnswerUseCase {
         self.dailyHistory = dailyHistory
         self.playerRecord = playerRecord
         self.questsForDay = questsForDay
-        self.session = session
+        self.sprint = sprint
         self.path = path
     }
 
@@ -50,8 +48,7 @@ struct RecordAnswerUseCase {
             beltRank: beltRank(for: progressRepository.loadAll(for: instrument)),
             todayCount: playerRecord.todayCount(now: now),
             dayStreak: playerRecord.dayStreak(now: now),
-            questBoard: playerRecord.questBoard(quests: questsForDay(now), now: now),
-            sessionTally: session?.countProgress?.tally
+            questBoard: playerRecord.questBoard(quests: questsForDay(now), now: now)
         )
     }
 
@@ -73,19 +70,16 @@ struct RecordAnswerUseCase {
         )
         let quests = questsForDay(now)
         let recorded = playerRecord.recordCorrect(answer, quests: quests, now: now)
-        let reachedSessionGoal = session?.countProgress.flatMap { $0.recordCorrect() ? $0.tally.goal : nil }
-        session?.sprintProgress?.recordCorrect(now: now)
+        sprint?.recordCorrect(now: now)
         return CorrectAnswerOutcome(
             combo: combo,
             standing: PlayerStanding(
                 beltRank: beltRank(for: all),
                 todayCount: recorded.record.todayCount(on: now, calendar: .current),
                 dayStreak: playerRecord.dayStreak(now: now),
-                questBoard: playerRecord.questBoard(quests: quests, now: now),
-                sessionTally: session?.countProgress?.tally
+                questBoard: playerRecord.questBoard(quests: quests, now: now)
             ),
-            recorded: recorded,
-            reachedSessionGoal: reachedSessionGoal
+            recorded: recorded
         )
     }
 

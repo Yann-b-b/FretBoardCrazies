@@ -14,7 +14,6 @@ final class DrillViewModel: ObservableObject {
     @Published private(set) var isMicrophoneAccessDenied = false
     @Published private(set) var upcomingPrompt: DrillPrompt?
     @Published private(set) var announcement: DrillAnnouncement?
-    @Published private(set) var sessionTally: SessionTally?
     @Published private(set) var questBoard: DailyQuestBoard
     @Published private(set) var isSpeaking = false
     @Published private(set) var speedMeter: SpeedMeter
@@ -119,7 +118,6 @@ final class DrillViewModel: ObservableObject {
         self.answerCuePlayer = answerCuePlayer
         sprint?.finishIfOver(now: clock.now())
         let standing = recordAnswer.standing(now: clock.now())
-        self.sessionTally = standing.sessionTally
         self.questBoard = standing.questBoard
         self.todayCount = standing.todayCount
         self.dayStreak = standing.dayStreak
@@ -439,10 +437,9 @@ final class DrillViewModel: ObservableObject {
     private func show(_ outcome: CorrectAnswerOutcome) {
         comboCount = outcome.combo
         beltRank = outcome.standing.beltRank
-        sessionTally = outcome.standing.sessionTally
         todayCount = outcome.standing.todayCount
         dayStreak = outcome.standing.dayStreak
-        announcement = DrillAnnouncement.mostImportant(reachedSessionGoal: outcome.reachedSessionGoal, recorded: outcome.recorded)
+        announcement = DrillAnnouncement.mostImportant(recorded: outcome.recorded)
         questBoard = outcome.standing.questBoard
     }
 }

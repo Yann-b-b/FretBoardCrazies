@@ -11,7 +11,6 @@ enum GameSettingsKeys {
     static let fretRange = "fretRange"
     static let countdownEnabled = "countdownEnabled"
     static let touchMode = "touchMode"
-    static let sessionGoal = "sessionGoal"
     static let lastOpenTab = "lastOpenTab"
     static let leftHanded = "leftHanded"
     static let practiceReminder = "practiceReminder"

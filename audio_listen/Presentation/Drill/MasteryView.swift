@@ -158,7 +158,7 @@ struct MasteryView: View {
             title: title,
             detail: "\(CompanionLook.name) picked \(items.count) notes you already know. Only these are asked.",
             items: items,
-            session: nil
+            sprint: nil
         ))
     }
 

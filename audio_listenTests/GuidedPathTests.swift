@@ -26,15 +26,6 @@ struct GuidedPathTests {
         PathProgress(stages: stages, stats: stats, sprintBests: sprintBests)
     }
 
-    private func session(_ instrument: Instrument, _ stats: [DrillItemKey: ItemStats]) -> PathSession {
-        PathSessionBuilder.build(
-            progress: pathProgress(GuidedPath.stages(for: instrument), stats),
-            stats: stats,
-            universe: instrument.drillUniverse,
-            now: now
-        )
-    }
-
     private func regions(of instrument: Instrument) -> [PathStage] {
         GuidedPath.stages(for: instrument).filter { $0.kind == .region }
     }
@@ -112,86 +103,6 @@ struct GuidedPathTests {
         #expect(progress.furthestStage == nil)
         #expect(progress.isFinished)
         #expect(progress.completedCount == stages.count)
-    }
-
-    @Test func firstSessionIsOnlyAFewNewNotesFromTheFirstStage() {
-        let planned = session(Instruments.guitar, [:])
-        let first = GuidedPath.stages(for: Instruments.guitar)[0]
-        #expect(planned.newItems == Array(first.items.prefix(PathSession.mostNewNotes)))
-        #expect(planned.items == planned.newItems)
-        #expect(planned.stage == first)
-    }
-
-    @Test func sessionMixesTheStageInHandWithDueReviewsAndWeakSpots() {
-        let guitar = Instruments.guitar
-        let stages = GuidedPath.stages(for: guitar)
-        var stats = stats(learning: stages.prefix(2), daysAgo: 5)
-        stats[stages[1].items[0]] = learned(daysAgo: 0)
-        let current = stages[2]
-        stats[current.items[0]] = struggling()
-        let straggler = stages[10].items[0]
-        stats[straggler] = struggling(box: 0)
-        let planned = session(guitar, stats)
-
-        #expect(planned.stage == current)
-        #expect(planned.stageItems == [current.items[0]])
-        #expect(planned.newItems == Array(current.items.dropFirst().prefix(PathSession.mostNewNotes)))
-        #expect(planned.reviewItems.count == PathSession.mostReviews)
-        #expect(planned.reviewItems.allSatisfy { stages[0].items.contains($0) || stages[1].items.contains($0) })
-        #expect(!planned.reviewItems.contains(stages[1].items[0]))
-        #expect(planned.weakItems.first == straggler)
-        #expect(planned.weakItems.count <= PathSession.mostWeakSpots)
-        #expect(Set(planned.items).count == planned.items.count)
-    }
-
-    @Test(arguments: Instruments.all.map(\.id))
-    func noSessionEverHoldsMoreThanThreeNotesThePlayerHasNotMet(instrumentID: String) throws {
-        let instrument = try #require(Instruments.all.first { $0.id == instrumentID })
-        let universe = instrument.drillUniverse
-        var generator = SystemRandomNumberGenerator()
-        for _ in 0..<200 {
-            var stats: [DrillItemKey: ItemStats] = [:]
-            for item in universe where Bool.random(using: &generator) {
-                let box = Int.random(in: 0...DrillTuning.maxBox, using: &generator)
-                stats[item] = ItemStats(box: box, attempts: Int.random(in: 0...6, using: &generator), correct: 1, lastReactionTime: 1.5,
-                                        lastSeenAt: now.addingTimeInterval(-Double.random(in: 0...10, using: &generator) * secondsPerDay))
-            }
-            let planned = session(instrument, stats)
-            let unmet = planned.items.filter { (stats[$0]?.attempts ?? 0) == 0 }
-            #expect(unmet.count <= PathSession.mostNewNotes)
-            #expect(Set(unmet).isSubset(of: Set(planned.stage?.items ?? [])))
-            #expect(Set(planned.items).count == planned.items.count)
-            #expect(Set(planned.items).isSubset(of: Set(universe)))
-            #expect(planned.reviewItems.count <= PathSession.mostReviews)
-            #expect(planned.weakItems.count <= PathSession.mostWeakSpots)
-        }
-    }
-
-    @Test func finishedPathGivesAReviewOnlySessionAndAnEmptyOneWhenNothingIsDue() {
-        let ukulele = Instruments.ukulele
-        let stages = GuidedPath.stages(for: ukulele)
-        let mastered = Dictionary(uniqueKeysWithValues: ukulele.drillUniverse.map { ($0, learned(daysAgo: 0, box: DrillTuning.maxBox)) })
-        #expect(session(ukulele, mastered).isEmpty)
-        let fresh = session(ukulele, stats(learning: stages[...], daysAgo: 0))
-        #expect(fresh.reviewItems.isEmpty)
-        #expect(fresh.weakItems.count == PathSession.mostWeakSpots)
-        let stale = session(ukulele, stats(learning: stages[...], daysAgo: 9))
-        #expect(stale.stage == nil)
-        #expect(stale.newItems.isEmpty)
-        #expect(stale.reviewItems.count == PathSession.mostReviews)
-    }
-
-    @Test func aSessionAimsAtThirtyAnswersUnlessThePlayerChoseSixty() {
-        #expect(SessionGoal.standard.correctAnswers == 30)
-        #expect(SessionGoal.allCases.map(\.correctAnswers) == [30, 60])
-    }
-
-    @Test func aSessionTallyReportsItsGoalOnceAndKeepsCountingPastIt() {
-        var tally = SessionTally(goal: 2)
-        let reachedGoalOnEachAnswer = [tally.recordCorrect(), tally.recordCorrect(), tally.recordCorrect()]
-        #expect(reachedGoalOnEachAnswer == [false, true, false])
-        #expect(tally.correctCount == 3)
-        #expect(tally.hasReachedGoal)
     }
 
     @Test func pathReadsTheSameStoredMasteryTheDrillWrites() {

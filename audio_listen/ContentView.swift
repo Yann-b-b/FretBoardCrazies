@@ -64,10 +64,8 @@ struct ContentView: View {
         case .path:
             PathView(
                 makeViewModel: container.makePathViewModel,
-                sessionUnderWay: focusedDrill?.origin == .path ? focusedDrill?.session?.countProgress : nil,
                 paceScale: PaceScale.scale(for: container.selectedInputMode),
-                onStartSession: startFocusedDrill,
-                onContinueSession: { selection = .drill },
+                onStartDrill: startFocusedDrill,
                 onFreePractice: practiseFreely
             )
             .id(container.currentInstrument.id)
@@ -133,7 +131,7 @@ struct ContentView: View {
             returnTitle: origin == .path ? "Back to the Path" : "Back to Progress",
             onFreePractice: { focusedDrill = nil },
             onReturn: { selection = origin == .path ? .path : .progress },
-            onSprintAgain: drill.session?.sprintProgress.map { finished in { sprintAgain(drill, stageID: finished.stageID) } }
+            onSprintAgain: drill.sprint.map { finished in { sprintAgain(drill, stageID: finished.stageID) } }
         )
     }
 
@@ -143,7 +141,7 @@ struct ContentView: View {
             title: drill.title,
             detail: drill.detail,
             items: drill.items,
-            session: .sprint(container.makeSprintProgress(stageID: stageID)),
+            sprint: container.makeSprintProgress(stageID: stageID),
             asksInOrder: drill.asksInOrder
         ))
     }

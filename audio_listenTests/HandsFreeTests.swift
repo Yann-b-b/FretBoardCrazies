@@ -79,7 +79,7 @@ private struct HandsFreeDrill {
                 dailyHistory: DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 playerRecord: PlayerRecordStore(defaults: defaults, calendar: Calendar(identifier: .gregorian)),
                 questsForDay: { _ in [] },
-                session: sprint.map(DrillSession.sprint),
+                sprint: sprint,
                 path: .learningOnly
             ),
             clock: clock,

@@ -12,8 +12,6 @@ final class PathViewModel: ObservableObject {
     private let progressRepository: DrillProgressRepositoryProtocol
     private let progressBuilder: PathProgressBuilder
     private let lessons: PathLessonKeeping
-    private let clock: Clock
-    private let makeSessionProgress: () -> SessionProgress
     private let makeSprintProgress: (Int) -> SprintProgress
 
     init(
@@ -21,16 +19,12 @@ final class PathViewModel: ObservableObject {
         progressRepository: DrillProgressRepositoryProtocol,
         progressBuilder: PathProgressBuilder,
         lessons: PathLessonKeeping,
-        clock: Clock,
-        makeSessionProgress: @escaping () -> SessionProgress,
         makeSprintProgress: @escaping (Int) -> SprintProgress
     ) {
         self.instrument = instrument
         self.progressRepository = progressRepository
         self.progressBuilder = progressBuilder
         self.lessons = lessons
-        self.clock = clock
-        self.makeSessionProgress = makeSessionProgress
         self.makeSprintProgress = makeSprintProgress
         let stats = progressRepository.loadAll(for: instrument)
         let progress = progressBuilder.progress(for: instrument, stats: stats)
@@ -49,12 +43,6 @@ final class PathViewModel: ObservableObject {
     var selectedStage: PathStage? {
         stages.indices.contains(selectedStageIndex) ? stages[selectedStageIndex] : nil
     }
-
-    var session: PathSession {
-        PathSessionBuilder.build(progress: progress, stats: stats, universe: instrument.drillUniverse, now: clock.now())
-    }
-
-    var sessionGoal: Int { makeSessionProgress().tally.goal }
 
     func reload() {
         stats = progressRepository.loadAll(for: instrument)
@@ -80,43 +68,18 @@ final class PathViewModel: ObservableObject {
         stageWhoseReasonIsOnShow = nil
     }
 
-    func sessionDrill() -> FocusedDrill {
-        let planned = session
-        let stageName = planned.stage.map { "stage \($0.number)" } ?? "review"
-        if let stage = planned.stage, stage.asksInOrder {
-            return FocusedDrill(
-                origin: .path,
-                title: "Session",
-                detail: "\(CompanionLook.name)'s \(stageName) session: one note on each string in turn, \(stage.items.count) prompts a round.",
-                items: stage.items,
-                session: .count(makeSessionProgress()),
-                asksInOrder: true
-            )
-        }
-        return FocusedDrill(
-            origin: .path,
-            title: "Session",
-            detail: planned.newItems.isEmpty
-                ? "\(CompanionLook.name)'s \(stageName) session: \(planned.items.count) notes you have met. Only these are asked."
-                : "\(CompanionLook.name)'s \(stageName) session: \(planned.items.count) notes, \(planned.newItems.count) of them new. Only these are asked.",
-            items: planned.items,
-            session: .count(makeSessionProgress())
-        )
-    }
-
     func sprintDrill(for stage: PathStage) -> FocusedDrill {
-        let planned = PathSessionBuilder.sprint(for: stage)
         let passes = progress.status(of: stage) == .locked ? "\(SprintRun.target) right passes this stage early" : "The target is \(SprintRun.target) right"
         let seconds = Int(SprintRun.seconds)
         let detail = stage.asksInOrder
             ? "Stage \(stage.number) sprint: \(seconds) seconds, one note on each string in turn. \(passes)."
-            : "Stage \(stage.number) sprint: \(seconds) seconds on its \(planned.items.count) notes. \(passes), and a miss costs only time."
+            : "Stage \(stage.number) sprint: \(seconds) seconds on its \(stage.items.count) notes. \(passes), and a miss costs only time."
         return FocusedDrill(
             origin: .path,
             title: "Sprint",
             detail: detail,
-            items: planned.items,
-            session: .sprint(makeSprintProgress(stage.id)),
+            items: stage.items,
+            sprint: makeSprintProgress(stage.id),
             asksInOrder: stage.asksInOrder
         )
     }
@@ -127,7 +90,7 @@ final class PathViewModel: ObservableObject {
             title: "Stage \(stage.number) free play",
             detail: "The \(stage.items.count) notes of stage \(stage.number), untimed, for as long as you like. Only these are asked.",
             items: stage.items,
-            session: nil
+            sprint: nil
         )
     }
 
@@ -138,7 +101,7 @@ final class PathViewModel: ObservableObject {
             title: "Unlocked notes",
             detail: "The \(unlocked.count) notes of your finished Path stages. Only these are asked.",
             items: unlocked,
-            session: nil
+            sprint: nil
         )
     }
 

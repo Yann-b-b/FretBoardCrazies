@@ -58,10 +58,8 @@ struct FrameFixture: Decodable {
     let startingComboOfLaterRuns: Int?
     let clockRate: Double?
     let startingFastAnswers: Int
-    let startingSessionCount: Int
     let startingTab: String?
     let startingTool: String?
-    let sessionGoal: Int?
     let motion: Bool
     let showsTouches: Bool
     let nameNoteOnly: Bool
@@ -85,7 +83,6 @@ struct FrameFixture: Decodable {
             startingCombo: startingCombo,
             startingComboOfLaterRuns: startingComboOfLaterRuns,
             startingFastAnswers: startingFastAnswers,
-            startingSessionCount: startingSessionCount,
             startingSprintRun: startingSprintRun,
             startingTab: startingTab.flatMap(AppTab.init(rawValue:)),
             showsTouches: showsTouches,
@@ -111,9 +108,6 @@ struct FrameFixture: Decodable {
         let instrument = SelectedInstrumentStore().selectedInstrument
         let stats = slowingDownUpTheNeck(seededStats(for: instrument), on: instrument)
         UserDefaultsDrillProgressRepository().save(stats, for: instrument)
-        if let sessionGoal {
-            defaults.set(sessionGoal, forKey: GameSettingsKeys.sessionGoal)
-        }
         do {
             let history = try JSONEncoder().encode(seededHistory())
             defaults.set(history, forKey: DailyHistoryStore.userDefaultsKey(for: instrument))

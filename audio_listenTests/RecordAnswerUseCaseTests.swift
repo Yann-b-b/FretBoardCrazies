@@ -20,7 +20,7 @@ struct RecordAnswerUseCaseTests {
         PlayerRecordStore(defaults: defaults, calendar: .current)
     }
 
-    private func makeUseCase(session: DrillSession? = nil) -> RecordAnswerUseCase {
+    private func makeUseCase() -> RecordAnswerUseCase {
         RecordAnswerUseCase(
             instrument: instrument,
             updateStats: UpdateItemStatsUseCase(),
@@ -28,7 +28,7 @@ struct RecordAnswerUseCaseTests {
             dailyHistory: history,
             playerRecord: playerRecord,
             questsForDay: { _ in [] },
-            session: session,
+            sprint: nil,
             path: .learningOnly
         )
     }
@@ -58,26 +58,6 @@ struct RecordAnswerUseCaseTests {
         #expect(history.todayReps(for: instrument, now: now) == 1)
         #expect(playerRecord.load() == outcome.recorded.record)
         #expect(useCase.standing(now: now) == outcome.standing)
-    }
-
-    @Test func sessionTallyAdvancesAndReportsTheGoalOnlyWhenItIsFirstReached() {
-        let session = SessionProgress(tally: SessionTally(goal: 2))
-        let useCase = makeUseCase(session: .count(session))
-        #expect(useCase.standing(now: now).sessionTally == SessionTally(goal: 2))
-        let first = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, now: now)
-        let second = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: first.combo, now: now)
-        let third = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: second.combo, now: now)
-        #expect(first.reachedSessionGoal == nil)
-        #expect(second.reachedSessionGoal == 2)
-        #expect(third.reachedSessionGoal == nil)
-        #expect(third.standing.sessionTally == SessionTally(goal: 2, correctCount: 3))
-        #expect(session.tally.correctCount == 3)
-    }
-
-    @Test func answerWithoutASessionReportsNoTallyAndNoGoal() {
-        let outcome = makeUseCase().recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, now: now)
-        #expect(outcome.standing.sessionTally == nil)
-        #expect(outcome.reachedSessionGoal == nil)
     }
 
     @Test func wrongTapCountsAsWrongAndLeavesTheNoteAlone() {

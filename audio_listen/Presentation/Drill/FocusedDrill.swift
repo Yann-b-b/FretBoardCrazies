@@ -11,20 +11,18 @@ struct FocusedDrill: Identifiable {
     let title: String
     let detail: String
     let items: [DrillItemKey]
-    let session: DrillSession?
+    let sprint: SprintProgress?
     var playsByEar = false
     var asksInOrder = false
 }
 
 enum DrillAnnouncement: Equatable {
-    case sessionGoalReached(goal: Int)
     case giftOpened(GiftContents)
     case farGoalReached(FarGoal)
     case trophyEarned(title: String)
     case questDone(Quest)
 
-    static func mostImportant(reachedSessionGoal: Int?, recorded: RecordedAnswer) -> DrillAnnouncement? {
-        if let goal = reachedSessionGoal { return .sessionGoalReached(goal: goal) }
+    static func mostImportant(recorded: RecordedAnswer) -> DrillAnnouncement? {
         if let gift = recorded.openedGifts.last { return .giftOpened(gift) }
         if let farGoal = recorded.reachedFarGoalIDs.last.flatMap(FarGoals.goal(withID:)) { return .farGoalReached(farGoal) }
         if let trophy = Achievements.all.last(where: { recorded.earnedTrophyIDs.contains($0.id) }) { return .trophyEarned(title: trophy.title) }
@@ -33,7 +31,6 @@ enum DrillAnnouncement: Equatable {
 
     var text: String {
         switch self {
-        case .sessionGoalReached(let goal): "Goal of \(goal) reached. Keep going!"
         case .giftOpened(.outfit(let outfit)): "Gift for \(Gifts.recipientName): \(outfit.rewardName)"
         case .giftOpened(.goldenFeather(let number)): "Gift for \(Gifts.recipientName): golden feather \(number)"
         case .farGoalReached(let goal): "Far goal reached: \(goal.title)"
@@ -44,7 +41,6 @@ enum DrillAnnouncement: Equatable {
 
     var systemImage: String {
         switch self {
-        case .sessionGoalReached: "flag.checkered"
         case .giftOpened: "gift.fill"
         case .farGoalReached: "mountain.2.fill"
         case .trophyEarned: "trophy.fill"

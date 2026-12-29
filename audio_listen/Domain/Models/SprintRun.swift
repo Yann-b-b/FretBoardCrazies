@@ -45,18 +45,3 @@ struct SprintResult: Equatable {
         Cosmetics.unlocked(byStarsRisingFrom: totalStarsBefore, to: totalStars)
     }
 }
-
-enum DrillSession {
-    case count(SessionProgress)
-    case sprint(SprintProgress)
-
-    var countProgress: SessionProgress? {
-        if case .count(let progress) = self { return progress }
-        return nil
-    }
-
-    var sprintProgress: SprintProgress? {
-        if case .sprint(let progress) = self { return progress }
-        return nil
-    }
-}

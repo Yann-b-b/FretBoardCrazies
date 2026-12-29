@@ -56,10 +56,8 @@ struct FrameFixtureConfiguration: Encodable {
     var startingComboOfLaterRuns: Int?
     var clockRate: Double?
     var startingFastAnswers = 0
-    var startingSessionCount = 0
     var startingTab: Tab? = .drill
     var startingTool: Tool?
-    var sessionGoal: Int?
     var motion = false
     var showsTouches = false
     var nameNoteOnly = false
