@@ -13,7 +13,7 @@ struct PathRulesTests {
     }
 
     private func progress(learning learnedStages: [PathStage] = [], sprintBests: [Int: Int] = [:]) -> PathProgress {
-        PathProgress(stages: stages, stats: learned(learnedStages), sprintBests: sprintBests)
+        PathProgress(stages: stages, stats: learned(learnedStages), touchSprintBests: sprintBests)
     }
 
     @Test func learningThreeQuartersOfAStageCompletesItWithoutAnyStar() {
@@ -26,8 +26,8 @@ struct PathRulesTests {
 
     @Test func reachingTheSprintTargetCompletesAnyStageWhereverItStands() {
         let lockedRegion = stages[5]
-        let lockedBoss = stages[8]
-        let progress = progress(sprintBests: [lockedRegion.id: SprintRun.target, lockedBoss.id: SprintRun.target + 4])
+        let lockedBoss = stages[6]
+        let progress = progress(sprintBests: [lockedRegion.id: TouchSprint.passScore, lockedBoss.id: TouchSprint.passScore + 4])
         #expect(progress.status(of: lockedRegion) == .complete)
         #expect(progress.status(of: lockedBoss) == .complete)
         #expect(progress.hasReachedSprintTarget(lockedRegion))
@@ -35,30 +35,30 @@ struct PathRulesTests {
         #expect(progress.currentStage == stages[0])
         #expect(progress.status(of: stages[0]) == .current)
         #expect(lockedBoss.kind == .boss)
-        #expect(progress.furthestStage == stages[9])
+        #expect(progress.furthestStage == stages[7])
         #expect(progress.completedCount == 2)
     }
 
     @Test func aBossIsPassedLikeARegionOverItsLargerSetOfNotes() {
-        let boss = stages[4]
-        let regionsBefore = Array(stages[0...3])
-        let regionBests = Dictionary(uniqueKeysWithValues: regionsBefore.map { ($0.id, SprintRun.target) })
+        let boss = stages[3]
+        let regionsBefore = Array(stages[0...2])
+        let regionBests = Dictionary(uniqueKeysWithValues: regionsBefore.map { ($0.id, TouchSprint.passScore) })
         #expect(boss.kind == .boss)
-        #expect(boss.items.count == 7)
+        #expect(boss.items.count == 8)
         #expect(PathProgress.learnedNeeded(in: boss) == 6)
         let regionsLearned = progress(learning: regionsBefore)
         #expect(regionsLearned.isComplete(boss))
-        #expect(regionsLearned.currentStage == stages[5])
+        #expect(regionsLearned.currentStage == stages[4])
 
         let regionsSprinted = progress(sprintBests: regionBests)
         #expect(regionsSprinted.currentStage == boss)
         #expect(regionsSprinted.status(of: boss) == .current)
-        #expect(progress(sprintBests: [boss.id: SprintRun.target]).isComplete(boss))
+        #expect(progress(sprintBests: [boss.id: TouchSprint.passScore]).isComplete(boss))
     }
 
     @Test func unlockedItemsAreEveryNoteOfTheCompletedStagesOnce() {
         #expect(progress().unlockedItems.isEmpty)
-        let mixed = progress(learning: Array(stages[0...2]), sprintBests: [stages[5].id: SprintRun.target])
+        let mixed = progress(learning: Array(stages[0...2]), sprintBests: [stages[5].id: TouchSprint.passScore])
         var seen = Set<DrillItemKey>()
         let expected = (stages[0].items + stages[1].items + stages[2].items + stages[5].items).filter { seen.insert($0).inserted }
         #expect(mixed.unlockedItems == expected)
@@ -69,21 +69,16 @@ struct PathRulesTests {
     }
 
     @Test func aPlayerOfThePreviousBuildSeesLearnedStagesCompleteAndRiffAheadOfThem() {
-        let learnedBefore = Array(stages[0...3]) + Array(stages[5...7])
+        let learnedBefore = Array(stages[0...2]) + Array(stages[4...5])
         let progress = progress(learning: learnedBefore)
-        #expect(stages[0...8].allSatisfy { progress.status(of: $0) == .complete })
-        #expect(progress.currentStage == stages[9])
-        #expect(progress.furthestStage == stages[9])
+        #expect(stages[0...7].allSatisfy { progress.status(of: $0) == .complete })
+        #expect(progress.currentStage == stages[8])
+        #expect(progress.furthestStage == stages[8])
     }
 
-    @Test func starsComeFromTheBestSprintAtFiveTenAndFifteen() {
-        #expect(PathStars.scores == [5, 10, 15])
-        #expect(SprintRun.target == 15)
-        #expect([0, 4, 5, 9, 10, 14, 15, 60].map(PathStars.stars(forBest:)) == [0, 0, 1, 1, 2, 2, 3, 3])
-        #expect([0, 4, 5, 10, 14, 15].map(PathStars.scoreForNextStar(afterBest:)) == [5, 5, 10, 15, 15, nil])
-        #expect(PathStars.total(forBests: [0, 7, 10, 15, 60]) == 9)
+    @Test func aBestOneShortOfTheFirstStarNeitherEarnsItNorFinishesTheStage() {
         let progress = progress(sprintBests: [stages[0].id: 14])
-        #expect(progress.stars(of: stages[0]) == 2)
+        #expect(progress.stars(of: stages[0]) == 0)
         #expect(progress.sprintBest(of: stages[0]) == 14)
         #expect(!progress.isComplete(stages[0]))
     }
@@ -91,8 +86,8 @@ struct PathRulesTests {
     @Test func theProgressBuilderReadsEachStagesBestByItsIdentity() {
         let bests = SprintBestsInTests()
         let boss = stages[4]
-        bests.record(score: SprintRun.target, forStage: boss.id, instrument: guitar)
-        bests.record(score: SprintRun.target, forStage: boss.id, instrument: Instruments.bass)
+        bests.record(score: TouchSprint.passScore, forStage: boss.id, instrument: guitar)
+        bests.record(score: TouchSprint.passScore, forStage: boss.id, instrument: Instruments.bass)
         let progress = PathProgressBuilder(sprintBests: bests).progress(for: guitar, stats: [:])
         #expect(progress.isComplete(boss))
         #expect(progress.completedCount == 1)
@@ -100,7 +95,7 @@ struct PathRulesTests {
 
     @Test func aPathFinishedBySprintsCountsAsFinishedForTheInstrumentsStanding() {
         let bests = SprintBestsInTests()
-        for stage in stages { bests.record(score: SprintRun.target, forStage: stage.id, instrument: guitar) }
+        for stage in stages { bests.record(score: TouchSprint.passScore, forStage: stage.id, instrument: guitar) }
         let path = PathProgressBuilder(sprintBests: bests)
         #expect(InstrumentStanding.from(stats: [:], instrument: guitar, path: path).hasFinishedPath)
         #expect(!InstrumentStanding.from(stats: [:], instrument: Instruments.bass, path: path).hasFinishedPath)

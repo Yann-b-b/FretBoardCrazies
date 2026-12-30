@@ -13,7 +13,7 @@ struct NeckMapTests {
 
     private func progress(learning learned: [PathStage] = [], sprintBests: [Int: Int] = [:]) -> PathProgress {
         let stats = Dictionary(uniqueKeysWithValues: Set(learned.flatMap(\.items)).map { ($0, learnedNote) })
-        return PathProgress(stages: GuidedPath.stages(for: Instruments.guitar), stats: stats, sprintBests: sprintBests)
+        return PathProgress(stages: GuidedPath.stages(for: Instruments.guitar), stats: stats, touchSprintBests: sprintBests)
     }
 
     @Test(arguments: Instruments.all)
@@ -44,18 +44,20 @@ struct NeckMapTests {
         let twelfth = try #require(layout.cells.first { $0.position == FretPosition(string: 6, fret: 12) })
         #expect(open.item == twelfth.item)
         #expect(open.stageIndex == 0)
-        #expect(twelfth.stageIndex == 3)
+        #expect(twelfth.stageIndex == 4)
         #expect(layout.cells.count == 6 * 13)
         #expect(self.layout(Instruments.banjo).cells.filter { $0.position.string == 5 }.map(\.position.fret) == Array(5...11))
     }
 
     @Test func aStageIsOutlinedAsItsRunsOfNeighbouringFrets() throws {
         let layout = layout(Instruments.guitar)
-        let lowEFG = layout.outlines(of: layout.stages[1])
-        #expect(lowEFG.count == 2)
-        #expect(lowEFG.allSatisfy { abs($0.height - layout.rowHeight) < 0.001 })
-        #expect(lowEFG.map { ($0.width / layout.cellWidth).rounded() }.sorted() == [1, 2])
-        #expect(layout.outlines(of: layout.stages[10]).count == 5)
+        let lowFGA = layout.outlines(of: layout.stages[1])
+        #expect(lowFGA.count == 3)
+        #expect(lowFGA.allSatisfy { abs($0.height - layout.rowHeight) < 0.001 })
+        #expect(lowFGA.map { ($0.width / layout.cellWidth).rounded() } == [1, 1, 1])
+        let sharpsOnBothRootStrings = layout.outlines(of: layout.stages[10])
+        #expect(sharpsOnBothRootStrings.count == 2)
+        #expect(sharpsOnBothRootStrings.allSatisfy { abs($0.height - 2 * layout.rowHeight) < 0.001 })
         let openStrings = layout.outlines(of: layout.stages[0])
         #expect(openStrings.count == 1)
         #expect(abs((openStrings.first?.height ?? 0) - 6 * layout.rowHeight) < 0.001)
@@ -110,7 +112,7 @@ struct NeckMapTests {
         #expect(learned.neckState(of: stages[0]) == .lit)
         #expect(learned.neckState(of: stages[1]) == .open)
         #expect(learned.neckState(of: stages[2]) == .fogged)
-        let sprinted = progress(sprintBests: [stages[0].id: SprintRun.target])
+        let sprinted = progress(sprintBests: [stages[0].id: TouchSprint.passScore])
         #expect(sprinted.neckState(of: stages[0]) == .lit)
         #expect(sprinted.neckState(of: stages[1]) == .open)
         let aheadInFreePractice = progress(learning: [stages[5]])
@@ -121,10 +123,11 @@ struct NeckMapTests {
 
     @Test func aBossPassedBySprintClearsTheFogFromTheStagesItHolds() {
         let stages = GuidedPath.stages(for: Instruments.guitar)
-        let firstBoss = stages[4]
-        let progress = progress(sprintBests: [firstBoss.id: SprintRun.target])
+        let firstBoss = stages[3]
+        let progress = progress(sprintBests: [firstBoss.id: TouchSprint.passScore])
         #expect(progress.neckState(of: firstBoss) == .lit)
-        #expect(stages[1...3].allSatisfy { progress.neckState(of: $0) == .open })
+        #expect(firstBoss.kind == .boss)
+        #expect(stages[1...2].allSatisfy { progress.neckState(of: $0) == .open })
         #expect(progress.neckState(of: stages[6]) == .fogged)
     }
 }

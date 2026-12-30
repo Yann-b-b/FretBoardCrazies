@@ -2,7 +2,6 @@ import Foundation
 
 struct SprintRun: Equatable {
     static let seconds: TimeInterval = 60
-    static let target = 15
 
     let startedAt: Date
     private(set) var correctCount: Int
@@ -11,8 +10,6 @@ struct SprintRun: Equatable {
         self.startedAt = startedAt
         self.correctCount = correctCount
     }
-
-    var hasReachedTarget: Bool { correctCount >= Self.target }
 
     func remaining(now: Date) -> TimeInterval {
         min(Self.seconds, max(0, Self.seconds - now.timeIntervalSince(startedAt)))
@@ -40,6 +37,7 @@ struct SprintResult: Equatable {
     let endedEarly: Bool
     let totalStarsBefore: Int
     let totalStars: Int
+    let medium: SprintMedium
 
     var boardsUnlocked: [Cosmetic] {
         Cosmetics.unlocked(byStarsRisingFrom: totalStarsBefore, to: totalStars)

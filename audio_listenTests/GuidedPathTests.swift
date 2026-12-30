@@ -23,7 +23,7 @@ struct GuidedPathTests {
         _ stats: [DrillItemKey: ItemStats],
         sprintBests: [Int: Int] = [:]
     ) -> PathProgress {
-        PathProgress(stages: stages, stats: stats, sprintBests: sprintBests)
+        PathProgress(stages: stages, stats: stats, touchSprintBests: sprintBests)
     }
 
     private func regions(of instrument: Instrument) -> [PathStage] {
@@ -54,7 +54,7 @@ struct GuidedPathTests {
         #expect(moved.currentStage == stages[1])
         #expect(moved.learnedCounts[0] == 5)
         #expect(PathProgress.learnedNeeded(in: stages[1]) == 3)
-        #expect(PathProgress.learnedNeeded(in: stages[10]) == 4)
+        #expect(PathProgress.learnedNeeded(in: stages[9]) == 5)
     }
 
     @Test func forgettingAnEarlierStageBringsThePlayerBackToIt() {
@@ -65,8 +65,9 @@ struct GuidedPathTests {
         #expect(progress.currentStage == stages[1])
         #expect(progress.status(of: stages[0]) == .complete)
         #expect(progress.status(of: stages[2]) == .complete)
-        #expect(progress.status(of: stages[3]) == .open)
-        #expect(progress.status(of: stages[4]) == .locked)
+        #expect(progress.status(of: stages[3]) == .complete)
+        #expect(progress.status(of: stages[4]) == .open)
+        #expect(progress.status(of: stages[5]) == .locked)
     }
 
     @Test func theFurthestStageIsNeverBehindAStageLearnedInFreePractice() {
@@ -77,15 +78,16 @@ struct GuidedPathTests {
         #expect(inOrder.furthestStage == stages[2])
         #expect(inOrder.furthestStage == inOrder.currentStage)
 
-        let learnedAheadInFreePractice = pathProgress(stages, stats(learning: stages[5...7]))
+        let learnedAheadInFreePractice = pathProgress(stages, stats(learning: stages[4...5]))
         #expect(learnedAheadInFreePractice.currentStage == stages[0])
-        #expect(learnedAheadInFreePractice.status(of: stages[7]) == .complete)
-        #expect(learnedAheadInFreePractice.furthestStage == stages[8])
+        #expect(learnedAheadInFreePractice.status(of: stages[5]) == .complete)
+        #expect(learnedAheadInFreePractice.status(of: stages[6]) == .complete)
+        #expect(learnedAheadInFreePractice.furthestStage == stages[7])
         #expect(learnedAheadInFreePractice.status(of: stages[0]) == .current)
         #expect(learnedAheadInFreePractice.status(of: stages[2]) == .open)
-        #expect(learnedAheadInFreePractice.status(of: stages[5]) == .complete)
-        #expect(learnedAheadInFreePractice.status(of: stages[8]) == .open)
-        #expect(learnedAheadInFreePractice.status(of: stages[9]) == .locked)
+        #expect(learnedAheadInFreePractice.status(of: stages[4]) == .complete)
+        #expect(learnedAheadInFreePractice.status(of: stages[7]) == .open)
+        #expect(learnedAheadInFreePractice.status(of: stages[8]) == .locked)
         #expect(!learnedAheadInFreePractice.isFinished)
     }
 

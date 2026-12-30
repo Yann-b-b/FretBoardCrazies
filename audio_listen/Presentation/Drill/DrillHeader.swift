@@ -4,6 +4,7 @@ struct DrillHeader: View {
     let title: String
     let tuningName: String?
     let sprint: SprintStanding?
+    let sprintPassScore: Int?
     let speedMeter: SpeedMeter?
     let comboCount: Int
     let beltRank: BeltRank
@@ -39,8 +40,8 @@ struct DrillHeader: View {
                 TuningTag(name: tuningName, showsName: density != .tight)
                     .jigglesAtVeryHighCombos(leaningFirstTowards: .bottomTrailing)
             }
-            if let sprint {
-                SprintHeaderView(secondsLeft: sprint.secondsLeft, correctCount: sprint.correctCount)
+            if let sprint, let sprintPassScore {
+                SprintHeaderView(secondsLeft: sprint.secondsLeft, correctCount: sprint.correctCount, passScore: sprintPassScore)
                     .jigglesAtVeryHighCombos(leaningFirstTowards: .topTrailing)
             }
             Spacer(minLength: 0)

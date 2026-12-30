@@ -22,7 +22,7 @@ extension FrameFixture {
         guard let stageTheFixtureSprints = pathProgressBuilder.progress(for: instrument, stats: stats).currentStage else {
             fatalError("A sprint fixture needs a Path with a stage still to finish")
         }
-        _ = SprintBestStore().record(score: sprint.best, forStage: stageTheFixtureSprints.id, instrument: instrument)
+        _ = SprintBestStore().record(score: sprint.best, forStage: stageTheFixtureSprints.id, medium: .touch, instrument: instrument)
     }
 }
 #endif

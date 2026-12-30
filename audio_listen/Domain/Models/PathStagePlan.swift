@@ -17,7 +17,7 @@ struct PathStagePlan {
         learn: String? = nil
     ) -> PathStagePlan {
         PathStagePlan(
-            id: PathStageIdentity.id(ofRootsFirstStage: number),
+            id: PathStageIdentity.id(ofLinkedStringsStage: number),
             chapter: chapter,
             kind: .region,
             label: label,
@@ -38,7 +38,7 @@ struct PathStagePlan {
         learn: String? = nil
     ) -> PathStagePlan {
         PathStagePlan(
-            id: PathStageIdentity.id(ofRootsFirstStage: number),
+            id: PathStageIdentity.id(ofLinkedStringsStage: number),
             chapter: chapter,
             kind: .boss,
             label: label,

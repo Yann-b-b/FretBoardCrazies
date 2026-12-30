@@ -2,20 +2,67 @@ import Foundation
 @testable import audio_listen
 
 final class SprintBestsInTests: SprintBestKeeping {
-    private var bests: [String: Int] = [:]
+    private var stored: [String: [SprintMedium: Int]] = [:]
 
-    func best(forStage stageID: Int, instrument: Instrument) -> Int {
-        bests["\(instrument.id).\(stageID)"] ?? 0
+    func bests(forStage stageID: Int, instrument: Instrument) -> [SprintMedium: Int] {
+        stored["\(instrument.id).\(stageID)"] ?? [:]
     }
 
     @discardableResult
-    func record(score: Int, forStage stageID: Int, instrument: Instrument) -> Bool {
-        guard score > best(forStage: stageID, instrument: instrument) else { return false }
-        bests["\(instrument.id).\(stageID)"] = score
+    func record(score: Int, forStage stageID: Int, medium: SprintMedium, instrument: Instrument) -> Bool {
+        guard score > best(forStage: stageID, medium: medium, instrument: instrument) else { return false }
+        stored["\(instrument.id).\(stageID)", default: [:]][medium] = score
         return true
     }
 
-    func everyBest() -> [Int] { Array(bests.values) }
+    func totalStars() -> Int {
+        stored.values.reduce(0) { $0 + PathStars.total(forBests: $1) }
+    }
+}
+
+extension SprintBestKeeping {
+    @discardableResult
+    func record(score: Int, forStage stageID: Int, instrument: Instrument) -> Bool {
+        record(score: score, forStage: stageID, medium: .touch, instrument: instrument)
+    }
+
+    func best(forStage stageID: Int, instrument: Instrument) -> Int {
+        best(forStage: stageID, medium: .touch, instrument: instrument)
+    }
+}
+
+extension SprintProgress {
+    convenience init(stageID: Int, instrument: Instrument, bests: SprintBestKeeping, run: SprintRun?) {
+        self.init(stageID: stageID, medium: .touch, instrument: instrument, bests: bests, run: run)
+    }
+}
+
+extension SprintResult {
+    init(score: Int, best: Int, isNewBest: Bool, reachedTarget: Bool, endedEarly: Bool, totalStarsBefore: Int, totalStars: Int) {
+        self.init(
+            score: score,
+            best: best,
+            isNewBest: isNewBest,
+            reachedTarget: reachedTarget,
+            endedEarly: endedEarly,
+            totalStarsBefore: totalStarsBefore,
+            totalStars: totalStars,
+            medium: .touch
+        )
+    }
+}
+
+extension PathProgress {
+    init(stages: [PathStage], stats: [DrillItemKey: ItemStats], touchSprintBests: [Int: Int]) {
+        self.init(stages: stages, stats: stats, sprintBests: touchSprintBests.mapValues { [.touch: $0] })
+    }
+
+    func sprintBest(of stage: PathStage) -> Int { sprintBest(of: stage, in: .touch) }
+    func stars(of stage: PathStage) -> Int { stars(of: stage, in: .touch) }
+}
+
+enum TouchSprint {
+    static let passScore = SprintMedium.touch.passScore
 }
 
 final class PathLessonsInTests: PathLessonKeeping {

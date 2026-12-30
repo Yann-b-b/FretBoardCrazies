@@ -2,7 +2,7 @@ import CoreGraphics
 
 struct NeckMapLayout {
     static let lastFret = PathNeck.lastFret
-    static let bossColumns = 2
+    static let bossColumns = 3
     static let bossTabWidth: CGFloat = 46
     static let bossTabHeight: CGFloat = 24
     static let bossTabGap: CGFloat = 4

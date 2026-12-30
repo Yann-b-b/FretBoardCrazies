@@ -122,7 +122,7 @@ final class AppDependencyContainer {
     @MainActor
     func makeDrillViewModel(focusedDrill: FocusedDrill? = nil) -> DrillViewModel {
         let instrument = currentInstrument
-        let input = drillInputFactory.makeInput(mode: selectedInputMode, instrument: instrument)
+        let input = drillInputFactory.makeInput(mode: inputMode(for: focusedDrill), instrument: instrument)
         let scope = drillInputFactory.makeScope(focusItems: focusedDrill?.items, instrument: instrument)
         let sprint = focusedDrill?.sprint
         let countdownEnabled = UserDefaults.standard.bool(forKey: GameSettingsKeys.countdownEnabled)
@@ -151,7 +151,7 @@ final class AppDependencyContainer {
             promptSequence: focusedDrill.flatMap { $0.asksInOrder ? PromptSequence(items: $0.items) : nil },
             sprint: sprint,
             handsFree: makeHandsFreeCoordinator(for: focusedDrill),
-            notePlayer: makeNotePlayer(),
+            notePlayer: makeNotePlayer(for: focusedDrill),
             playsNotesOnTap: { TapSoundStore().playsNotesOnTap },
             answerCuePlayer: makeAnswerCuePlayer()
         )
@@ -170,8 +170,12 @@ final class AppDependencyContainer {
         )
     }
 
-    func makeSprintProgress(stageID: Int) -> SprintProgress {
-        SprintProgress(stageID: stageID, instrument: currentInstrument, bests: sprintBestStore, run: overrides.startingSprintRun)
+    func inputMode(for focusedDrill: FocusedDrill?) -> InputMode {
+        focusedDrill?.sprint?.medium.inputMode ?? selectedInputMode
+    }
+
+    func makeSprintProgress(stageID: Int, medium: SprintMedium) -> SprintProgress {
+        SprintProgress(stageID: stageID, medium: medium, instrument: currentInstrument, bests: sprintBestStore, run: overrides.startingSprintRun)
     }
 
     func makeRecordAnswerUseCase(instrument: Instrument, sprint: SprintProgress?) -> RecordAnswerUseCase {

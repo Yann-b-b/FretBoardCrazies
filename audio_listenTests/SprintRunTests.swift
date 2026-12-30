@@ -2,22 +2,6 @@ import Foundation
 import Testing
 @testable import audio_listen
 
-private final class SprintBestsInMemory: SprintBestKeeping {
-    private var bests: [String: Int] = [:]
-
-    func best(forStage stageID: Int, instrument: Instrument) -> Int {
-        bests["\(instrument.id).\(stageID)"] ?? 0
-    }
-
-    func record(score: Int, forStage stageID: Int, instrument: Instrument) -> Bool {
-        guard score > best(forStage: stageID, instrument: instrument) else { return false }
-        bests["\(instrument.id).\(stageID)"] = score
-        return true
-    }
-
-    func everyBest() -> [Int] { Array(bests.values) }
-}
-
 struct SprintRunTests {
     private let start = Date(timeIntervalSince1970: 1_780_000_000)
 
@@ -29,19 +13,11 @@ struct SprintRunTests {
         #expect(run.isOver(now: start.addingTimeInterval(60)))
         #expect(run.remaining(now: start.addingTimeInterval(75)) == 0)
     }
-
-    @Test func reachingFifteenRightAnswersReachesTheTarget() {
-        var run = SprintRun(startedAt: start, correctCount: SprintRun.target - 1)
-        #expect(!run.hasReachedTarget)
-        run.recordCorrect()
-        #expect(run.correctCount == 15)
-        #expect(run.hasReachedTarget)
-    }
 }
 
 struct SprintProgressTests {
     private let start = Date(timeIntervalSince1970: 1_780_000_000)
-    private let bests = SprintBestsInMemory()
+    private let bests = SprintBestsInTests()
 
     private func makeProgress(stageID: Int = 2, run: SprintRun? = nil) -> SprintProgress {
         SprintProgress(stageID: stageID, instrument: Instruments.guitar, bests: bests, run: run)
@@ -82,7 +58,7 @@ struct SprintProgressTests {
     @Test func timeUpStoresAndReportsANewBest() {
         let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 12))
         #expect(progress.finishIfOver(now: start.addingTimeInterval(60)))
-        #expect(progress.result == SprintResult(score: 12, best: 12, isNewBest: true, reachedTarget: false, endedEarly: false, totalStarsBefore: 0, totalStars: 2))
+        #expect(progress.result == SprintResult(score: 12, best: 12, isNewBest: true, reachedTarget: false, endedEarly: false, totalStarsBefore: 0, totalStars: 0))
         #expect(progress.secondsLeft == 0)
         #expect(bests.best(forStage: 2, instrument: Instruments.guitar) == 12)
     }
@@ -91,7 +67,7 @@ struct SprintProgressTests {
         _ = bests.record(score: 14, forStage: 2, instrument: Instruments.guitar)
         let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 12))
         progress.finish(now: start)
-        #expect(progress.result == SprintResult(score: 12, best: 14, isNewBest: false, reachedTarget: false, endedEarly: true, totalStarsBefore: 2, totalStars: 2))
+        #expect(progress.result == SprintResult(score: 12, best: 14, isNewBest: false, reachedTarget: false, endedEarly: true, totalStarsBefore: 0, totalStars: 0))
         #expect(progress.best == 14)
     }
 
@@ -99,7 +75,7 @@ struct SprintProgressTests {
         let progress = makeProgress(run: SprintRun(startedAt: start, correctCount: 15))
         progress.finish(now: start)
         progress.finish(now: start)
-        #expect(progress.result == SprintResult(score: 15, best: 15, isNewBest: true, reachedTarget: true, endedEarly: true, totalStarsBefore: 0, totalStars: 3))
+        #expect(progress.result == SprintResult(score: 15, best: 15, isNewBest: true, reachedTarget: true, endedEarly: true, totalStarsBefore: 0, totalStars: 1))
         #expect(!progress.recordCorrect(now: start))
     }
 

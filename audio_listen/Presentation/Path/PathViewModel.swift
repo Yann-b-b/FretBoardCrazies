@@ -12,14 +12,14 @@ final class PathViewModel: ObservableObject {
     private let progressRepository: DrillProgressRepositoryProtocol
     private let progressBuilder: PathProgressBuilder
     private let lessons: PathLessonKeeping
-    private let makeSprintProgress: (Int) -> SprintProgress
+    private let makeSprintProgress: (Int, SprintMedium) -> SprintProgress
 
     init(
         instrument: Instrument,
         progressRepository: DrillProgressRepositoryProtocol,
         progressBuilder: PathProgressBuilder,
         lessons: PathLessonKeeping,
-        makeSprintProgress: @escaping (Int) -> SprintProgress
+        makeSprintProgress: @escaping (Int, SprintMedium) -> SprintProgress
     ) {
         self.instrument = instrument
         self.progressRepository = progressRepository
@@ -68,18 +68,22 @@ final class PathViewModel: ObservableObject {
         stageWhoseReasonIsOnShow = nil
     }
 
-    func sprintDrill(for stage: PathStage) -> FocusedDrill {
-        let passes = progress.status(of: stage) == .locked ? "\(SprintRun.target) right passes this stage early" : "The target is \(SprintRun.target) right"
+    func sprintDrill(for stage: PathStage, in medium: SprintMedium) -> FocusedDrill {
+        let passes = progress.status(of: stage) == .locked ? "\(medium.passScore) right passes this stage early" : "\(medium.passScore) right passes"
         let seconds = Int(SprintRun.seconds)
+        let review = SprintReview.reviewItems(for: stage, in: stages, stats: stats)
+        let notes = review.isEmpty
+            ? "its \(stage.items.count) notes"
+            : "its \(stage.items.count) notes and \(review.count) from earlier stages"
         let detail = stage.asksInOrder
             ? "Stage \(stage.number) sprint: \(seconds) seconds, one note on each string in turn. \(passes)."
-            : "Stage \(stage.number) sprint: \(seconds) seconds on its \(stage.items.count) notes. \(passes), and a miss costs only time."
+            : "Stage \(stage.number) sprint: \(seconds) seconds on \(notes). \(passes), and a miss costs only time."
         return FocusedDrill(
             origin: .path,
-            title: "Sprint",
+            title: "\(medium.title) sprint",
             detail: detail,
-            items: stage.items,
-            sprint: makeSprintProgress(stage.id),
+            items: stage.items + review,
+            sprint: makeSprintProgress(stage.id, medium),
             asksInOrder: stage.asksInOrder
         )
     }

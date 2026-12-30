@@ -1815,3 +1815,47 @@ the focused drill only when "Drill" is tapped in the rail (the same result, more
 `DrillPromptView.swift`, `DrillViewModel.swift`, `FretboardView.swift`, `DrillView.swift`,
 `ContentView.swift`, `FrameWalker.swift`, the catalogue expectations. The walker reads an
 open-string prompt's string from its accessibility identifier, which VoiceOver does not speak.
+
+## 2026-12-30 — Stages link neighbouring strings with at least three notes, sprints come in three mediums, and touch stars sit at 15, 22 and 30
+**Choice:** Three changes the owner asked for after playing the blank install, checked against
+research first.
+- **Stage order.** Every instrument's Path is rewritten. No stage has fewer than three notes. A
+  chunk on one string is followed by the matching chunk on its neighbour and then a mixed stage
+  of both, instead of finishing one string before starting the next. Stage ids move to a new
+  range (2001 up), so sprint bests saved under the roots-first order are left behind; learned
+  notes still count.
+- **Review in every sprint.** A region stage's sprint also asks at least three notes from earlier
+  stages (half as many as the stage has, rounded up, when that is more), the newest earlier
+  stage first and unlearned notes before learned ones. Bosses and the first stage add none.
+  Stage free play still asks the stage's own notes only.
+- **Three mediums.** A sprint is run as Touch (see, tap), Instrument (see, play) or Hands-free
+  (hear, play). Each keeps its own best and its own three stars per stage. A player who chose
+  tapping is offered Touch only; a player who chose the instrument gets a "With" menu on the
+  Sprint card listing Instrument first, then Hands-free, then Touch. The chosen medium decides
+  how that sprint is answered whatever Touch mode and the Hands-free switch say elsewhere. A
+  stage is passed by the first star in any medium. Star scores: Touch 15, 22, 30; Instrument
+  8, 11, 15; Hands-free 6, 9, 12. The star total that unlocks fretboards adds every medium, and
+  the unlock counts are unchanged, so a tapping-only player can still reach all of them.
+**Why:** The owner: "I want a minimum of 3 notes", "The low E string with just A and B is bad",
+"link the two strings together gradually", "I've been able to hit 30 in 60 seconds", and the
+recommendation "that someone does ALL 3 to best learn the notes via 3 different mediums", with
+hands-free and instrument sprints "only available to the user if they have the instrument".
+Research (Carvalho and Goldstone 2014; Kornell and Bjork 2008) favours mixing items that are
+easy to confuse, which same-fret notes on neighbouring strings are. Binder 1996 sets a fluency
+aim from competent performers and puts the pass mark near half of it, so the owner's 30 is the
+top star and 15 the pass, and says rates in one medium do not predict another, hence separate
+scores.
+**Considered:** 30 as the minimum (an expert's rate as a beginner's floor). An anchor note such
+as C on every string early (no evidence, and it puts the hardest positions before the octave
+shape that explains them). A separate fret-12 stage (fret 12 and the open string are the same
+drill item, so it would be stage 1 again). One shared best across mediums (hides which medium
+was practised). Raising the fretboard unlock counts to match nine stars a stage (locks them
+away from tapping-only players).
+**Prompted by:** The owner's review on 2026-12-29 and 2026-12-30.
+**Touches:** `PathOrders+*.swift`, `GuidedPath.swift`, `SprintMedium.swift`, `SprintReview.swift`,
+`SprintProgress.swift`, `SprintBestStore.swift`, `PathView.swift`, `PathViewModel.swift`,
+`DrillView.swift`, the container, fixtures, catalogue and tests. The Instrument and Hands-free
+star scores are estimates from the pace scale (two seconds counts as fast on the instrument,
+one when tapping) and the time a spoken prompt takes; the owner's own scores in each should
+replace them. No one has tested whether tapping transfers to the instrument, so the app does
+not say it does.

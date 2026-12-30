@@ -9,6 +9,8 @@ struct PathView: View {
 
     @EnvironmentObject private var notation: NotationSettings
     @AppStorage(GameSettingsKeys.pathMapStyle) private var mapStyle = PathMapStyle.trail
+    @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
+    @AppStorage(GameSettingsKeys.sprintMedium) private var chosenMediumName = ""
 
     private enum NoteChipFit {
         case roomy
@@ -43,6 +45,8 @@ struct PathView: View {
     private var instrument: Instrument { viewModel.instrument }
     private var stages: [PathStage] { viewModel.stages }
     private var progress: PathProgress { viewModel.progress }
+    private var offeredMediums: [SprintMedium] { SprintMedium.offered(toPlayerUsing: touchMode ? .tapping : .instrument) }
+    private var medium: SprintMedium { offeredMediums.first { $0.rawValue == chosenMediumName } ?? offeredMediums[0] }
 
     var body: some View {
         ScrollView {
@@ -82,7 +86,7 @@ struct PathView: View {
     private var map: some View {
         switch mapStyle {
         case .trail:
-            PathMapView(progress: progress, instrument: instrument, selectedStageIndex: viewModel.selectedStageIndex, onSelect: viewModel.select)
+            PathMapView(progress: progress, medium: medium, instrument: instrument, selectedStageIndex: viewModel.selectedStageIndex, onSelect: viewModel.select)
                 .id(progress.furthestStage?.index)
         case .neck:
             NeckMapView(
@@ -211,22 +215,22 @@ struct PathView: View {
     }
 
     private func sprintBestTag(for stage: PathStage) -> some View {
-        let best = progress.sprintBest(of: stage)
+        let best = progress.sprintBest(of: stage, in: medium)
         return HStack(spacing: Spacing.small) {
             if best > 0 {
                 Text("Best \(best)")
                     .font(Typeface.caption)
-                    .foregroundStyle(best >= SprintRun.target ? Palette.jade : Palette.inkSoft)
+                    .foregroundStyle(best >= medium.passScore ? Palette.jade : Palette.inkSoft)
                     .lineLimit(1)
                     .fixedSize()
                     .accessibilityLabel("Sprint best \(best)")
             }
-            PathStarRow(earned: progress.stars(of: stage), size: Self.cardStarSize)
+            PathStarRow(earned: progress.stars(of: stage, in: medium), size: Self.cardStarSize)
         }
     }
 
     private func nextStarNote(for stage: PathStage) -> String {
-        PathStarRow.nextStarNote(afterBest: progress.sprintBest(of: stage))
+        PathStarRow.nextStarNote(afterBest: progress.sprintBest(of: stage, in: medium), in: medium)
     }
 
     private func stageFreePlayButton(for stage: PathStage) -> some View {
@@ -274,31 +278,37 @@ struct PathView: View {
 
     private func whatOpens(_ stage: PathStage) -> String {
         let holds = stage.kind == .boss ? "\(naming.bossScope(of: stage)) " : ""
-        return "\(holds)\(naming.whatOpens(stage)) Score \(SprintRun.target) in its sprint to test out of it now."
+        return "\(holds)\(naming.whatOpens(stage)) Score \(medium.passScore) in its sprint to test out of it now."
     }
 
     private func whatFinishes(_ stage: PathStage) -> String {
-        "Learn \(PathProgress.learnedNeeded(in: stage)) or sprint \(SprintRun.target) to finish."
+        "Learn \(PathProgress.learnedNeeded(in: stage)) or sprint \(medium.passScore) to finish."
     }
 
     private func sprintCard(for stage: PathStage) -> some View {
         let isLocked = progress.status(of: stage) == .locked
         return VStack(alignment: .leading, spacing: Spacing.small) {
-            Text(isLocked ? "Test out" : "Sprint")
-                .font(Typeface.sectionTitle)
-                .foregroundStyle(Palette.ink)
+            HStack(spacing: Spacing.small) {
+                Text(isLocked ? "Test out" : "Sprint")
+                    .font(Typeface.sectionTitle)
+                    .foregroundStyle(Palette.ink)
+                Spacer(minLength: 0)
+                if offeredMediums.count > 1 {
+                    mediumMenu(for: stage)
+                }
+            }
             Text(sprintNote(for: stage, isLocked: isLocked))
                 .font(Typeface.caption)
                 .foregroundStyle(Palette.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button {
-                onStartDrill(viewModel.sprintDrill(for: stage))
+                onStartDrill(viewModel.sprintDrill(for: stage, in: medium))
             } label: {
                 Label(isLocked ? "Test out" : "Sprint", systemImage: "bolt.fill")
             }
             .buttonStyle(.sticker(.primary, fillsWidth: true))
-            .accessibilityHint("One minute on this stage's notes for up to \(PathStars.scores.count) stars")
+            .accessibilityHint("One minute on this stage's notes for up to \(PathStars.perSprint) stars")
         }
         .padding(Spacing.large)
         .frame(maxHeight: .infinity, alignment: .topLeading)
@@ -306,10 +316,32 @@ struct PathView: View {
     }
 
     private func sprintNote(for stage: PathStage, isLocked: Bool) -> String {
-        let scores = PathStars.scores.map(String.init).formatted(.list(type: .and))
-        let minute = "One minute on this stage's \(stage.items.count) notes."
+        let scores = medium.starScores.map(String.init).formatted(.list(type: .and))
+        let minute = offeredMediums.count > 1 ? "\(medium.summary), for one minute." : "One minute on this stage's \(stage.items.count) notes."
         return isLocked
-            ? "\(minute) \(SprintRun.target) right passes the stage early."
+            ? "\(minute) \(medium.passScore) right passes the stage early."
             : "\(minute) \(scores) right earn the stars."
+    }
+
+    private func mediumMenu(for stage: PathStage) -> some View {
+        Menu {
+            Picker("Sprint with", selection: Binding(get: { medium.rawValue }, set: { chosenMediumName = $0 })) {
+                ForEach(offeredMediums) { offered in
+                    Label(
+                        "\(offered.title) · \(progress.stars(of: stage, in: offered)) of \(PathStars.perSprint) stars",
+                        systemImage: offered.systemImage
+                    )
+                    .tag(offered.rawValue)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            SetupChip(title: "With", value: medium.title, horizontalPadding: Spacing.medium)
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -Spacing.small)
+        .accessibilityIdentifier("sprint-medium")
+        .sensoryFeedback(.selection, trigger: chosenMediumName)
     }
 }

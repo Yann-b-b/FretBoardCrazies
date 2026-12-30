@@ -134,17 +134,17 @@ struct ContentView: View {
             returnTitle: origin == .path ? "Back to the Path" : "Back to Progress",
             onFreePractice: { focusedDrill = nil },
             onReturn: { selection = origin == .path ? .path : .progress },
-            onSprintAgain: drill.sprint.map { finished in { sprintAgain(drill, stageID: finished.stageID) } }
+            onSprintAgain: drill.sprint.map { finished in { sprintAgain(drill, finished: finished) } }
         )
     }
 
-    private func sprintAgain(_ drill: FocusedDrill, stageID: Int) {
+    private func sprintAgain(_ drill: FocusedDrill, finished: SprintProgress) {
         startFocusedDrill(FocusedDrill(
             origin: drill.origin,
             title: drill.title,
             detail: drill.detail,
             items: drill.items,
-            sprint: container.makeSprintProgress(stageID: stageID),
+            sprint: container.makeSprintProgress(stageID: finished.stageID, medium: finished.medium),
             asksInOrder: drill.asksInOrder
         ))
     }

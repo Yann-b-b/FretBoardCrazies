@@ -87,21 +87,20 @@ struct StarBoardTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let store = SprintBestStore(defaults: defaults)
         #expect(store.totalStars() == 0)
-        _ = store.record(score: 15, forStage: 1, instrument: Instruments.guitar)
-        _ = store.record(score: 12, forStage: 2, instrument: Instruments.guitar)
-        _ = store.record(score: 7, forStage: 1, instrument: Instruments.bass)
+        _ = store.record(score: 30, forStage: 1, instrument: Instruments.guitar)
+        _ = store.record(score: 22, forStage: 2, instrument: Instruments.guitar)
+        _ = store.record(score: 15, forStage: 1, instrument: Instruments.bass)
         _ = store.record(score: 4, forStage: 2, instrument: Instruments.bass)
         defaults.set(44, forKey: "unrelated.sprintBest")
-        #expect(store.everyBest().sorted() == [4, 7, 12, 15])
         #expect(store.totalStars() == 6)
     }
 
     @Test func finishingASprintReportsTheStarTotalBeforeAndAfter() {
         let bests = SprintBestsInTests()
-        bests.record(score: 15, forStage: 1, instrument: Instruments.guitar)
-        bests.record(score: 7, forStage: 2, instrument: Instruments.guitar)
+        bests.record(score: 30, forStage: 1, instrument: Instruments.guitar)
+        bests.record(score: 15, forStage: 2, instrument: Instruments.guitar)
         let start = Date(timeIntervalSince1970: 1_780_000_000)
-        let progress = SprintProgress(stageID: 2, instrument: Instruments.guitar, bests: bests, run: SprintRun(startedAt: start, correctCount: 12))
+        let progress = SprintProgress(stageID: 2, instrument: Instruments.guitar, bests: bests, run: SprintRun(startedAt: start, correctCount: 22))
         progress.finish(now: start.addingTimeInterval(60))
         #expect(progress.result?.totalStarsBefore == 4)
         #expect(progress.result?.totalStars == 5)

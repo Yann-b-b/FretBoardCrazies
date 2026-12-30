@@ -10,7 +10,8 @@ extension AppDependencyContainer {
 
     @MainActor
     func makeHandsFreeCoordinator(for focusedDrill: FocusedDrill?) -> HandsFreeCoordinator? {
-        guard selectedInputMode == .instrument else { return nil }
+        guard inputMode(for: focusedDrill) == .instrument else { return nil }
+        let sprintAsksAloud = focusedDrill?.sprint?.medium.asksAloud
         let store = HandsFreeSettingsStore()
         let playsByEar = focusedDrill?.playsByEar == true
         let notation = notationSettings
@@ -18,7 +19,7 @@ extension AppDependencyContainer {
             speaker: Self.promptSpeaker,
             settings: {
                 let stored = store.load()
-                return HandsFreeSettings(isEnabled: stored.isEnabled || playsByEar, rate: stored.rate)
+                return HandsFreeSettings(isEnabled: sprintAsksAloud ?? (stored.isEnabled || playsByEar), rate: stored.rate)
             },
             notationStyle: { notation.style }
         )

@@ -18,7 +18,7 @@ struct SprintResultCard: View {
     private var starSize: CGFloat { compact ? 26 : 34 }
 
     private var heading: String {
-        result.endedEarly ? "Sprint ended" : "Time is up"
+        "\(result.medium.title) sprint · \(result.endedEarly ? "ended" : "time is up")"
     }
 
     private var bestText: String {
@@ -26,12 +26,8 @@ struct SprintResultCard: View {
     }
 
     private var targetText: String {
-        if result.reachedTarget { return "Target of \(SprintRun.target) reached" }
-        guard let nextStarScore = PathStars.scoreForNextStar(afterBest: result.best) else {
-            return "\(SprintRun.target - result.score) short of the target of \(SprintRun.target)"
-        }
-        let nextStar = PathStarRow.nextStarNote(afterBest: result.best)
-        return nextStarScore == SprintRun.target ? nextStar : "\(nextStar), \(SprintRun.target) for all \(PathStars.scores.count)"
+        let nextStar = PathStarRow.nextStarNote(afterBest: result.best, in: result.medium)
+        return result.reachedTarget ? "Stage passed. \(nextStar)" : "\(nextStar) and to pass the stage"
     }
 
     private var boardsJustUnlocked: [Cosmetic] {
@@ -45,7 +41,7 @@ struct SprintResultCard: View {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 Text(heading)
                     .eyebrowStyle()
-                PathStarRow(earned: PathStars.stars(forBest: result.best), size: starSize)
+                PathStarRow(earned: PathStars.stars(forBest: result.best, in: result.medium), size: starSize)
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
                     Text("\(result.score)")
                         .font(Typeface.display(scoreSize))

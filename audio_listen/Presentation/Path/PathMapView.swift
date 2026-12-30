@@ -45,6 +45,7 @@ struct PathMapLayout {
 
 struct PathMapView: View {
     let progress: PathProgress
+    let medium: SprintMedium
     let instrument: Instrument
     let selectedStageIndex: Int
     let onSelect: (PathStage) -> Void
@@ -130,7 +131,7 @@ struct PathMapView: View {
         let status = progress.status(of: stage)
         let isSelected = stage.index == selectedStageIndex
         let learned = progress.learnedCounts[stage.index]
-        let stars = progress.stars(of: stage)
+        let stars = progress.stars(of: stage, in: medium)
         let footprint = stage.kind == .boss ? PathMapLayout.bossBadgeSize : PathMapLayout.markerSize
         return Button {
             onSelect(stage)

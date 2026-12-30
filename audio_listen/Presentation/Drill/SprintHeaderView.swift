@@ -3,11 +3,12 @@ import SwiftUI
 struct SprintHeaderView: View {
     let secondsLeft: Int
     let correctCount: Int
+    let passScore: Int
 
     private static let hurrySeconds = 10
     private static let secondsPerMinute = 60
 
-    private var hasReachedTarget: Bool { correctCount >= SprintRun.target }
+    private var hasReachedTarget: Bool { correctCount >= passScore }
 
     private var timeText: String {
         String(format: "%d:%02d", secondsLeft / Self.secondsPerMinute, secondsLeft % Self.secondsPerMinute)
@@ -26,7 +27,7 @@ struct SprintHeaderView: View {
                 if hasReachedTarget {
                     Image(systemName: "checkmark.circle.fill")
                 }
-                Text("\(correctCount) / \(SprintRun.target)")
+                Text("\(correctCount) / \(passScore)")
                     .contentTransition(.numericText())
             }
             .foregroundStyle(hasReachedTarget ? Palette.jade : Palette.inkSoft)
@@ -40,6 +41,6 @@ struct SprintHeaderView: View {
         .animation(Motion.bouncy, value: correctCount)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Sprint")
-        .accessibilityValue("\(secondsLeft) seconds left, \(correctCount) of \(SprintRun.target) right\(hasReachedTarget ? ", target reached" : "")")
+        .accessibilityValue("\(secondsLeft) seconds left, \(correctCount) of \(passScore) right\(hasReachedTarget ? ", target reached" : "")")
     }
 }

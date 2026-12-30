@@ -14,16 +14,16 @@ private final class SprintBestsSpy: SprintBestKeeping {
     private(set) var recorded: [Int] = []
     var stored = 0
 
-    func best(forStage stageID: Int, instrument: Instrument) -> Int { stored }
+    func bests(forStage stageID: Int, instrument: Instrument) -> [SprintMedium: Int] { [.touch: stored] }
 
-    func record(score: Int, forStage stageID: Int, instrument: Instrument) -> Bool {
+    func record(score: Int, forStage stageID: Int, medium: SprintMedium, instrument: Instrument) -> Bool {
         recorded.append(score)
         guard score > stored else { return false }
         stored = score
         return true
     }
 
-    func everyBest() -> [Int] { [stored] }
+    func totalStars() -> Int { PathStars.stars(forBest: stored, in: .touch) }
 }
 
 private struct GrantedMicrophone: MicrophonePermissionRequesting {

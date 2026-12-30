@@ -12,9 +12,10 @@ enum PathStageKind: Equatable {
 
 enum PathStageIdentity {
     static let rootsFirstOrderOffset = 1000
+    static let linkedStringsOrderOffset = 2000
 
-    static func id(ofRootsFirstStage number: Int) -> Int {
-        rootsFirstOrderOffset + number
+    static func id(ofLinkedStringsStage number: Int) -> Int {
+        linkedStringsOrderOffset + number
     }
 }
 
@@ -34,18 +35,18 @@ struct PathStage: Identifiable, Equatable {
 }
 
 enum PathStars {
-    static let scores = [5, 10, SprintRun.target]
+    static let perSprint = 3
 
-    static func stars(forBest best: Int) -> Int {
-        scores.count { best >= $0 }
+    static func stars(forBest best: Int, in medium: SprintMedium) -> Int {
+        medium.starScores.count { best >= $0 }
     }
 
-    static func scoreForNextStar(afterBest best: Int) -> Int? {
-        scores.first { best < $0 }
+    static func scoreForNextStar(afterBest best: Int, in medium: SprintMedium) -> Int? {
+        medium.starScores.first { best < $0 }
     }
 
-    static func total(forBests bests: [Int]) -> Int {
-        bests.reduce(0) { $0 + stars(forBest: $1) }
+    static func total(forBests bests: [SprintMedium: Int]) -> Int {
+        bests.reduce(0) { $0 + stars(forBest: $1.value, in: $1.key) }
     }
 }
 
@@ -91,9 +92,9 @@ struct PathProgress: Equatable {
 
     let stages: [PathStage]
     let learnedCounts: [Int]
-    let sprintBests: [Int: Int]
+    let sprintBests: [Int: [SprintMedium: Int]]
 
-    init(stages: [PathStage], stats: [DrillItemKey: ItemStats], sprintBests: [Int: Int]) {
+    init(stages: [PathStage], stats: [DrillItemKey: ItemStats], sprintBests: [Int: [SprintMedium: Int]]) {
         self.stages = stages
         self.sprintBests = sprintBests
         learnedCounts = stages.map { stage in stage.items.count { (stats[$0]?.box ?? 0) >= Self.learnedBox } }
@@ -103,16 +104,20 @@ struct PathProgress: Equatable {
         Int((Double(stage.items.count) * shareNeededToMoveOn).rounded(.up))
     }
 
-    func sprintBest(of stage: PathStage) -> Int {
-        sprintBests[stage.id] ?? 0
+    func sprintBest(of stage: PathStage, in medium: SprintMedium) -> Int {
+        sprintBests[stage.id]?[medium] ?? 0
     }
 
-    func stars(of stage: PathStage) -> Int {
-        PathStars.stars(forBest: sprintBest(of: stage))
+    func stars(of stage: PathStage, in medium: SprintMedium) -> Int {
+        PathStars.stars(forBest: sprintBest(of: stage, in: medium), in: medium)
+    }
+
+    func hasPassedSprint(of stage: PathStage, in medium: SprintMedium) -> Bool {
+        sprintBest(of: stage, in: medium) >= medium.passScore
     }
 
     func hasReachedSprintTarget(_ stage: PathStage) -> Bool {
-        sprintBest(of: stage) >= SprintRun.target
+        SprintMedium.allCases.contains { hasPassedSprint(of: stage, in: $0) }
     }
 
     func hasLearned(_ stage: PathStage) -> Bool {
@@ -159,7 +164,7 @@ struct PathProgressBuilder {
 
     func progress(for instrument: Instrument, stats: [DrillItemKey: ItemStats]) -> PathProgress {
         let stages = GuidedPath.stages(for: instrument)
-        let bests = Dictionary(uniqueKeysWithValues: stages.map { ($0.id, sprintBests.best(forStage: $0.id, instrument: instrument)) })
+        let bests = Dictionary(uniqueKeysWithValues: stages.map { ($0.id, sprintBests.bests(forStage: $0.id, instrument: instrument)) })
         return PathProgress(stages: stages, stats: stats, sprintBests: bests)
     }
 }

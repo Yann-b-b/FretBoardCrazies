@@ -28,7 +28,7 @@ struct PathViewModelTests {
             progressRepository: repository,
             progressBuilder: PathProgressBuilder(sprintBests: bests),
             lessons: lessons,
-            makeSprintProgress: { SprintProgress(stageID: $0, instrument: instrument, bests: bests, run: nil) }
+            makeSprintProgress: { SprintProgress(stageID: $0, medium: $1, instrument: instrument, bests: bests, run: nil) }
         )
     }
 
@@ -96,23 +96,23 @@ struct PathViewModelTests {
     @Test func theFinalBossAsksOneNoteOnEveryStringInOrder() throws {
         let viewModel = makeViewModel()
         let finalBoss = try #require(viewModel.stages.last)
-        let sprint = viewModel.sprintDrill(for: finalBoss)
+        let sprint = viewModel.sprintDrill(for: finalBoss, in: .touch)
         #expect(sprint.asksInOrder)
         #expect(sprint.items == finalBoss.items)
         #expect(sprint.detail.contains("one note on each string in turn"))
-        #expect(!viewModel.sprintDrill(for: viewModel.stages[4]).asksInOrder)
+        #expect(!viewModel.sprintDrill(for: viewModel.stages[4], in: .touch).asksInOrder)
     }
 
     @Test func aSprintOnALockedStageIsATestOutKeyedByTheStagesIdentity() {
         let viewModel = makeViewModel()
-        let lockedBoss = viewModel.stages[4]
-        let testOut = viewModel.sprintDrill(for: lockedBoss)
+        let lockedBoss = viewModel.stages[6]
+        let testOut = viewModel.sprintDrill(for: lockedBoss, in: .touch)
         #expect(testOut.items == lockedBoss.items)
         #expect(testOut.sprint?.stageID == lockedBoss.id)
         #expect(testOut.detail.contains("passes this stage early"))
-        #expect(!viewModel.sprintDrill(for: viewModel.stages[0]).detail.contains("passes this stage early"))
+        #expect(!viewModel.sprintDrill(for: viewModel.stages[0], in: .touch).detail.contains("passes this stage early"))
 
-        sprintBests.record(score: SprintRun.target, forStage: lockedBoss.id, instrument: Instruments.guitar)
+        sprintBests.record(score: TouchSprint.passScore, forStage: lockedBoss.id, instrument: Instruments.guitar)
         viewModel.reload()
         #expect(viewModel.progress.status(of: lockedBoss) == .complete)
         #expect(viewModel.selectedStage == viewModel.stages[0])
@@ -146,7 +146,7 @@ struct PathViewModelTests {
         let dropD = try #require(Tunings.common(for: Instruments.guitar).first { $0.id != "standard" })
         let retuned = Instruments.guitar.retuned(to: dropD)
         learn([GuidedPath.stages(for: Instruments.guitar)[0]], on: Instruments.guitar)
-        sprintBests.record(score: SprintRun.target, forStage: GuidedPath.stages(for: Instruments.guitar)[1].id, instrument: Instruments.guitar)
+        sprintBests.record(score: TouchSprint.passScore, forStage: GuidedPath.stages(for: Instruments.guitar)[1].id, instrument: Instruments.guitar)
         let viewModel = makeViewModel(retuned)
         #expect(viewModel.instrument.id == retuned.id)
         #expect(viewModel.stages == GuidedPath.stages(for: retuned))
@@ -154,13 +154,26 @@ struct PathViewModelTests {
         #expect(makeViewModel(Instruments.bass).stages == GuidedPath.stages(for: Instruments.bass))
     }
 
+    @Test func aRegionsSprintAsksItsNotesAndReviewNotesInTheChosenMedium() {
+        let viewModel = makeViewModel()
+        let stage = viewModel.stages[2]
+        let drill = viewModel.sprintDrill(for: stage, in: .handsFree)
+        #expect(drill.title == "Hands-free sprint")
+        #expect(drill.sprint?.medium == .handsFree)
+        #expect(Array(drill.items.prefix(stage.items.count)) == stage.items)
+        #expect(drill.items.count == stage.items.count + 3)
+        #expect(drill.detail.contains("its 3 notes and 3 from earlier stages"))
+        #expect(drill.detail.contains("6 right passes"))
+        #expect(viewModel.stageFreePlayDrill(for: stage).items == stage.items)
+    }
+
     @Test func aReturningPlayerRestsOnTheFirstUnfinishedStage() {
         let stages = GuidedPath.stages(for: Instruments.guitar)
         learn(Array(stages[0...3]), on: Instruments.guitar)
         let viewModel = makeViewModel()
-        #expect(viewModel.progress.completedCount == 5)
-        #expect(viewModel.selectedStage == stages[5])
-        #expect(viewModel.progress.furthestStage == stages[5])
-        #expect(viewModel.stageWhoseReasonIsOnShow == stages[5])
+        #expect(viewModel.progress.completedCount == 4)
+        #expect(viewModel.selectedStage == stages[4])
+        #expect(viewModel.progress.furthestStage == stages[4])
+        #expect(viewModel.stageWhoseReasonIsOnShow == stages[4])
     }
 }

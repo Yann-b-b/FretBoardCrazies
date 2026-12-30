@@ -5,6 +5,7 @@ final class SprintProgress: ObservableObject {
     static let tickSeconds: TimeInterval = 0.2
 
     let stageID: Int
+    let medium: SprintMedium
     @Published private(set) var run: SprintRun?
     @Published private(set) var secondsLeft = Int(SprintRun.seconds)
     @Published private(set) var result: SprintResult?
@@ -12,8 +13,9 @@ final class SprintProgress: ObservableObject {
     private let instrument: Instrument
     private let bests: SprintBestKeeping
 
-    init(stageID: Int, instrument: Instrument, bests: SprintBestKeeping, run: SprintRun?) {
+    init(stageID: Int, medium: SprintMedium, instrument: Instrument, bests: SprintBestKeeping, run: SprintRun?) {
         self.stageID = stageID
+        self.medium = medium
         self.instrument = instrument
         self.bests = bests
         self.run = run
@@ -21,7 +23,8 @@ final class SprintProgress: ObservableObject {
 
     var correctCount: Int { run?.correctCount ?? 0 }
     var standing: SprintStanding { SprintStanding(secondsLeft: secondsLeft, correctCount: correctCount) }
-    var best: Int { bests.best(forStage: stageID, instrument: instrument) }
+    var best: Int { bests.best(forStage: stageID, medium: medium, instrument: instrument) }
+    var hasPassed: Bool { correctCount >= medium.passScore }
     var isFinished: Bool { result != nil }
 
     func begin(now: Date) {
@@ -56,16 +59,17 @@ final class SprintProgress: ObservableObject {
         guard let run, !isFinished else { return }
         secondsLeft = 0
         let earlierBest = best
-        let totalStarsBefore = PathStars.total(forBests: bests.everyBest())
-        let isNewBest = bests.record(score: run.correctCount, forStage: stageID, instrument: instrument)
+        let totalStarsBefore = bests.totalStars()
+        let isNewBest = bests.record(score: run.correctCount, forStage: stageID, medium: medium, instrument: instrument)
         result = SprintResult(
             score: run.correctCount,
             best: max(earlierBest, run.correctCount),
             isNewBest: isNewBest,
-            reachedTarget: run.hasReachedTarget,
+            reachedTarget: hasPassed,
             endedEarly: !run.isOver(now: now),
             totalStarsBefore: totalStarsBefore,
-            totalStars: PathStars.total(forBests: bests.everyBest())
+            totalStars: bests.totalStars(),
+            medium: medium
         )
     }
 }

@@ -26,10 +26,10 @@ extension FrameFixture {
         let testedOut = Set(path?.testedOutStageNumbers ?? [])
         let bests = SprintBestStore()
         for stage in GuidedPath.stages(for: instrument) where testedOut.contains(stage.number) {
-            _ = bests.record(score: SprintRun.target, forStage: stage.id, instrument: instrument)
+            _ = bests.record(score: SprintMedium.touch.passScore, forStage: stage.id, medium: .touch, instrument: instrument)
         }
         for (stage, best) in zip(GuidedPath.stages(for: instrument), path?.sprintBestsFromStageOne ?? []) {
-            _ = bests.record(score: best, forStage: stage.id, instrument: instrument)
+            _ = bests.record(score: best, forStage: stage.id, medium: .touch, instrument: instrument)
         }
     }
 }

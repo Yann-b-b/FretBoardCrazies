@@ -13,7 +13,7 @@ struct DrillView: View {
     @State private var beltBurst = false
     @State private var beltPulse = false
     @State private var isChoosingNote = false
-    @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
+    @AppStorage(GameSettingsKeys.touchMode) private var touchModeOutsideSprints = false
     @AppStorage(GameSettingsKeys.handsFree) private var handsFreeEnabled = false
     @AppStorage(GameSettingsKeys.spaceMode) private var spaceMode = SpaceMode.standard
     @Environment(\.scenePhase) private var scenePhase
@@ -45,6 +45,7 @@ struct DrillView: View {
                 title: focus?.title ?? "Fretboard Drill",
                 tuningName: instrument.tuningName,
                 sprint: viewModel.sprint?.standing,
+                sprintPassScore: viewModel.sprint?.medium.passScore,
                 speedMeter: viewModel.state == .idle ? nil : viewModel.speedMeter,
                 comboCount: viewModel.comboCount,
                 beltRank: viewModel.beltRank,
@@ -98,6 +99,10 @@ struct DrillView: View {
         .sensoryFeedback(trigger: viewModel.lastWrongPosition) { _, wrongPosition in
             wrongPosition == nil ? nil : .error
         }
+    }
+
+    private var touchMode: Bool {
+        viewModel.sprint.map { $0.medium.inputMode == .tapping } ?? touchModeOutsideSprints
     }
 
     private var isFreePractice: Bool {
