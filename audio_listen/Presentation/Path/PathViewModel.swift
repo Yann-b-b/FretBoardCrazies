@@ -74,10 +74,10 @@ final class PathViewModel: ObservableObject {
         let review = SprintReview.reviewItems(for: stage, in: stages, stats: stats)
         let notes = review.isEmpty
             ? "its \(stage.items.count) notes"
-            : "its \(stage.items.count) notes and \(review.count) from earlier stages"
+            : "its \(stage.items.count) notes plus \(review.count) earlier ones"
         let detail = stage.asksInOrder
             ? "Stage \(stage.number) sprint: \(seconds) seconds, one note on each string in turn. \(passes)."
-            : "Stage \(stage.number) sprint: \(seconds) seconds on \(notes). \(passes), and a miss costs only time."
+            : "Stage \(stage.number) sprint: \(seconds) seconds on \(notes). \(passes)."
         return FocusedDrill(
             origin: .path,
             title: "\(medium.title) sprint",

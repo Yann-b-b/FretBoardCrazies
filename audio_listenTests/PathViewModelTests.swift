@@ -162,7 +162,7 @@ struct PathViewModelTests {
         #expect(drill.sprint?.medium == .handsFree)
         #expect(Array(drill.items.prefix(stage.items.count)) == stage.items)
         #expect(drill.items.count == stage.items.count + 3)
-        #expect(drill.detail.contains("its 3 notes and 3 from earlier stages"))
+        #expect(drill.detail.contains("its 3 notes plus 3 earlier ones"))
         #expect(drill.detail.contains("6 right passes"))
         #expect(viewModel.stageFreePlayDrill(for: stage).items == stage.items)
     }

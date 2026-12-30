@@ -78,7 +78,7 @@ extension FrameCatalogue {
         ) { walker in
             try walker.tapButton("Sprint", effect: .shows("Continue"))
             try walker.tapButton("Continue", effect: .shows("End"))
-            try walker.capture("prompt", expect: "A sprint at a 60 combo with space mode on: the ordinary room, no sky or stars; header with 'Sprint', the stopwatch pill, an empty speed bar and the belt tag, no flame badge")
+            try walker.capture("prompt", expect: "A sprint at a 60 combo with space mode on: the ordinary room, no sky or stars; header with 'Touch sprint', the stopwatch pill, an empty speed bar and the belt tag, no flame badge")
         },
         FrameScenario(name: "settings-space-mode") { walker in
             try walker.tapButton("Settings", effect: .selectsTheButton)

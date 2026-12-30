@@ -141,6 +141,7 @@ struct PathView: View {
                 ViewThatFits(in: .horizontal) {
                     noteChipRow(stage.items, fit: .roomy)
                     noteChipRow(stage.items, fit: .squeezedOntoOneRow)
+                    stageNoteText("\(stage.items.count) notes on strings \(stage.strings.map(String.init).formatted(.list(type: .and)))")
                 }
             }
             if stage.kind == .boss, status != .locked {
@@ -158,7 +159,7 @@ struct PathView: View {
             case .current:
                 HStack(spacing: Spacing.medium) {
                     stageFreePlayButton(for: stage)
-                    stageNoteText("\(whatFinishes(stage)) Bonus: \(nextStarNote(for: stage).lowercased()).")
+                    stageNoteText(whatFinishes(stage))
                 }
             case .open:
                 HStack(spacing: Spacing.medium) {
@@ -227,10 +228,6 @@ struct PathView: View {
             }
             PathStarRow(earned: progress.stars(of: stage, in: medium), size: Self.cardStarSize)
         }
-    }
-
-    private func nextStarNote(for stage: PathStage) -> String {
-        PathStarRow.nextStarNote(afterBest: progress.sprintBest(of: stage, in: medium), in: medium)
     }
 
     private func stageFreePlayButton(for stage: PathStage) -> some View {
@@ -327,10 +324,12 @@ struct PathView: View {
         Menu {
             Picker("Sprint with", selection: Binding(get: { medium.rawValue }, set: { chosenMediumName = $0 })) {
                 ForEach(offeredMediums) { offered in
-                    Label(
-                        "\(offered.title) · \(progress.stars(of: stage, in: offered)) of \(PathStars.perSprint) stars",
-                        systemImage: offered.systemImage
-                    )
+                    Label {
+                        Text(offered.title)
+                        Text("\(progress.stars(of: stage, in: offered)) of \(PathStars.perSprint) stars")
+                    } icon: {
+                        Image(systemName: offered.systemImage)
+                    }
                     .tag(offered.rawValue)
                 }
             }

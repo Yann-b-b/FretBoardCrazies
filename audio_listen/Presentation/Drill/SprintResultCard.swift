@@ -27,7 +27,8 @@ struct SprintResultCard: View {
 
     private var targetText: String {
         let nextStar = PathStarRow.nextStarNote(afterBest: result.best, in: result.medium)
-        return result.reachedTarget ? "Stage passed. \(nextStar)" : "\(nextStar) and to pass the stage"
+        if result.reachedTarget { return "Stage passed. \(nextStar)" }
+        return result.best >= result.medium.passScore ? nextStar : "\(nextStar) and to pass the stage"
     }
 
     private var boardsJustUnlocked: [Cosmetic] {

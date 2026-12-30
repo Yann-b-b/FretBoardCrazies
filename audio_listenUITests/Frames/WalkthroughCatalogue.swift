@@ -22,7 +22,7 @@ enum WalkthroughCatalogue {
     private static let glance: TimeInterval = 1.5
     private static let read: TimeInterval = 3
     private static let answersThatFinishTheFirstStage = 4
-    private static let oneAnswerShortOfTheFirstStar = 4
+    private static let oneAnswerShortOfTheFirstStar = 14
     private static let sprintOneAnswerFromItsFirstStar = FrameFixtureConfiguration.Sprint(
         secondsLeft: 50,
         correctCount: oneAnswerShortOfTheFirstStar,
@@ -37,10 +37,10 @@ enum WalkthroughCatalogue {
     private static let fastAnswersForARainbowBar = 8
     private static let answersAcrossASpaceStep = 5
     private static let clockRateThatCountsAutomatedTapsAsQuickAnswers = 0.3
-    private static let stagesBeforeTheFirstBoss = [1, 2, 3, 4]
-    private static let regionStage = "Stage 7"
+    private static let stagesBeforeTheFirstBoss = [1, 2, 3]
+    private static let regionStage = "Stage 6"
     private static let octaveStage = "Stage 13"
-    private static let bossStage = "Stage 5"
+    private static let bossStage = "Stage 4"
     private static let finalBossStage = "Stage 24"
     private static let silence = FrameFixtureConfiguration.ScriptedPitch(midiNumber: -1, centsOffset: 0, amplitude: 0)
     private static let playedA2 = FrameFixtureConfiguration.ScriptedPitch(midiNumber: 45, centsOffset: 0, amplitude: 0.2)
@@ -153,7 +153,7 @@ enum WalkthroughCatalogue {
                 startingFastAnswers: fastAnswersForAPartFilledBar,
                 startingTab: .path,
                 habit: FrameFixtureConfiguration.Habit(streakDays: 3),
-                path: FrameFixtureConfiguration.PathOptions(sprintBestsFromStageOne: [15, 12]),
+                path: FrameFixtureConfiguration.PathOptions(sprintBestsFromStageOne: [30, 22]),
                 sprint: sprintOneAnswerFromItsFirstStar
             ),
             steps: [
@@ -188,7 +188,7 @@ enum WalkthroughCatalogue {
                 .answerCorrectly(times: answersInTheRecordedSprint),
                 .tap("End", effect: .shows("Again")),
                 .pause(read),
-                .tap("Back to the Path", effect: .shows("Free play")),
+                .tap("Back to the Path", effect: .shows("Got it")),
                 .pause(glance),
                 .tapWithoutWaiting(bossStage),
                 .pause(read)

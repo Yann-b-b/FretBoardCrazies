@@ -2,8 +2,8 @@
 import XCTest
 
 extension FrameCatalogue {
-    private static let bestsWorthFourStars = [15, 5]
-    private static let bestsWorthFourteenStars = [15, 15, 15, 15, 10]
+    private static let bestsWorthFourStars = [30, 15]
+    private static let bestsWorthFourteenStars = [30, 30, 30, 30, 22]
     private static let streakDays = 11
     private static let notesPlayedShelfPoints: CGFloat = 240
 
@@ -39,14 +39,14 @@ extension FrameCatalogue {
             fixture: FrameFixtureConfiguration(
                 progress: .pathStarted,
                 startingTab: .path,
-                sprint: FrameFixtureConfiguration.Sprint(secondsLeft: 42, correctCount: 7, best: 0),
+                sprint: FrameFixtureConfiguration.Sprint(secondsLeft: 42, correctCount: 15, best: 0),
                 path: FrameFixtureConfiguration.PathOptions(sprintBestsFromStageOne: bestsWorthFourStars)
             )
         ) { walker in
             try walker.tapButton("Sprint", effect: .shows("Continue"))
             try walker.tapButton("Continue", effect: .shows("End"))
             try walker.tapButton("End", effect: .shows("Again"))
-            try walker.capture("result", expect: "Result card headed 'Sprint ended' with 7 'right answers', one filled star and two outlines, 'New best for this stage' in jade, '10 for two stars, 15 for all 3', and a last line in the accent colour with a palette icon, 'New in Collection: Maple board', in full; the card's text clear of the 'Again' and 'Back to the Path' buttons and nothing below the bottom of the screen; an accent dot on the Collection icon in the rail")
+            try walker.capture("result", expect: "Result card headed 'Touch sprint · ended' with 15 'right answers', one filled star and two outlines, 'New best for this stage' in jade, 'Stage passed. 22 for two stars' in jade, and a last line in the accent colour with a palette icon, 'New in Collection: Maple board', in full; the card's text clear of the 'Again' and 'Back to the Path' buttons and nothing below the bottom of the screen; an accent dot on the Collection icon in the rail")
             try walker.tapButton("Collection", effect: .selectsTheButton)
             try walker.tapButton("Looks", effect: .selectsTheButton)
             try walker.capture("looks", expect: "The Fretboard line says 'You have 5'; Maple reads 'Yours' with a 'New' tag; Walnut is locked and reads '5 / 12 stars' over 'on the Path'")
