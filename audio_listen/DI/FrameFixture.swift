@@ -4,11 +4,11 @@ import Foundation
 
 struct FrameFixture: Decodable {
     enum Progress: String, Decodable {
-        case empty, nearYellowBelt, midway
+        case empty, nearYellowBelt, midway, mastered
     }
 
     enum Microphone: String, Decodable {
-        case granted, denied
+        case granted, denied, unavailable
     }
 
     struct ScriptedPitch: Decodable {
@@ -27,6 +27,8 @@ struct FrameFixture: Decodable {
         return date
     }()
 
+    static let audioEngineStartFailure = NSError(domain: "com.apple.coreaudio.avfaudio", code: -10851)
+
     static let current: FrameFixture? = {
         guard let json = ProcessInfo.processInfo.environment[environmentVariable] else { return nil }
         do {
@@ -44,6 +46,7 @@ struct FrameFixture: Decodable {
 
     var overrides: LaunchOverrides {
         let scriptedPitches = pitches
+        let startFailure = microphone == .unavailable ? Self.audioEngineStartFailure : nil
         let sequence = RepeatableUnitSequence()
         return LaunchOverrides(
             clock: FixedClock(date: Self.frozenNow),
@@ -54,8 +57,8 @@ struct FrameFixture: Decodable {
             ambientMotionEnabled: false,
             homeIndicatorHidden: true,
             comboSoundsEnabled: false,
-            microphonePermission: FixedMicrophonePermission(status: microphone == .granted ? .granted : .denied),
-            makePitchDetector: { ScriptedPitchDetector(pitches: scriptedPitches) }
+            microphonePermission: FixedMicrophonePermission(status: microphone == .denied ? .denied : .granted),
+            makePitchDetector: { ScriptedPitchDetector(pitches: scriptedPitches, startFailure: startFailure) }
         )
     }
 
@@ -100,6 +103,8 @@ struct FrameFixture: Decodable {
         case .nearYellowBelt:
             let yellowPoints = Belt.thresholds[Belt.yellow.rawValue] * Double(keys.count * DrillTuning.maxBox)
             boxes = Array(repeating: 1, count: Int(yellowPoints.rounded(.up)) - 1)
+        case .mastered:
+            boxes = Array(repeating: DrillTuning.maxBox, count: keys.count)
         case .midway:
             boxes = keys.indices.map { ($0 * 7 + $0 / 5) % (DrillTuning.maxBox + 1) }
         }
@@ -156,16 +161,19 @@ private final class ScriptedPitchDetector: PitchDetectorProtocol {
 
     private let pitches: [FrameFixture.ScriptedPitch]
     private let subject = PassthroughSubject<DetectedPitch, Never>()
+    private let startFailure: Error?
     private var timer: AnyCancellable?
     private var nextIndex = 0
 
-    init(pitches: [FrameFixture.ScriptedPitch]) {
+    init(pitches: [FrameFixture.ScriptedPitch], startFailure: Error?) {
         self.pitches = pitches
+        self.startFailure = startFailure
     }
 
     var currentPitch: AnyPublisher<DetectedPitch, Never> { subject.eraseToAnyPublisher() }
 
     func start() throws {
+        if let startFailure { throw startFailure }
         guard !pitches.isEmpty else { return }
         timer = Timer.publish(every: Self.emitInterval, on: .main, in: .common)
             .autoconnect()

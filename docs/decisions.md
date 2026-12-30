@@ -559,3 +559,33 @@ runtime build from the one the baselines came from, which the owner can confirm 
 **Touches:** `audio_listenUITests/Frames/FrameCatalogue.swift`, `frames/approved/`. Not covered:
 the Chords and Suggest tabs (not in `ReleaseScope.shippingTabs`, unreachable in the app) and
 iPad, which ships but has no frames because `scripts/frames.py` captures one iPhone only.
+
+## 2026-12-30 — Reach the black belt and a failed audio engine through the fixture; leave two frames that contradict their `expect` unapproved
+**Choice:** `FrameFixture` gains a fourth progress seed, `mastered` (every note of the instrument in
+the top box), and a third microphone state, `unavailable` (permission granted, but the pitch
+detector throws when started, with the error AVFAudio gives when the input cannot be opened). The
+catalogue gains `black-belt`, `tuner-engine-error`, `drill-mic-engine-error`,
+`drill-mic-next-preview` and `tuner-silent`: seven frames per appearance. Eleven are approved.
+Three are captured and left unapproved because they fail their own `expect`:
+`tuner-silent--listening` in both appearances (the dial says "In tune" in green at 0.0 Hz before
+any note has been heard) and `tuner-engine-error--message` in dark only (part of the accent-coloured
+message sits on the orange backdrop shape and is hard to read).
+**Why:** These were the visible states left without a frame: the end of the belt ladder ("Max
+rank", every dot mastered), the two "Could not start…" messages, the next-note preview when the
+next prompt is a name-the-note one, and a tuner that is listening to silence. The failure is
+modelled as a microphone state, not a new field, so every fixture JSON the walker already sends
+still decodes.
+**Considered:** A separate `detectorFails` flag (every existing fixture JSON and its tests would
+change for one scenario). Approving the two frames with a reworded `expect` (turns a defect into a
+baseline, the same reason `drill-several-strings--setup` stays unapproved). A made-up error
+sentence for the fixture (the real one is longer and is what a player would see).
+**Prompted by:** The verification-suite task run by the harness on 2026-12-30.
+**Touches:** `audio_listen/DI/FrameFixture.swift`, `audio_listenUITests/Frames/`,
+`audio_listenTests/FrameFixtureTests.swift`, `frames/approved/`. Also in this run, outside the
+frames: `scripts/build_app_icon.py` got an entry-point guard so `scripts/test_build_app_icon.py`
+can import it. Still not covered: the Chords and Suggest screens (not in
+`ReleaseScope.shippingTabs`), iPad and macOS layouts (the walk captures one landscape iPhone),
+`AudioKitPitchAdapter`, `SystemMicrophonePermission` and `StoreKitSubscriptionService` (each needs
+real audio hardware, a system prompt or the App Store), and `FrameFixture.seedPersistentState`
+(it wipes the standard defaults that other unit tests read in parallel; every seeded frame
+exercises it instead).

@@ -44,7 +44,7 @@ struct FrameFixtureTests {
     }
 
     @Test func everyProgressSeedTheWalkerCanAskForDecodes() throws {
-        for name in ["empty", "nearYellowBelt", "midway"] {
+        for name in ["empty", "nearYellowBelt", "midway", "mastered"] {
             let json = """
                 {"progress":"\(name)","startingCombo":0,"nameNoteOnly":false,"microphone":"granted","pitches":[]}
                 """
@@ -95,6 +95,26 @@ struct FrameFixtureTests {
         #expect(await granted.request() == .granted)
         #expect(denied.status == .denied)
         #expect(await denied.request() == .denied)
+    }
+
+    @Test func anUnavailableMicrophoneIsGrantedButItsDetectorFailsToStart() async throws {
+        let overrides = try fixture(microphone: "unavailable").overrides
+        #expect(overrides.microphonePermission.status == .granted)
+        #expect(await overrides.microphonePermission.request() == .granted)
+        let detector = overrides.makePitchDetector()
+        #expect(throws: (any Error).self) { try detector.start() }
+    }
+
+    @Test func aGrantedOrDeniedMicrophoneLeavesTheDetectorAbleToStart() throws {
+        for microphone in ["granted", "denied"] {
+            let detector = try fixture(microphone: microphone).overrides.makePitchDetector()
+            try detector.start()
+            detector.stop()
+        }
+    }
+
+    @Test func anUnknownMicrophoneStateIsRejected() {
+        #expect(throws: DecodingError.self) { try fixture(microphone: "muted") }
     }
 
     @Test func theClockIsFrozenOnTheSameDateForEveryLaunch() throws {

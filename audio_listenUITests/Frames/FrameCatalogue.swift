@@ -225,6 +225,35 @@ enum FrameCatalogue {
             try walker.capture("mastered", expect: "Trend chart of mastered notes with 'Mastered' selected, axis labels readable")
             try walker.tapButton("Avg s")
             try walker.capture("reaction", expect: "Trend chart of average reaction seconds with 'Avg s' selected, axis labels readable")
+        },
+        FrameScenario(name: "tuner-silent") { walker in
+            try walker.tapButton("Tuner")
+            try walker.tapButton("Start")
+            try walker.capture("listening", expect: "A dash in place of the note, empty input-level ring, Stop button, and no tuning verdict claimed while nothing has been heard")
+        },
+        FrameScenario(name: "tuner-engine-error", fixture: FrameFixtureConfiguration(microphone: .unavailable)) { walker in
+            try walker.tapButton("Tuner")
+            try walker.tapButton("Start")
+            try walker.capture("message", expect: "'Could not start microphone' message fully readable above the idle dial, title and Start button still on screen")
+        },
+        FrameScenario(name: "drill-mic-engine-error", mode: .instrument, fixture: FrameFixtureConfiguration(microphone: .unavailable)) { walker in
+            try walker.tapButton("Start")
+            try walker.capture("message", expect: "'Could not start input' message fully readable under the header, fretboard and the End button still on screen")
+        },
+        FrameScenario(
+            name: "drill-mic-next-preview",
+            mode: .instrument,
+            fixture: FrameFixtureConfiguration(startingCombo: previewStreak, nameNoteOnly: true)
+        ) { walker in
+            try walker.tapButton("Start")
+            try walker.capture("prompt", expect: "'Name this note' with a small 'Next' label reading 'Name a note' at the right of the prompt row, not touching the prompt or the header")
+        },
+        FrameScenario(name: "black-belt", fixture: FrameFixtureConfiguration(progress: .mastered)) { walker in
+            try walker.capture("drill-setup", expect: "Black belt in the header tag, setup otherwise unchanged")
+            try walker.tapButton("Progress")
+            try walker.capture("progress-top", expect: "'Black belt' with every belt of the ladder earned, heatmap dots all in the mastered colour on every string")
+            walker.app.swipeUp()
+            try walker.capture("progress-scrolled", expect: "Legend counting every note as mastered and none unseen or learning, nothing clipped at the bottom")
         }
     ]
 

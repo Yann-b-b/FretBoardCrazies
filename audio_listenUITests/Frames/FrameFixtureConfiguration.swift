@@ -3,11 +3,11 @@ import Foundation
 
 struct FrameFixtureConfiguration: Encodable {
     enum Progress: String, Encodable {
-        case empty, nearYellowBelt, midway
+        case empty, nearYellowBelt, midway, mastered
     }
 
     enum Microphone: String, Encodable {
-        case granted, denied
+        case granted, denied, unavailable
     }
 
     struct ScriptedPitch: Encodable {
