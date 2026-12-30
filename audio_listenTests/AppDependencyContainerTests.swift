@@ -45,6 +45,21 @@ struct AppDependencyContainerTests {
         #expect(drill.todayCount == container.dailyHistoryStore.todayReps(for: instrument, now: .now))
     }
 
+    @Test func inTouchModeTheDrillStartsWithoutAskingForTheMicrophone() {
+        let defaults = UserDefaults.standard
+        let storedTouchMode = defaults.object(forKey: GameSettingsKeys.touchMode)
+        defer { defaults.set(storedTouchMode, forKey: GameSettingsKeys.touchMode) }
+        defaults.set(true, forKey: GameSettingsKeys.touchMode)
+
+        let drill = container.makeDrillViewModel()
+        drill.start()
+        defer { drill.stop() }
+
+        #expect(drill.state != .idle)
+        #expect(drill.errorMessage == nil)
+        #expect(!drill.isMicrophoneAccessDenied)
+    }
+
     @Test func theProgressionSessionStartsFromTheStoredSelection() {
         let session = container.makeProgressionSession()
         let stored = container.progressionSelectionStore

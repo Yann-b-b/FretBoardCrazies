@@ -37,6 +37,54 @@ struct ChordSuggesterSessionTests {
         #expect(session.lastRuleId == nil)
     }
 
+    @Test func theUpcomingChordIsTheOneTheNextAdvanceLandsOn() {
+        let session = ChordSuggesterSession(tonic: .c, tierLevel: 2)
+        for _ in 0..<16 {
+            let announced = session.upcoming
+            session.advance()
+            #expect(announced == session.current)
+        }
+    }
+
+    @Test func theDisplayedUpcomingChordIsTheOneDisplayedAfterAdvancing() {
+        let session = ChordSuggesterSession(tonic: .a, tierLevel: 4)
+        for _ in 0..<16 {
+            let announced = session.displayUpcoming
+            session.advance()
+            #expect(announced == session.display)
+        }
+    }
+
+    @Test func theDisplayedChordKeepsTheDegreeOfTheFunctionalChord() {
+        let session = ChordSuggesterSession(tonic: .c, tierLevel: 4)
+        for _ in 0..<32 {
+            session.advance()
+            #expect(session.display.degree == session.current.degree)
+        }
+    }
+
+    @Test func everyStepIsCountedIncludingAReset() {
+        let session = ChordSuggesterSession(tonic: .c, tierLevel: 1)
+        #expect(session.step == 0)
+        session.advance()
+        session.advance()
+        #expect(session.step == 2)
+        session.resetToTonic()
+        #expect(session.step == 3)
+    }
+
+    @Test func changingTheKeyOrTierKeepsTheWalkGoing() {
+        let session = ChordSuggesterSession(tonic: .c, tierLevel: 1)
+        session.advance()
+        session.tonic = .fSharp
+        session.tierLevel = ChordSuggesterSession.maxTier
+        for _ in 0..<12 {
+            session.advance()
+            #expect(Voicings.voicing(qualityId: session.display.qualityId, rootString: .e6) != nil)
+        }
+        #expect(session.step == 13)
+    }
+
     @Test func tierFourWalkPracticesManyExtendedShapes() {
         let session = ChordSuggesterSession(tonic: .c, tierLevel: 4)
         var rendered: Set<String> = []
