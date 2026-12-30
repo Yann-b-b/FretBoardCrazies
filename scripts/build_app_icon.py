@@ -65,4 +65,5 @@ def main():
     print("wrote icon_ios_1024.png")
 
 
-main()
+if __name__ == "__main__":
+    main()
