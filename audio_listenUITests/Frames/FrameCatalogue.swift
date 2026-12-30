@@ -397,7 +397,7 @@ enum FrameCatalogue {
             launchArguments: solfegeArguments
         ) { walker in
             try walker.tapButton("Stage 10", effect: .changesThePicture)
-            try walker.capture("map", expect: "The finished Path with do ré mi names: stage 10, the two root strings' six sharp notes fa# sol# la# la# do# ré# on one row of smaller chips, each name in full, inside the stage card above 'Free play' and 'All unlocked', the card ending above the bottom of the screen like the Sprint card beside it, nothing wider than the screen")
+            try walker.capture("map", expect: "The finished Path with do ré mi names: stage 10, the two root strings' the line '6 notes on strings 6 and 5' in place of note chips, which would not fit on one row, each name in full, inside the stage card above 'Free play' and 'All unlocked', the card ending above the bottom of the screen like the Sprint card beside it, nothing wider than the screen")
             try walker.tapButton("Stage 5", effect: .changesThePicture)
             try walker.capture("reason-in-solfege", expect: "Stage 5's card with chips si do ré mi and its one-line reason naming the notes the same way: 'Si to do is the second one-fret step; fret 12 is mi again.'")
             try walker.tapButton("Why it matters", effect: .shows("Got it"))
