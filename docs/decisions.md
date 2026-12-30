@@ -1859,3 +1859,23 @@ star scores are estimates from the pace scale (two seconds counts as fast on the
 one when tapping) and the time a spoken prompt takes; the owner's own scores in each should
 replace them. No one has tested whether tapping transfers to the instrument, so the app does
 not say it does.
+
+## 2026-12-30 — The voice says the note and the string's number; one chosen string is never named
+**Choice:** A hands-free prompt is spoken as the note and then the bare number of the string,
+"A, 6", in place of "A, sixth string". In free practice with a single string chosen, the string
+is left out everywhere: the prompt shows the note alone, the "Next" preview shows the note
+alone, and the voice says the note alone. On an open-strings stage the voice now says what the
+screen shows, the note alone or "low E" and "high E", so it no longer gives the answer away.
+Path stages and sprints keep the string even when all their notes lie on one string.
+**Why:** The owner: "it should say the note and then the number. no need for string", since the
+screen already writes "on string" and shows which one glows; and "the string number should not
+be in the free mode if there is only one singular string selected", where it tells the player
+nothing.
+**Considered:** Leaving the string out of single-string Path stages too (the owner asked for
+free practice only, and a stage's sprint mixes in review notes from other strings, so the
+wording would change between free play and sprint of the same stage). Keeping the ordinal
+("sixth") without the word "string".
+**Prompted by:** The owner's review of the build on the phone on 2026-12-30.
+**Touches:** `SpokenPrompt.swift`, `HandsFreeCoordinator.swift`, `DrillViewModel.swift`,
+`DrillPromptView.swift`, `DrillView.swift`, `FrameWalker.swift` (reads the asked string from the
+prompt's identifier, since the label no longer always carries it), catalogue and tests.

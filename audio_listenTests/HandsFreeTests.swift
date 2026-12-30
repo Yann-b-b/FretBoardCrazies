@@ -61,7 +61,7 @@ private struct HandsFreeDrill {
     let sprint: SprintProgress?
     let viewModel: DrillViewModel
 
-    init(nameNoteProbability: Double = 0, sprints: Bool = false) {
+    init(nameNoteProbability: Double = 0, sprints: Bool = false, strings: Set<Int> = [6], focusItems: Set<DrillItemKey>? = nil) {
         let box = box
         let repository = UserDefaultsDrillProgressRepository(defaults: defaults)
         let sprint = sprints ? SprintProgress(stageID: 1, instrument: Instruments.guitar, bests: SprintBestStore(defaults: defaults), run: nil) : nil
@@ -84,11 +84,12 @@ private struct HandsFreeDrill {
             ),
             clock: clock,
             scheduler: scheduler,
-            allowedStrings: { Set([6]) },
+            allowedStrings: { strings },
             allowedNoteNames: { [.e, .a] },
             fretRange: { 0...11 },
             pacing: sprints ? .sprint : .session(countdownEnabled: false),
             randomUnit: { 0.0 },
+            focusItems: focusItems,
             sprint: sprint,
             handsFree: HandsFreeCoordinator(speaker: speaker, settings: { box.settings }, notationStyle: { box.style }),
             answerCuePlayer: cuePlayer
@@ -106,7 +107,7 @@ private struct HandsFreeDrill {
     }
 
     func spokenText(for prompt: DrillPrompt?) -> String? {
-        prompt.map { SpokenPrompt.text(for: $0, style: box.style) }
+        prompt.map { SpokenPrompt.text(for: $0, style: box.style, mentioning: viewModel.stringMention(for: $0)) }
     }
 
     func play(_ note: Note?) async {
@@ -130,30 +131,27 @@ private func drainMainQueue() async {
 struct SpokenPromptTests {
     private let lowA = DrillPrompt(direction: .findPosition, targetNote: Note(.a, octave: 2), string: 6)
 
-    @Test func promptIsTheNoteThenTheString() {
-        #expect(SpokenPrompt.text(for: lowA, style: .letters) == "A, sixth string")
+    @Test func promptIsTheNoteThenTheStringNumber() {
+        #expect(SpokenPrompt.text(for: lowA, style: .letters, mentioning: .number(6)) == "A, 6")
     }
 
     @Test func promptUsesSolfegeNamesWhenThePlayerDoes() {
-        #expect(SpokenPrompt.text(for: lowA, style: .solfege) == "la, sixth string")
+        #expect(SpokenPrompt.text(for: lowA, style: .solfege, mentioning: .number(6)) == "la, 6")
     }
 
     @Test func sharpIsSpokenAsAWord() {
         let prompt = DrillPrompt(direction: .findPosition, targetNote: Note(.cSharp, octave: 4), string: 2)
-        #expect(SpokenPrompt.text(for: prompt, style: .letters) == "C sharp, second string")
-        #expect(SpokenPrompt.text(for: prompt, style: .solfege) == "do sharp, second string")
+        #expect(SpokenPrompt.text(for: prompt, style: .letters, mentioning: .number(2)) == "C sharp, 2")
+        #expect(SpokenPrompt.text(for: prompt, style: .solfege, mentioning: .number(2)) == "do sharp, 2")
     }
 
-    @Test func everyStringOfEveryInstrumentHasASpokenName() {
-        for instrument in Instruments.all {
-            for string in 1...instrument.stringCount {
-                #expect(!SpokenPrompt.stringName(string).contains("\(string)"))
-            }
-        }
+    @Test func promptIsTheNoteAloneWhenTheStringGoesUnmentioned() {
+        #expect(SpokenPrompt.text(for: lowA, style: .letters, mentioning: .none) == "A")
     }
 
-    @Test func aStringPastTheNamedOnesIsSpokenByNumber() {
-        #expect(SpokenPrompt.stringName(9) == "string 9")
+    @Test func openStringsThatShareANameAreToldApartByRegister() {
+        #expect(SpokenPrompt.text(for: lowA, style: .letters, mentioning: .register(.low)) == "low A")
+        #expect(SpokenPrompt.text(for: lowA, style: .letters, mentioning: .register(.high)) == "high A")
     }
 }
 
@@ -179,6 +177,31 @@ struct HandsFreeSettingsStoreTests {
 
 @MainActor
 struct HandsFreeDrillTests {
+    @Test func freePracticeOnOneStringSaysTheNoteAlone() {
+        let drill = HandsFreeDrill(strings: [6])
+        drill.viewModel.start()
+        #expect(drill.speaker.spoken.first.map { ["E", "A"].contains($0) } == true)
+    }
+
+    @Test func freePracticeOnSeveralStringsSaysTheNoteThenTheStringNumber() {
+        let drill = HandsFreeDrill(strings: [5, 6])
+        drill.viewModel.start()
+        #expect(drill.speaker.spoken.first.map { ["E, 6", "A, 6", "E, 5", "A, 5"].contains($0) } == true)
+    }
+
+    @Test func aStageOnOneStringStillSaysTheStringNumber() {
+        let drill = HandsFreeDrill(focusItems: [DrillItemKey(noteName: .a, string: 6)])
+        drill.viewModel.start()
+        #expect(drill.speaker.spoken == ["A, 6"])
+    }
+
+    @Test func openStringsAreSpokenWithoutTheirString() {
+        let openStrings = Set(Instruments.guitar.strings.enumerated().map { DrillItemKey(noteName: $1.openNote.name, string: $0 + 1) })
+        let drill = HandsFreeDrill(strings: Set(1...6), focusItems: openStrings)
+        drill.viewModel.start()
+        #expect(drill.speaker.spoken.first.map { ["low E", "A", "D", "G", "B", "high E"].contains($0) } == true)
+    }
+
     @Test func promptIsSpokenWhenItAppears() {
         let drill = HandsFreeDrill()
         drill.viewModel.start()
@@ -601,7 +624,7 @@ struct HandsFreeCoordinatorTests {
         var lateFinish: (() -> Void)?
         let lateSpeaker = LateFinishingSpeaker { lateFinish = $0 }
         let coordinator = HandsFreeCoordinator(speaker: lateSpeaker, settings: { HandsFreeSettings(isEnabled: true, rate: .normal) }, notationStyle: { .letters })
-        coordinator.sayPrompt(prompt) { finishedCount += 1 }
+        coordinator.sayPrompt(prompt, mentioning: .number(6)) { finishedCount += 1 }
         coordinator.stop()
         lateFinish?()
         #expect(finishedCount == 0)
@@ -612,15 +635,15 @@ struct HandsFreeCoordinatorTests {
         let coordinator = makeCoordinator()
         var reports: [Bool] = []
         coordinator.onSpeakingChange = { reports.append($0) }
-        coordinator.sayPrompt(prompt) {}
+        coordinator.sayPrompt(prompt, mentioning: .number(6)) {}
         speaker.finishSpeaking()
         #expect(reports == [true, false])
     }
 
-    @Test func onlyTheNoteAndItsStringAreEverSpoken() {
+    @Test func onlyTheNoteAndItsStringNumberAreEverSpoken() {
         let coordinator = makeCoordinator()
-        coordinator.sayPrompt(prompt) {}
-        #expect(speaker.spoken == ["A, sixth string"])
+        coordinator.sayPrompt(prompt, mentioning: .number(6)) {}
+        #expect(speaker.spoken == ["A, 6"])
     }
 
     @Test func theSilentSpeakerFinishesAtOnce() {

@@ -14,7 +14,7 @@ extension FrameCatalogue {
             try walker.tapButton("Drill", effect: .selectsTheButton)
             try walker.capture("setup-on", expect: "Mic-mode setup row: quest strip, then a round ear button filled in the accent colour, then the Strings and Note pickers reading 'STRINGS Low E' and 'NOTE All notes' in full, all on one line with nothing clipped, truncated or overlapping, fretboard and Start below")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("listening", expect: "A find-the-note prompt with a note letter and 'on string N' (never 'Name this note', although this fixture asks only name-the-note prompts), an ear icon and 'Hands-free · heard —' at the bottom left, Riff at the left end of the prompt row, Skip End Next all visible")
+            try walker.capture("listening", expect: "A find-the-note prompt with a note letter alone, no 'on string' because one string is chosen (never 'Name this note', although this fixture asks only name-the-note prompts), an ear icon and 'Hands-free · heard —' at the bottom left, Riff at the left end of the prompt row, Skip End Next all visible")
             try walker.tapButton("End", effect: .shows("Start"))
             try walker.tapButton("Settings", effect: .selectsTheButton)
             try walker.turnOnSwitch("Touch mode")

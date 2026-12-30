@@ -54,11 +54,11 @@ enum FrameCatalogue {
         FrameScenario(name: "drill-touch") { walker in
             try walker.capture("setup", expect: "Seven icons in the nav rail (Path, Drill, a Toolbox wrench-and-screwdriver third, Progress, Collection, Tuner, Settings) with Drill selected, the whole rail on screen, title, belt tag with Today 0, a daily-quest strip (Quests, three empty rings, a gift with 0/3) at the left of the setup row, string and note pickers, whole fretboard, Start button fully visible")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "Note letter and 'on string N' prompt in the middle of the row under the header, small Riff alone at the left end of that row, the 'Next' preview at its right end, asked string glowing; in the bottom row only the tap hint at the left and Skip End Next at the right, no Riff there")
+            try walker.capture("prompt", expect: "The note letter alone, with no 'on string' after it because one string is chosen, in the middle of the row under the header, small Riff alone at the left end of that row, nothing at its right end (no 'Next' preview before a combo), asked string glowing; in the bottom row only the tap hint at the left and Skip End Next at the right, no Riff there")
             try walker.tapWrongFret()
             try walker.capture("wrong-tap", expect: "A miss-coloured marker on the tapped fret of the asked string, prompt unchanged, Riff at the left end of the prompt row with raised brows and a sweat drop, readable at this size; the bottom row exactly as before the tap")
             try walker.tapCorrectFret()
-            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the right fret; at the left end of the prompt row Riff cheering, a small check sticker, and 'Correct!' over a reaction time, clear of the prompt in the middle and the 'Next' preview at the right; the bottom row unchanged, still the tap hint and the buttons, nothing popped up there; Today count 1 with nothing after it: no flame and no streak number")
+            try walker.captureWhileCorrect("correct", expect: "Accent marker with the note letter on the right fret; at the left end of the prompt row Riff cheering, a small check sticker, and 'Correct!' over a reaction time, clear of the prompt in the middle; the bottom row unchanged, still the tap hint and the buttons, nothing popped up there; Today count 1 with nothing after it: no flame and no streak number")
             try walker.tapButton("Next", effect: .changesThePicture)
             try walker.capture("next-prompt", expect: "A different prompt after Next, no leftover markers")
             try walker.tapButton("End", effect: .shows("Start"))
@@ -69,6 +69,9 @@ enum FrameCatalogue {
             try walker.capture("string-menu", after: FrameWalkTiming.systemChromeFadedSeconds, expect: "String menu open with the six single strings and a 'Several strings' row, all on screen")
             try walker.tapButton("Several strings", effect: .shows("E · A"))
             try walker.capture("string-groups", after: FrameWalkTiming.systemChromeFadedSeconds, expect: "Submenu of cumulative string presets, all on screen")
+            try walker.tapButton("E · A", effect: .hides("Several strings"))
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.capture("two-strings-prompt", expect: "Free practice on two strings: the note letter followed by 'on string 6' or 'on string 5', that string glowing")
         },
         FrameScenario(name: "drill-note-picker") { walker in
             try walker.tapButton("Note", effect: .shows("All notes"))
@@ -266,7 +269,7 @@ enum FrameCatalogue {
             try walker.tapButton("Strings", effect: .shows("Several strings"))
             try walker.tapButton("High G", effect: .hides("Several strings"))
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "Prompt on string 5 with only the short string glowing from the fifth fret")
+            try walker.capture("prompt", expect: "A prompt of the note letter alone, with no 'on string', and only the short string glowing from the fifth fret")
             try walker.tapCorrectFret()
             try walker.captureWhileCorrect("correct", expect: "Marker at or beyond the fifth fret on the short string, 'Correct!'")
         },
@@ -276,7 +279,7 @@ enum FrameCatalogue {
             try walker.capture("note-chooser", expect: "Twelve solfège names in two rows, 'sol#' not truncated")
             try walker.tapButton("All notes", effect: .hides("All notes"))
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "Prompt note in solfège followed by 'on string 6'")
+            try walker.capture("prompt", expect: "Prompt note in solfège alone, with no 'on string' after it, the lowest string glowing")
             try walker.tapCorrectFret()
             try walker.captureWhileCorrect("correct", expect: "Marker label in solfège fits inside the marker")
         },
@@ -304,7 +307,7 @@ enum FrameCatalogue {
         },
         FrameScenario(name: "drill-next-preview", fixture: FrameFixtureConfiguration(startingCombo: previewStreak)) { walker in
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "Small 'Next' label with a note and string at the right of the prompt row, not touching the prompt or the header")
+            try walker.capture("prompt", expect: "Small 'Next' label with a note alone, no string after it, at the right of the prompt row, not touching the prompt or the header")
             try walker.tapCorrectFret()
             try walker.captureWhileCorrect("correct", expect: "'Next' preview still showing beside the answered prompt")
         },

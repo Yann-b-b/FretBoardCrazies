@@ -8,6 +8,7 @@ struct DrillPromptView: View {
     let wrongPosition: FretPosition?
     let instrument: Instrument
     let openStringDrill: OpenStringDrill?
+    let namesString: Bool
     let fretboardMinHeight: CGFloat
     let fretboardMaxHeight: CGFloat
     let sparksCombo: Int
@@ -78,23 +79,26 @@ struct DrillPromptView: View {
             .shadow(color: Palette.paper, radius: Self.haloRadius)
             .shadow(color: Palette.paper, radius: Self.haloRadius)
             .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("\(Self.openStringPromptIdentifierPrefix)\(prompt.string)")
+            .accessibilityIdentifier("\(Self.findNotePromptIdentifierPrefix)\(prompt.string)")
             .spacePlate()
         } else {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
                 Text(targetNoteName)
                     .font(Typeface.display(promptNoteSize))
                     .foregroundStyle(Palette.accent)
-                Text("on string \(prompt.string)")
-                    .font(Typeface.screenTitle)
-                    .foregroundStyle(Palette.ink)
+                if namesString {
+                    Text("on string \(prompt.string)")
+                        .font(Typeface.screenTitle)
+                        .foregroundStyle(Palette.ink)
+                }
             }
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("\(Self.findNotePromptIdentifierPrefix)\(prompt.string)")
             .spacePlate()
         }
     }
 
-    private static let openStringPromptIdentifierPrefix = "open-string-prompt-string-"
+    private static let findNotePromptIdentifierPrefix = "find-note-prompt-string-"
     private static let haloRadius: CGFloat = 3
 
     private static func word(for register: OpenStringDrill.Register) -> String {
@@ -148,8 +152,10 @@ struct DrillPromptView: View {
         case .findPosition:
             if let openStringDrill {
                 openStringName(of: upcoming.targetNote, in: openStringDrill)
-            } else {
+            } else if namesString {
                 "\(upcoming.targetNote.name.displayName(style: notation.style)) · string \(upcoming.string)"
+            } else {
+                upcoming.targetNote.name.displayName(style: notation.style)
             }
         case .nameNote: "Name a note"
         }

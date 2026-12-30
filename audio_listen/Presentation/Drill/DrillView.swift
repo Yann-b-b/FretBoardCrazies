@@ -250,6 +250,7 @@ struct DrillView: View {
             wrongPosition: viewModel.lastWrongPosition,
             instrument: instrument,
             openStringDrill: viewModel.openStringDrill,
+            namesString: !viewModel.coversASingleFreePracticeString,
             fretboardMinHeight: fretboardMinHeight,
             fretboardMaxHeight: fretboardMaxHeight,
             sparksCombo: viewModel.sprint == nil ? viewModel.comboCount : 0,

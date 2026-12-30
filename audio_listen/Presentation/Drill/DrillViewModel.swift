@@ -133,6 +133,15 @@ final class DrillViewModel: ObservableObject {
         handsFree?.onSpeakingChange = { [weak self] isSpeaking in self?.isSpeaking = isSpeaking }
     }
 
+    var coversASingleFreePracticeString: Bool { focusItems == nil && allowedStrings().count == 1 }
+
+    func stringMention(for prompt: DrillPrompt) -> PromptStringMention {
+        if let openStringDrill {
+            return openStringDrill.register(of: prompt.targetNote).map(PromptStringMention.register) ?? .none
+        }
+        return coversASingleFreePracticeString ? .none : .number(prompt.string)
+    }
+
     var isHandsFree: Bool { handsFree?.isOn == true }
 
     var playsComboSounds: Bool { !isHandsFree }
@@ -289,7 +298,7 @@ final class DrillViewModel: ObservableObject {
         }
         stopListening()
         guard startInput() else { return }
-        handsFree.sayPrompt(prompt) { [weak self] in self?.listen(afterSaying: prompt) }
+        handsFree.sayPrompt(prompt, mentioning: stringMention(for: prompt)) { [weak self] in self?.listen(afterSaying: prompt) }
     }
 
     private func listen(afterSaying prompt: DrillPrompt) {
@@ -309,7 +318,7 @@ final class DrillViewModel: ObservableObject {
     private func sayAgain(_ prompt: DrillPrompt) {
         guard let handsFree, handsFree.isOn, case .playing(_, prompt) = state else { return }
         stopListening()
-        handsFree.sayPrompt(prompt) { [weak self] in self?.resumeListening(to: prompt) }
+        handsFree.sayPrompt(prompt, mentioning: stringMention(for: prompt)) { [weak self] in self?.resumeListening(to: prompt) }
     }
 
     private func resumeListening(to prompt: DrillPrompt) {

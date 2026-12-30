@@ -27,8 +27,8 @@ final class HandsFreeCoordinator {
         DrillPrompt(direction: .findPosition, targetNote: prompt.targetNote, string: prompt.string)
     }
 
-    func sayPrompt(_ prompt: DrillPrompt, whenFinished: @escaping () -> Void) {
-        say(SpokenPrompt.text(for: prompt, style: notationStyle()), whenFinished: whenFinished)
+    func sayPrompt(_ prompt: DrillPrompt, mentioning mention: PromptStringMention, whenFinished: @escaping () -> Void) {
+        say(SpokenPrompt.text(for: prompt, style: notationStyle(), mentioning: mention), whenFinished: whenFinished)
     }
 
     func stop() {
