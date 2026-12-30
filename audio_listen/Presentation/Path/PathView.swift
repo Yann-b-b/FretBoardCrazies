@@ -322,19 +322,16 @@ struct PathView: View {
 
     private func mediumMenu(for stage: PathStage) -> some View {
         Menu {
-            Picker("Sprint with", selection: Binding(get: { medium.rawValue }, set: { chosenMediumName = $0 })) {
-                ForEach(offeredMediums) { offered in
-                    Label {
-                        Text(offered.title)
-                        Text("\(progress.stars(of: stage, in: offered)) of \(PathStars.perSprint) stars")
-                    } icon: {
-                        Image(systemName: offered.systemImage)
-                    }
-                    .tag(offered.rawValue)
+            ForEach(offeredMediums) { offered in
+                Button {
+                    chosenMediumName = offered.rawValue
+                } label: {
+                    Text(offered.title)
+                    Text("\(progress.stars(of: stage, in: offered)) of \(PathStars.perSprint) stars")
+                    Image(systemName: offered == medium ? "checkmark" : offered.systemImage)
                 }
+                .accessibilityAddTraits(offered == medium ? .isSelected : [])
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
         } label: {
             SetupChip(title: "With", value: medium.title, horizontalPadding: Spacing.medium)
         }
