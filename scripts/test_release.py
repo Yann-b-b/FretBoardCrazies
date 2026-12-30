@@ -86,6 +86,14 @@ def test_finalize_entry_rejects_empty():
         finalize_entry("## v1.1.0 — 2026-07-05\n### Highlights\n")
 
 
+def test_finalize_entry_rejects_highlights_left_empty_above_the_commit_list():
+    drafted_without_merges = render_changelog_entry(
+        "1.2.0", date(2026, 12, 30), [], ["fix: a commit that is not a highlight"]
+    )
+    with pytest.raises(ValueError):
+        finalize_entry(drafted_without_merges)
+
+
 PBX_SAMPLE = """
 \t\t\t\tCURRENT_PROJECT_VERSION = 1;
 \t\t\t\tMARKETING_VERSION = 1.0;
