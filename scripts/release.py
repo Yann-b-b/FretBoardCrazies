@@ -177,9 +177,7 @@ def finalize_entry(edited_text):
     if start is None:
         raise ValueError("release notes are empty (no '## ' header found)")
     kept = "\n".join(lines[start:]).strip()
-    has_highlights = "### Highlights" in kept
-    has_bullet = any(line.strip().startswith("- ") for line in kept.splitlines())
-    if not (has_highlights and has_bullet):
+    if not highlights_plaintext(kept).strip():
         raise ValueError("release notes have no highlights")
     return kept + "\n"
 

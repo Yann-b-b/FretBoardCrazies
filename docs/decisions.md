@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-12-30 — Judge release notes by their Highlights section, not by any bullet
+**Choice:** `finalize_entry` in `scripts/release.py` now rejects release notes whose
+`### Highlights` section has no bullet, by asking `highlights_plaintext` what the section holds.
+**Why:** The old check looked for the heading anywhere and a `- ` line anywhere, so the commit
+list under "All changes" satisfied it. When `dev` has no merge commits since the last tag the
+draft's Highlights are empty; saving it unchanged cut a release whose
+`fastlane/metadata/en-US/release_notes.txt` (the App Store "What's New" text) and tag message
+were blank. The spec says "Empty content (no Highlights) → abort".
+**Considered:** Filling empty Highlights from the commit subjects (invents store copy the owner
+has not read). Refusing to draft at all without merges (the owner can still type highlights in
+the editor).
+**Prompted by:** The bug-hunt task run by the harness on 2026-12-30.
+**Touches:** `scripts/release.py`, `scripts/test_release.py`
+(`test_finalize_entry_rejects_highlights_left_empty_above_the_commit_list`).
+
 ## 2026-12-24 — Let the drill go from one prompt straight to the next
 **Choice:** `DrillStateMachine` accepts `playing → playing`. Skip, and Next pressed while a prompt
 is being asked, now replace the prompt and restart its reaction timer.
