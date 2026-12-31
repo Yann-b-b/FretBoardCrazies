@@ -61,8 +61,10 @@ struct PathMapView: View {
     private static let bossBadgePoints = 12
     private static let bossBadgeDepth = 0.14
     private static let lockedBossBadgeOpacity = 0.35
-    private static let gapBetweenAlternativeBadges: CGFloat = 50
-    private static let badgeTapMargin: CGFloat = 6
+    private static let gapBetweenGhostSigns: CGFloat = 46
+    private static let ghostTapMargin: CGFloat = 4
+    private static let ghostLift: CGFloat = 5
+    private static let guideLiftAboveGhostSigns: CGFloat = 12
 
     private var layout: PathMapLayout { PathMapLayout(stageCount: progress.stages.count) }
     private var furthestIndex: Int? { progress.furthestStage?.index }
@@ -124,9 +126,10 @@ struct PathMapView: View {
         let centre = layout.markerCentre(standsAt)
         let standsAtBoss = progress.stages.indices.contains(standsAt) && progress.stages[standsAt].kind == .boss
         let footprint = standsAtBoss ? PathMapLayout.bossBadgeSize : PathMapLayout.markerSize
+        let makesRoomForGhostSigns = offeredMediums.count > 1 && standsAt == selectedStageIndex
         return CompanionView(look: activeStyle.companion, expression: furthestIndex == nil ? .cheer : .idle)
             .frame(width: Self.guideSize, height: Self.guideSize)
-            .position(x: centre.x - footprint * 0.8, y: centre.y + Spacing.xSmall)
+            .position(x: centre.x - footprint * 0.8, y: centre.y + Spacing.xSmall - (makesRoomForGhostSigns ? Self.guideLiftAboveGhostSigns : 0))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -186,27 +189,28 @@ struct PathMapView: View {
     private func mediumBadges(for stage: PathStage, markerHeight: CGFloat) -> some View {
         let alternatives = offeredMediums.filter { $0 != medium }
         let starRowCentre = markerHeight + Spacing.xSmall + PathMapLayout.starSize / 2
+        let sign = markerAsset(for: stage, status: progress.status(of: stage))
         return ZStack(alignment: .top) {
-            SprintMediumBadge(medium: medium, role: .chosen)
-                .offset(x: PathMapLayout.markerSize / 2, y: -SprintMediumBadge.chosenSize / 4)
+            SprintMediumBadge(medium: medium)
+                .offset(x: PathMapLayout.markerSize / 2, y: -SprintMediumBadge.size / 4)
                 .accessibilityHidden(true)
-            HStack(spacing: Self.gapBetweenAlternativeBadges) {
+            HStack(spacing: Self.gapBetweenGhostSigns) {
                 ForEach(alternatives) { alternative in
                     Button {
                         onChooseMedium(alternative)
                     } label: {
-                        SprintMediumBadge(medium: alternative, role: .alternative)
-                            .padding(Self.badgeTapMargin)
+                        SprintMediumGhostSign(medium: alternative, signAsset: sign)
+                            .padding(Self.ghostTapMargin)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .padding(-Self.badgeTapMargin)
+                    .padding(-Self.ghostTapMargin)
                     .accessibilityLabel(alternative.title)
                     .accessibilityValue("\(progress.stars(of: stage, in: alternative)) of \(PathStars.perSprint) stars")
                     .accessibilityHint("Sprint this stage with \(alternative.title)")
                 }
             }
-            .offset(y: starRowCentre - SprintMediumBadge.alternativeSize / 2)
+            .offset(y: starRowCentre - SprintMediumGhostSign.size / 2 - Self.ghostLift)
         }
     }
 

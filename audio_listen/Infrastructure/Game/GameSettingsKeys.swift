@@ -22,4 +22,7 @@ enum GameSettingsKeys {
     static let speechRate = "speechRate"
     static let playNotesOnTap = "playNotesOnTap"
     static let spaceMode = "spaceMode"
+    static let drillMode = "drillMode"
+    static let findThemAllBestPrefix = "findThemAllBest"
+    static let earProgressPrefix = "audio_listen_ear_progress"
 }

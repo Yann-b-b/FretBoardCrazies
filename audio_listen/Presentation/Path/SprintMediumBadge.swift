@@ -1,29 +1,38 @@
 import SwiftUI
 
 struct SprintMediumBadge: View {
-    enum Role {
-        case chosen
-        case alternative
-    }
-
     let medium: SprintMedium
-    let role: Role
 
-    static let chosenSize: CGFloat = 20
-    static let alternativeSize: CGFloat = 20
+    static let size: CGFloat = 16
     private static let iconScale: CGFloat = 0.55
     private static let rimWidth: CGFloat = 1.5
 
-    private var size: CGFloat { role == .chosen ? Self.chosenSize : Self.alternativeSize }
-
     var body: some View {
         Image(systemName: medium.systemImage)
-            .font(.system(size: size * Self.iconScale, weight: .bold))
-            .foregroundStyle(role == .chosen ? Palette.paper : Palette.accent)
-            .frame(width: size, height: size)
-            .background(role == .chosen ? Palette.accent : Palette.paper, in: .circle)
-            .overlay {
-                Circle().strokeBorder(role == .chosen ? Palette.paper : Palette.accent, lineWidth: Self.rimWidth)
+            .font(.system(size: Self.size * Self.iconScale, weight: .bold))
+            .foregroundStyle(Palette.paper)
+            .frame(width: Self.size, height: Self.size)
+            .background(Palette.accent, in: .circle)
+            .overlay { Circle().strokeBorder(Palette.paper, lineWidth: Self.rimWidth) }
+    }
+}
+
+struct SprintMediumGhostSign: View {
+    let medium: SprintMedium
+    let signAsset: String
+
+    static let size: CGFloat = 30
+    private static let haze = 0.45
+
+    var body: some View {
+        Image(decorative: signAsset)
+            .resizable()
+            .scaledToFit()
+            .frame(width: Self.size, height: Self.size)
+            .opacity(Self.haze)
+            .overlay(alignment: .bottomTrailing) {
+                SprintMediumBadge(medium: medium)
+                    .offset(x: SprintMediumBadge.size / 4)
             }
     }
 }

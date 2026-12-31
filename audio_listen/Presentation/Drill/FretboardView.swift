@@ -4,6 +4,8 @@ struct FretboardView: View {
     var highlightedString: Int? = nil
     var highlightedPosition: FretPosition? = nil
     var revealLabel: String? = nil
+    var foundPositions: [FretPosition] = []
+    var foundLabel: String? = nil
     var heatmap: [DrillItemKey: MasteryLevel] = [:]
     var namesHeatmapNotes = false
     var paces: [DrillItemKey: Double] = [:]
@@ -48,6 +50,10 @@ struct FretboardView: View {
                     stringGlow(geo, string: string)
                 }
                 heatmapDots(geo)
+                ForEach(foundPositions, id: \.self) { position in
+                    marker(geo, position: position, fill: activeStyle.marker.fill, label: foundLabel)
+                        .transition(.scale.combined(with: .opacity))
+                }
                 if let position = highlightedPosition {
                     marker(geo, position: position, fill: activeStyle.marker.fill, label: revealLabel)
                         .transition(.scale.combined(with: .opacity))
@@ -59,6 +65,7 @@ struct FretboardView: View {
             }
             .animation(Motion.bouncy, value: highlightedPosition)
             .animation(Motion.bouncy, value: wrongPosition)
+            .animation(Motion.bouncy, value: foundPositions)
             .modifier(TapToFret(geo: geo, onTap: onTap))
         }
         .accessibilityElement(children: .ignore)
