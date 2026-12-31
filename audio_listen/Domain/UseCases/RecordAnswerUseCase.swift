@@ -52,12 +52,15 @@ struct RecordAnswerUseCase {
         )
     }
 
-    func recordCorrect(for prompt: DrillPrompt, reactionTime: TimeInterval, comboBefore: Int, now: Date) -> CorrectAnswerOutcome {
-        let isFast = reactionTime <= DrillTuning.fastReactionSeconds
+    func recordCorrect(for prompt: DrillPrompt, reactionTime: TimeInterval, comboBefore: Int, afterAWrongTap: Bool, answeredBy medium: SprintMedium, now: Date) -> CorrectAnswerOutcome {
+        let updateStats = UpdateItemStatsUseCase(maxBox: updateStats.maxBox, fastReactionSeconds: medium.fastAnswerSeconds)
+        let isFast = !afterAWrongTap && reactionTime <= medium.fastAnswerSeconds
         let combo = isFast ? comboBefore + 1 : 0
         var all = progressRepository.loadAll(for: instrument)
         let current = all[prompt.itemKey] ?? ItemStats.unseen(at: now)
-        all[prompt.itemKey] = updateStats.applyCorrect(to: current, reactionTime: reactionTime, now: now)
+        all[prompt.itemKey] = afterAWrongTap
+            ? updateStats.applyCorrectAfterAWrongTry(to: current, reactionTime: reactionTime, now: now)
+            : updateStats.applyCorrect(to: current, reactionTime: reactionTime, now: now)
         progressRepository.save(all, for: instrument)
         let mastered = all.values.count { $0.box >= DrillTuning.maxBox }
         dailyHistory.recordCorrect(for: instrument, now: now, reactionTime: reactionTime, masteredCount: mastered)
@@ -70,7 +73,7 @@ struct RecordAnswerUseCase {
         )
         let quests = questsForDay(now)
         let recorded = playerRecord.recordCorrect(answer, quests: quests, now: now)
-        sprint?.recordCorrect(now: now)
+        if !afterAWrongTap { sprint?.recordCorrect(now: now) }
         return CorrectAnswerOutcome(
             combo: combo,
             standing: PlayerStanding(
@@ -84,14 +87,6 @@ struct RecordAnswerUseCase {
     }
 
     func recordWrongTap(now: Date) {
-        playerRecord.recordMiss(now: now)
-    }
-
-    func recordMiss(for prompt: DrillPrompt, now: Date) {
-        var all = progressRepository.loadAll(for: instrument)
-        let current = all[prompt.itemKey] ?? ItemStats.unseen(at: now)
-        all[prompt.itemKey] = updateStats.applyMiss(to: current, now: now)
-        progressRepository.save(all, for: instrument)
         playerRecord.recordMiss(now: now)
     }
 

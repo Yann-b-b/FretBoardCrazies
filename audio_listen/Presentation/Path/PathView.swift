@@ -133,11 +133,14 @@ struct PathView: View {
             Text(instrument.nameWithTuning)
                 .font(Typeface.sectionTitle)
                 .foregroundStyle(Palette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(Typeface.tightFitScale)
             Spacer(minLength: 0)
             Button(action: onFreePractice) {
                 Label("Free practice", systemImage: "guitars.fill")
             }
             .buttonStyle(.sticker(.quiet))
+            .fixedSize()
             HStack(spacing: Spacing.small) {
                 Text("\(progress.completedCount) of \(stages.count) stages")
                     .font(Typeface.stat)
@@ -474,8 +477,9 @@ struct PathView: View {
     private func sprintNote(for stage: PathStage, isLocked: Bool) -> String {
         let scores = medium.starScores.map(String.init).formatted(.list(type: .and))
         let minute = offeredMediums.count > 1 ? "\(medium.summary), for one minute." : "One minute on this stage's \(stage.items.count) notes."
+        let right = medium.answersThatScore
         return isLocked
-            ? "\(minute) \(medium.passScore) right passes the stage early."
-            : "\(minute) \(scores) right earn the stars."
+            ? "\(minute) \(medium.passScore) \(right) passes the stage early."
+            : "\(minute) \(scores) \(right) earn the stars."
     }
 }

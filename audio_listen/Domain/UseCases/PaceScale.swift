@@ -6,7 +6,6 @@ struct PaceScale: Equatable {
 
     static let newestAnswerWeight = 0.3
     static let slowestAnswerCountedSeconds: TimeInterval = 6
-    static let missCountsAsSeconds: TimeInterval = 4
 
     let hotSeconds: TimeInterval
     let coldSeconds: TimeInterval

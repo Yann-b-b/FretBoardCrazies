@@ -18,12 +18,6 @@ private func drainMainQueue() async {
 }
 
 private let guitar = Instruments.guitar
-private let newPlayerStanding = PlayerStanding(
-    beltRank: BeltRank.from(stats: [:], maxBox: DrillTuning.maxBox, universeSize: DrillTuning.universeSize(for: Instruments.guitar)),
-    todayCount: 0,
-    dayStreak: 0,
-    questBoard: DailyQuestBoard(statuses: [], questsTowardsNextGift: 0, nextGift: .goldenFeather(number: 1))
-)
 private let firstTwelve = FretRange.firstTwelve.frets
 
 struct FindThemAllRoundTests {
@@ -77,7 +71,6 @@ struct FindThemAllViewModelTests {
     private func makeViewModel(notes: [NoteName] = [.a, .c], lessons: PathLessonsInTests? = nil, playsNotesOnTap: Bool = true) -> FindThemAllViewModel {
         FindThemAllViewModel(
             instrument: guitar,
-            standing: newPlayerStanding,
             hunt: FindThemAllHunt(stopID: Self.stopID, noteNames: notes),
             clock: clock,
             bonusStars: bonusStars,
@@ -192,15 +185,6 @@ struct FindThemAllViewModelTests {
         #expect(!result.isNewBest)
     }
 
-    @Test func skippingCountsThePlacesLeftAsWrongTaps() {
-        let viewModel = makeViewModel()
-        viewModel.start()
-        viewModel.tap(FretPosition(string: 6, fret: 5))
-        viewModel.skip()
-        #expect(viewModel.wrongTaps == 6)
-        #expect(viewModel.state.round?.noteName == .c)
-    }
-
     @Test func tapsAfterTheHuntEndedChangeNothing() throws {
         let viewModel = makeViewModel(notes: [.a])
         viewModel.start()
@@ -293,7 +277,6 @@ private struct EarDrill {
         spokenAnswerStore = SpokenAnswerStore(defaults: defaults)
         viewModel = EarDrillViewModel(
             instrument: guitar,
-            standing: newPlayerStanding,
             selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: 0, instrument: guitar),
             updateStats: UpdateItemStatsUseCase(),
             progressRepository: earProgress,
@@ -352,16 +335,6 @@ struct EarBonusRoundTests {
         #expect(drill.viewModel.questionNumber == 1)
         try drill.answerRight()
         #expect(drill.viewModel.questionNumber == 2)
-    }
-
-    @Test func aSkippedQuestionCountsAsAskedAndNotRight() async throws {
-        let drill = EarDrill(roundAnsweredBy: .earByTapping)
-        await drill.viewModel.start()
-        drill.viewModel.skip()
-        drill.viewModel.skip()
-        drill.viewModel.skip()
-        #expect(try drill.result().rightFirstTime == 0)
-        #expect(try drill.result().stars == 0)
     }
 
     @Test func aTappedRoundNeverListensEvenWhenVoiceWasLeftOnInFreePractice() async {
@@ -440,11 +413,11 @@ struct EarDrillViewModelTests {
         #expect(drill.earProgress.loadAll(for: guitar)[prompt.itemKey]?.attempts == 1)
     }
 
-    @Test func skippingAfterARightAnswerKeepsTheStreak() async throws {
+    @Test func movingOnAfterARightAnswerKeepsTheStreak() async throws {
         let drill = EarDrill()
         await drill.viewModel.start()
         drill.viewModel.answer(try #require(drill.prompt).targetNote.name)
-        drill.viewModel.skip()
+        drill.viewModel.next()
         #expect(drill.viewModel.streak == 1)
     }
 
@@ -515,7 +488,8 @@ struct EarDrillViewModelTests {
         let drill = EarDrill()
         await drill.viewModel.start()
         drill.viewModel.answer(drill.aWrongName(for: try #require(drill.prompt)))
-        drill.viewModel.skip()
+        drill.viewModel.answer(try #require(drill.prompt).targetNote.name)
+        drill.viewModel.next()
         #expect(drill.viewModel.wrongAnswers.isEmpty)
     }
 
@@ -580,7 +554,7 @@ struct EarDrillViewModelTests {
         let drill = EarDrill()
         await drill.viewModel.start()
         let forgottenAfterTheFirstNote = drill.spoken.timesForgotten
-        drill.viewModel.skip()
+        drill.viewModel.next()
         #expect(drill.spoken.timesForgotten == forgottenAfterTheFirstNote + 1)
     }
 
@@ -601,15 +575,6 @@ struct EarDrillViewModelTests {
         await drill.viewModel.toggleSpokenAnswers()
         #expect(!drill.viewModel.isHearingSpokenAnswers)
         #expect(drill.viewModel.spokenAnswerProblem != nil)
-    }
-
-    @Test func skippingCountsAMissAndAsksAnotherNote() async throws {
-        let drill = EarDrill()
-        await drill.viewModel.start()
-        let first = try #require(drill.prompt)
-        drill.viewModel.skip()
-        #expect(drill.prompt?.itemKey != first.itemKey)
-        #expect(drill.earProgress.loadAll(for: guitar)[first.itemKey]?.attempts == 1)
     }
 
     @Test func endingGoesBackToSetup() async {

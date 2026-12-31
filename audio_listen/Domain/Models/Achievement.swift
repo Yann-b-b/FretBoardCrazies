@@ -37,7 +37,7 @@ struct Achievement: Identifiable {
 }
 
 enum Achievements {
-    private static let streakRule = "in a row under \(Int(DrillTuning.fastReactionSeconds)) s"
+    private static let streakRule = "fast answers in a row"
 
     static let tenStreak = Achievement(
         id: "ten-streak", group: .streaks, title: "10 streak", detail: "10 \(streakRule)",

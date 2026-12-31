@@ -191,15 +191,39 @@ struct GameAllowedNoteNamesStoreTests {
 // MARK: - ValidateNoteUseCase
 
 struct ValidateNoteUseCaseTests {
-    @Test func matchesWhenEqual() {
-        let uc = ValidateNoteUseCase()
-        let n = Note(.c, octave: 4)
-        #expect(uc.execute(detected: n, target: n))
+    private let validate = ValidateNoteUseCase()
+    private let guitar = Instruments.guitar
+
+    private func prompt(_ direction: DrillDirection, string: Int, fret: Int) throws -> DrillPrompt {
+        DrillPrompt(direction: direction, targetNote: try #require(guitar.note(at: string, fret: fret)), string: string)
     }
 
-    @Test func rejectsDifferentOctave() {
-        let uc = ValidateNoteUseCase()
-        #expect(!uc.execute(detected: Note(.c, octave: 3), target: Note(.c, octave: 4)))
+    private func note(string: Int, fret: Int) throws -> Note {
+        try #require(guitar.note(at: string, fret: fret))
+    }
+
+    @Test func theTargetItselfIsRight() throws {
+        #expect(validate.execute(detected: try note(string: 5, fret: 3), prompt: try prompt(.findPosition, string: 5, fret: 3), instrument: guitar))
+    }
+
+    @Test func theSameNameInAnotherOctaveIsWrong() throws {
+        #expect(!validate.execute(detected: try note(string: 3, fret: 5), prompt: try prompt(.findPosition, string: 5, fret: 3), instrument: guitar))
+    }
+
+    @Test func fretTwelveAnswersAPromptForTheOpenString() throws {
+        #expect(validate.execute(detected: try note(string: 6, fret: 12), prompt: try prompt(.findPosition, string: 6, fret: 0), instrument: guitar))
+    }
+
+    @Test func fretTwelveOfAnotherStringDoesNotAnswerIt() throws {
+        #expect(!validate.execute(detected: try note(string: 1, fret: 12), prompt: try prompt(.findPosition, string: 6, fret: 0), instrument: guitar))
+    }
+
+    @Test func aFrettedTargetHasNoOctaveTwin() throws {
+        #expect(!validate.execute(detected: try note(string: 6, fret: 15), prompt: try prompt(.findPosition, string: 6, fret: 3), instrument: guitar))
+    }
+
+    @Test func namingAShownOpenStringIsNotAnsweredAtFretTwelve() throws {
+        #expect(!validate.execute(detected: try note(string: 6, fret: 12), prompt: try prompt(.nameNote, string: 6, fret: 0), instrument: guitar))
     }
 }
 

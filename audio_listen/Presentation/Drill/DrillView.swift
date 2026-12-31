@@ -46,10 +46,7 @@ struct DrillView: View {
                 sprintPassScore: viewModel.sprint?.medium.passScore,
                 speedMeter: viewModel.state == .idle ? nil : viewModel.speedMeter,
                 comboCount: viewModel.comboCount,
-                beltRank: viewModel.beltRank,
-                todayCount: viewModel.todayCount,
-                beltPulse: beltPulse,
-                beltBurst: beltBurst
+                rank: DrillHeaderRank(beltRank: viewModel.beltRank, todayCount: viewModel.todayCount, beltPulse: beltPulse, beltBurst: beltBurst)
             )
             if let error = viewModel.errorMessage, !viewModel.isMicrophoneAccessDenied {
                 Text(error)
@@ -268,7 +265,6 @@ struct DrillView: View {
 
     private func controlRow(@ViewBuilder status: () -> some View) -> some View {
         DrillControlRow(
-            onSkip: viewModel.skip,
             onEnd: viewModel.stop,
             onNext: viewModel.start,
             showsNext: viewModel.sprint == nil,

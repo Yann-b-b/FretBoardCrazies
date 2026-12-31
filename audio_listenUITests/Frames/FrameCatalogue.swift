@@ -55,7 +55,7 @@ enum FrameCatalogue {
         FrameScenario(name: "drill-touch") { walker in
             try walker.capture("setup", expect: "Seven icons in the nav rail (Path, Drill, a Toolbox wrench-and-screwdriver third, Progress, Collection, Tuner, Settings) with Drill selected, the whole rail on screen, title, belt tag with Today 0, a daily-quest strip (Quests, three empty rings, a gift with 0/3) at the left of the setup row, string and note pickers, whole fretboard, Start button fully visible")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "The note letter alone, with no 'on string' after it because one string is chosen, in the middle of the row under the header, small Riff alone at the left end of that row, nothing at its right end (no 'Next' preview before a combo), asked string glowing; in the bottom row only the tap hint at the left and Skip End Next at the right, no Riff there")
+            try walker.capture("prompt", expect: "The note letter alone, with no 'on string' after it because one string is chosen, in the middle of the row under the header, small Riff alone at the left end of that row, nothing at its right end (no 'Next' preview before a combo), asked string glowing; in the bottom row only the tap hint at the left and End and Next at the right, no Skip, no Riff there")
             try walker.tapWrongFret()
             try walker.capture("wrong-tap", expect: "A miss-coloured marker on the tapped fret of the asked string, prompt unchanged, Riff at the left end of the prompt row with raised brows and a sweat drop, readable at this size; the bottom row exactly as before the tap")
             try walker.tapCorrectFret()
@@ -188,7 +188,7 @@ enum FrameCatalogue {
         FrameScenario(name: "drill-mic", mode: .instrument, fixture: FrameFixtureConfiguration(pitches: [inTuneA2])) { walker in
             try walker.capture("setup", expect: "Mic-mode setup: the touch-mode layout plus a round outlined ear button (hands-free, off) between the quest strip and the pickers, 'STRINGS Low E' and 'NOTE All notes' in full, nothing truncated")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.skipUntilPromptIsNot(semitone: semitoneOfA)
+            try walker.moveOnUntilPromptIsNot(semitone: semitoneOfA)
             try walker.capture("heard-wrong-note", expect: "Prompt for a note other than A, 'Detected A2', miss marker where A sits on the asked string")
         },
         FrameScenario(name: "drill-mic-name-note", mode: .instrument, fixture: FrameFixtureConfiguration(nameNoteOnly: true)) { walker in
@@ -326,10 +326,10 @@ enum FrameCatalogue {
                 sprint: FrameFixtureConfiguration.Sprint(secondsLeft: 42, correctCount: 10, best: 8)
             )
         ) { walker in
-            try walker.capture("path", expect: "Stage 3 card, 'A string' with chips B C D, 'Best 8' in a quiet colour and three star outlines at the right of its title (8 is short of the first star, which takes 15); on the map every stop carries three star outlines; beside it the Sprint card: title 'Sprint' with no chip beside it, the line 'One minute on this stage's 3 notes. 15, 22, and 30 right earn the stars.', and a wide accent 'Sprint' button with a bolt")
+            try walker.capture("path", expect: "Stage 3 card, 'A string' with chips B C D, 'Best 8' in a quiet colour and three star outlines at the right of its title (8 is short of the first star, which takes 15); on the map every stop carries three star outlines; beside it the Sprint card: title 'Sprint' with no chip beside it, the line 'One minute on this stage's 3 notes. 15, 22, and 30 right first time earn the stars.', and a wide accent 'Sprint' button with a bolt")
             try walker.tapButton("Sprint", effect: .shows("Continue"))
             try walker.tapButton("Continue", effect: .shows("End"))
-            try walker.capture("running", expect: "Title 'Touch sprint', a pill with a stopwatch '0:42' and '10 / 15', no combo badge, a small speed bar in the header between the pill and the belt tag, filled three quarters in green, nothing under the header but the prompt, a prompt for a stage 3 note (B, C or D on string 5) or one of its three review notes from stage 2 (F, G or A on string 6), Skip and End only (no Next), nothing overlapping")
+            try walker.capture("running", expect: "Title 'Touch sprint', a pill with a stopwatch '0:42' and '10 / 15', no combo badge, a small speed bar in the header between the pill and the belt tag, filled three quarters in green, nothing under the header but the prompt, a prompt for a stage 3 note (B, C or D on string 5) or one of its three review notes from stage 2 (F, G or A on string 6), End only (no Skip, no Next), nothing overlapping")
             for _ in sprintRunningCombo..<blazingCombo {
                 try walker.tapCorrectFretMovingStraightOn()
             }
@@ -358,9 +358,9 @@ enum FrameCatalogue {
         },
         FrameScenario(name: "sprint-first", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.tapButton("Sprint", effect: .shows("Start"))
-            try walker.capture("setup", expect: "Title 'Touch sprint', pill '1:00' and '0 / 15', no speed bar before the sprint starts, the sentence 'Stage 1 sprint: 60 seconds on its 6 notes. 15 right passes.', in full beside 'Free practice' and 'Back to the Path', the six open strings shown as round dots carrying their names E A D G B E, Start button")
+            try walker.capture("setup", expect: "Title 'Touch sprint', pill '1:00' and '0 / 15', no speed bar before the sprint starts, the sentence 'Stage 1 sprint: 60 seconds on its 6 notes. 15 right first time passes.', in full beside 'Free practice' and 'Back to the Path', the six open strings shown as round dots carrying their names E A D G B E, Start button")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "The first prompt at once with no countdown, pill still '1:00' and '0 / 15', a small empty speed bar in the header between the pill and the belt tag, the prompt naming only an open string's note ('A', or 'low E' and 'high E' for the two E strings) with no 'on string' and no string glowing, tap hint, Skip and End")
+            try walker.capture("prompt", expect: "The first prompt at once with no countdown, pill still '1:00' and '0 / 15', a small empty speed bar in the header between the pill and the belt tag, the prompt naming only an open string's note ('A', or 'low E' and 'high E' for the two E strings) with no 'on string' and no string glowing, tap hint, End alone")
             try walker.tapWrongFret()
             try walker.capture("wrong-tap", expect: "A miss marker exactly where the tap landed, count still '0 / 15', the same prompt, still no string glowing")
             try walker.tapButton("End", effect: .shows("Again"))
@@ -369,7 +369,7 @@ enum FrameCatalogue {
         FrameScenario(name: "sprint-mic", mode: .instrument, fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.tapButton("Sprint", effect: .shows("Start"))
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("prompt", expect: "A sprint in microphone mode: title 'Instrument sprint', pill '1:00' and '0 / 8', a small empty speed bar in the header, a prompt naming only an open string's note, waveform with 'Detected —', Skip and End")
+            try walker.capture("prompt", expect: "A sprint in microphone mode: title 'Instrument sprint', pill '1:00' and '0 / 8', a small empty speed bar in the header, a prompt naming only an open string's note, waveform with 'Detected —', End alone")
         },
         FrameScenario(
             name: "first-launch",
@@ -385,7 +385,7 @@ enum FrameCatalogue {
             try walker.tapButton("Stage 1", effect: .changesThePicture)
             try walker.capture("done-stage", expect: "Stage 1 selected, 'Open strings', its six notes all learned, its one-line reason, 'Free play' and 'All unlocked' buttons side by side, both in full, a small 'Why it matters' link at the top right, the card ending above the bottom of the screen")
             try walker.tapButton("Stage 4", effect: .changesThePicture)
-            try walker.capture("locked-stage", expect: "The locked stage 4 boss's card: 'Boss', its one-line reason, 'Strings 6 and 5 to fret 5, mixed.', saying it 'Opens when stage 3 is finished.' (the stage just before the boss), and that scoring 15 in its sprint tests out of it now, all above the bottom of the screen; the card beside it is titled 'Test out', says 15 right passes the stage early, and its wide accent button reads 'Test out'")
+            try walker.capture("locked-stage", expect: "The locked stage 4 boss's card: 'Boss', its one-line reason, 'Strings 6 and 5 to fret 5, mixed.', saying it 'Opens when stage 3 is finished.' (the stage just before the boss), and that scoring 15 in its sprint tests out of it now, all above the bottom of the screen; the card beside it is titled 'Test out', says 15 right first time passes the stage early, and its wide accent button reads 'Test out'")
         },
         FrameScenario(name: "path-ahead", fixture: FrameFixtureConfiguration(progress: .pathAhead, startingTab: .path)) { walker in
             try walker.capture("map", expect: "Stages 1 and 3 done (stage 3 through free practice), 2 of 24 stages, Riff standing at stage 4 and never behind a finished stage, stage 2 carrying the 'current' signpost with '0/3', stage 4, the 'Boss' stop on its sunburst badge, open with '5/8', the stops after it locked")
@@ -583,7 +583,7 @@ enum FrameCatalogue {
         FrameScenario(name: "drill-drop-d", fixture: FrameFixtureConfiguration(tuning: dropD), instrument: .guitarInDropD) { walker in
             try walker.capture("setup", expect: "A 'Drop D' tag with a tuning fork beside the title 'Fretboard Drill' in full, the Strings chip reading 'Low D', header not crowded, whole fretboard and Start button visible")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.skipUntilPromptIsNot(semitone: openLowDSemitone)
+            try walker.moveOnUntilPromptIsNot(semitone: openLowDSemitone)
             try walker.tapCorrectFret()
             try walker.captureWhileCorrect("correct", expect: "A fretted note is asked, never the open D: the marker for the asked note on string 6 sits two frets higher than in standard tuning (E on fret 2, F on fret 3, G on fret 5, C# on fret 11), 'Correct!', the title 'Fretboard Drill' and the 'Drop D' tag both in full in the header")
         },

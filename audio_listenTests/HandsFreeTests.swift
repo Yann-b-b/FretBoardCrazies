@@ -329,12 +329,12 @@ struct HandsFreeDrillTests {
         #expect(drill.speaker.spoken.filter { $0 == drill.spokenText(for: first) }.count == 1)
     }
 
-    @Test func aSkippedPromptIsNotRepeated() {
+    @Test func aPromptPassedWithNextIsNotRepeated() {
         let drill = HandsFreeDrill()
         drill.viewModel.start()
         let first = drill.promptOnScreen
         drill.speaker.finishSpeaking()
-        drill.viewModel.skip()
+        drill.viewModel.start()
         drill.scheduler.firePendingAfter()
         #expect(drill.speaker.spoken == [drill.spokenText(for: first), drill.spokenText(for: drill.promptOnScreen)])
     }
@@ -424,10 +424,10 @@ struct HandsFreeDrillTests {
         #expect(drill.promptOnScreen?.direction == .nameNote)
     }
 
-    @Test func skippingSaysTheNextPromptInsteadOfTheOldOne() {
+    @Test func nextSaysTheNextPromptInsteadOfTheOldOne() {
         let drill = HandsFreeDrill()
         drill.viewModel.start()
-        drill.viewModel.skip()
+        drill.viewModel.start()
         #expect(drill.speaker.spoken.count == 2)
         #expect(drill.speaker.spoken.last == drill.spokenText(for: drill.promptOnScreen))
         drill.speaker.finishSpeaking()

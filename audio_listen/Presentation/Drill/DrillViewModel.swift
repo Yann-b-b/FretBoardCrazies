@@ -144,6 +144,11 @@ final class DrillViewModel: ObservableObject {
 
     var isHandsFree: Bool { handsFree?.isOn == true }
 
+    private var answeringMedium: SprintMedium {
+        if touchSubmit != nil { return .touch }
+        return isHandsFree ? .handsFree : .instrument
+    }
+
     var playsComboSounds: Bool { !isHandsFree }
 
     func start() {
@@ -240,14 +245,6 @@ final class DrillViewModel: ObservableObject {
         upcomingPrompt = nil
         comboCount = 0
         hasEndedARun = true
-    }
-
-    func skip() {
-        comboCount = 0
-        if case .playing(_, let prompt) = state {
-            recordAnswer.recordMiss(for: prompt, now: clock.now())
-        }
-        advance()
     }
 
     func submitTouch(_ position: FretPosition) {
@@ -420,13 +417,14 @@ final class DrillViewModel: ObservableObject {
     private func countWrongTapOncePerPrompt() {
         guard touchSubmit != nil, !hasCountedWrongTap else { return }
         hasCountedWrongTap = true
+        comboCount = 0
         recordAnswer.recordWrongTap(now: clock.now())
     }
 
     private func handle(_ note: Note) {
         detectedNote = note
         guard case .playing(let startTime, let prompt) = state, !endSprintIfOver() else { return }
-        guard validateNote.execute(detected: note, target: prompt.targetNote) else {
+        guard validateNote.execute(detected: note, prompt: prompt, instrument: instrument) else {
             lastWrongPosition = wrongPosition(of: note, whileAnswering: prompt)
             countWrongTapOncePerPrompt()
             if wrongNoteCueGate.wrongNoteDeservesCue(note, at: clock.now()) {
@@ -441,8 +439,8 @@ final class DrillViewModel: ObservableObject {
         wrongNoteCueGate.heardRightNote(note, at: now)
         soundCue(.right, whileAnswering: prompt)
         let reaction = now.timeIntervalSince(startTime)
-        speedMeter.recordCorrect(reactionTime: reaction, at: now)
-        show(recordAnswer.recordCorrect(for: prompt, reactionTime: reaction, comboBefore: comboCount, now: now))
+        if !hasCountedWrongTap { speedMeter.recordCorrect(reactionTime: reaction, at: now) }
+        show(recordAnswer.recordCorrect(for: prompt, reactionTime: reaction, comboBefore: comboCount, afterAWrongTap: hasCountedWrongTap, answeredBy: answeringMedium, now: now))
         stateMachine.transition(to: .success(reactionTime: reaction, prompt: prompt))
         let holdSeconds = pacing.holdSeconds(showingAnnouncement: announcement != nil)
         guard holdSeconds > 0 else {

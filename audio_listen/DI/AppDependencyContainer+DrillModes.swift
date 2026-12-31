@@ -1,16 +1,11 @@
 import Foundation
 
 extension AppDependencyContainer {
-    private func standing(for instrument: Instrument) -> PlayerStanding {
-        makeRecordAnswerUseCase(instrument: instrument, sprint: nil).standing(now: LaunchOverrides.current.clock.now())
-    }
-
     @MainActor
     func makeFindThemAllViewModel(stopID: String, noteNames: [NoteName]) -> FindThemAllViewModel {
         let instrument = currentInstrument
         return FindThemAllViewModel(
             instrument: instrument,
-            standing: standing(for: instrument),
             hunt: FindThemAllHunt(stopID: stopID, noteNames: noteNames),
             clock: LaunchOverrides.current.clock,
             bonusStars: bonusStarStore,
@@ -29,7 +24,6 @@ extension AppDependencyContainer {
         }
         return EarDrillViewModel(
             instrument: instrument,
-            standing: standing(for: instrument),
             selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: 0, instrument: instrument),
             updateStats: UpdateItemStatsUseCase(),
             progressRepository: UserDefaultsDrillProgressRepository(keyPrefix: GameSettingsKeys.earProgressPrefix),

@@ -34,16 +34,41 @@ struct RecordAnswerUseCaseTests {
     }
 
     @Test func fastCorrectAnswerPromotesTheNoteAndExtendsTheCombo() {
-        let outcome = makeUseCase().recordCorrect(for: prompt, reactionTime: 1.5, comboBefore: 2, now: now)
+        let outcome = makeUseCase().recordCorrect(for: prompt, reactionTime: 1.5, comboBefore: 2, afterAWrongTap: false, answeredBy: .touch, now: now)
         let stats = repository.loadAll(for: instrument)[prompt.itemKey]
         #expect(stats == ItemStats(box: 1, attempts: 1, correct: 1, lastReactionTime: 1.5, lastSeenAt: now, smoothedReactionTime: 1.5))
         #expect(outcome.combo == 3)
         #expect(outcome.recorded.record.bestCombo == 3)
     }
 
+    @Test func aRightAnswerAfterAWrongTapKeepsTheBoxAndBreaksTheCombo() {
+        let outcome = makeUseCase().recordCorrect(for: prompt, reactionTime: 1, comboBefore: 4, afterAWrongTap: true, answeredBy: .touch, now: now)
+        let stats = repository.loadAll(for: instrument)[prompt.itemKey]
+        #expect(stats?.box == 0)
+        #expect(stats?.correct == 1)
+        #expect(outcome.combo == 0)
+        #expect(outcome.standing.todayCount == 1)
+    }
+
+    @Test func anAnswerAtTheThreeStarPaceOfItsMediumIsFast() {
+        for medium in SprintMedium.allCases {
+            let threeStarPace = 60 / Double(medium.starScores[2])
+            #expect(threeStarPace <= medium.fastAnswerSeconds, "\(medium)")
+        }
+    }
+
+    @Test func fourSecondsIsFastOnAnInstrumentAndSlowByTouch() {
+        let played = makeUseCase().recordCorrect(for: prompt, reactionTime: 4, comboBefore: 2, afterAWrongTap: false, answeredBy: .instrument, now: now)
+        #expect(played.combo == 3)
+        #expect(repository.loadAll(for: instrument)[prompt.itemKey]?.box == 1)
+        let tapped = makeUseCase().recordCorrect(for: prompt, reactionTime: 4, comboBefore: 2, afterAWrongTap: false, answeredBy: .touch, now: now)
+        #expect(tapped.combo == 0)
+        #expect(repository.loadAll(for: instrument)[prompt.itemKey]?.box == 1)
+    }
+
     @Test func slowCorrectAnswerKeepsTheBoxAndBreaksTheCombo() {
         let slow = DrillTuning.fastReactionSeconds + 0.5
-        let outcome = makeUseCase().recordCorrect(for: prompt, reactionTime: slow, comboBefore: 4, now: now)
+        let outcome = makeUseCase().recordCorrect(for: prompt, reactionTime: slow, comboBefore: 4, afterAWrongTap: false, answeredBy: .touch, now: now)
         let stats = repository.loadAll(for: instrument)[prompt.itemKey]
         #expect(stats?.box == 0)
         #expect(stats?.correct == 1)
@@ -53,7 +78,7 @@ struct RecordAnswerUseCaseTests {
     @Test func correctAnswerCountsTowardsTodayInHistoryAndStanding() {
         let useCase = makeUseCase()
         #expect(useCase.standing(now: now).todayCount == 0)
-        let outcome = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, now: now)
+        let outcome = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, afterAWrongTap: false, answeredBy: .touch, now: now)
         #expect(outcome.standing.todayCount == 1)
         #expect(history.todayReps(for: instrument, now: now) == 1)
         #expect(playerRecord.load() == outcome.recorded.record)
@@ -62,33 +87,17 @@ struct RecordAnswerUseCaseTests {
 
     @Test func wrongTapCountsAsWrongAndLeavesTheNoteAlone() {
         let useCase = makeUseCase()
-        _ = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, now: now)
+        _ = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, afterAWrongTap: false, answeredBy: .touch, now: now)
         let statsBefore = repository.loadAll(for: instrument)[prompt.itemKey]
         useCase.recordWrongTap(now: now)
         #expect(repository.loadAll(for: instrument)[prompt.itemKey] == statsBefore)
         #expect(playerRecord.load().practice.wrong == 1)
     }
 
-    @Test func missDemotesTheNoteCountsAsWrongAndLeavesTheDayAlone() {
-        let useCase = makeUseCase()
-        _ = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, now: now)
-        let recordBeforeMiss = playerRecord.load()
-        useCase.recordMiss(for: prompt, now: now)
-        let stats = repository.loadAll(for: instrument)[prompt.itemKey]
-        #expect(stats?.box == 0)
-        #expect(stats?.attempts == 2)
-        #expect(stats?.correct == 1)
-        #expect(stats?.lastReactionTime == 1)
-        #expect(abs((stats?.smoothedReactionTime ?? 0) - 1.9) < 0.0001)
-        #expect(history.todayReps(for: instrument, now: now) == 1)
-        #expect(playerRecord.load() == recordBeforeMiss.recordingMiss(now: now))
-        #expect(playerRecord.load().practice.wrong == 1)
-    }
-
     @Test func correctAnswerStartsTheDayStreakAndTimesTheAnswer() {
         let useCase = makeUseCase()
         #expect(useCase.standing(now: now).dayStreak == 0)
-        let outcome = useCase.recordCorrect(for: prompt, reactionTime: 1.5, comboBefore: 0, now: now)
+        let outcome = useCase.recordCorrect(for: prompt, reactionTime: 1.5, comboBefore: 0, afterAWrongTap: false, answeredBy: .touch, now: now)
         #expect(outcome.standing.dayStreak == 1)
         #expect(useCase.standing(now: now).dayStreak == 1)
         #expect(playerRecord.load().practice == PracticeTally(correct: 1, wrong: 0, secondsPractised: 1.5, answerSeconds: 1.5, lastAnswerAt: now))

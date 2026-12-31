@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct DrillControlRow<Status: View>: View {
-    let onSkip: () -> Void
     let onEnd: () -> Void
     let onNext: () -> Void
     let showsNext: Bool
@@ -14,10 +13,6 @@ struct DrillControlRow<Status: View>: View {
                 .padding(.leading, Spacing.medium)
                 .jigglesAtVeryHighCombos(leaningFirstTowards: .topLeading)
             Spacer(minLength: 0)
-            Button("Skip", action: onSkip)
-                .buttonStyle(.sticker(.quiet))
-                .keyboardShortcut("s", modifiers: [])
-                .jigglesAtVeryHighCombos(leaningFirstTowards: .bottomTrailing)
             Button("End", action: onEnd)
                 .buttonStyle(.sticker(.destructive))
                 .keyboardShortcut(.cancelAction)

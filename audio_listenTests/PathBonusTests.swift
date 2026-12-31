@@ -28,6 +28,26 @@ struct PathBonusStopTests {
         #expect(Set(stops.map(\.id)).count == stops.count)
     }
 
+    @Test func everyTuningOfEveryInstrumentHasDistinctStopsAndBuildsItsProgress() {
+        let store = BonusStarStore(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!)
+        for instrument in Instruments.all {
+            for tuning in Tunings.common(for: instrument) {
+                let retuned = instrument.retuned(to: tuning)
+                let stages = GuidedPath.stages(for: retuned)
+                let stops = GuidedPath.bonusStops(after: stages, on: retuned)
+                #expect(Set(stops.map(\.id)).count == stops.count, "\(retuned.id)")
+                #expect(PathBonusProgressBuilder(stars: store).progress(for: retuned, stages: stages).stops == stops)
+            }
+        }
+    }
+
+    @Test func aTuningCanPutBothHuntsAfterTheSameBoss() throws {
+        let dadgad = try #require(Tunings.common(for: guitar).first { $0.id == "dadgad" })
+        let retuned = guitar.retuned(to: dadgad)
+        let findStops = GuidedPath.bonusStops(after: GuidedPath.stages(for: retuned), on: retuned).filter { $0.modes == [.findThemAll] }
+        #expect(findStops.map(\.boss.number) == [24, 24])
+    }
+
     @Test func everyInstrumentHuntsEveryNoteOnceItsPlacesAreTaught() {
         for instrument in Instruments.all {
             let stages = GuidedPath.stages(for: instrument)

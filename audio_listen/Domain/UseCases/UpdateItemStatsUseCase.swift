@@ -22,12 +22,9 @@ struct UpdateItemStatsUseCase {
         return next
     }
 
-    func applyMiss(to stats: ItemStats, now: Date) -> ItemStats {
-        var next = stats
-        next.attempts += 1
-        next.lastSeenAt = now
-        next.box = max(0, next.box - 1)
-        next.smoothedReactionTime = PaceScale.smoothed(earlier: stats.recentReactionTime, answerSeconds: PaceScale.missCountsAsSeconds)
+    func applyCorrectAfterAWrongTry(to stats: ItemStats, reactionTime: TimeInterval, now: Date) -> ItemStats {
+        var next = applyCorrect(to: stats, reactionTime: reactionTime, now: now)
+        next.box = stats.box
         return next
     }
 }

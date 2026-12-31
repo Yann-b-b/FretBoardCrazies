@@ -42,10 +42,7 @@ struct EarDrillView: View {
                 sprintPassScore: nil,
                 speedMeter: nil,
                 comboCount: viewModel.state.prompt == nil ? 0 : viewModel.streak,
-                beltRank: viewModel.standing.beltRank,
-                todayCount: viewModel.standing.todayCount,
-                beltPulse: false,
-                beltBurst: false
+                rank: nil
             )
             if let error = viewModel.errorMessage {
                 Text(error)
@@ -119,7 +116,7 @@ struct EarDrillView: View {
             PathBonusFocusRow(focus: bonus)
         } else {
             DrillSetupRow(
-                questBoard: viewModel.standing.questBoard,
+                questBoard: nil,
                 instrument: instrument,
                 allowedStrings: allowedStrings,
                 allowedNoteNames: allowedNoteNames,
@@ -220,7 +217,6 @@ struct EarDrillView: View {
             )
         }
         DrillControlRow(
-            onSkip: viewModel.skip,
             onEnd: viewModel.stop,
             onNext: viewModel.next,
             showsNext: isAnswered

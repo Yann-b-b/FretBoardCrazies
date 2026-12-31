@@ -31,15 +31,6 @@ struct UpdateItemStatsTests {
         #expect(out.box == 4)
     }
 
-    @Test func missDemotesAndCountsAttempt() {
-        let uc = UpdateItemStatsUseCase()
-        let start = ItemStats(box: 3, attempts: 5, correct: 4, lastReactionTime: 1.0, lastSeenAt: now)
-        let out = uc.applyMiss(to: start, now: now)
-        #expect(out.box == 2)
-        #expect(out.attempts == 6)
-        #expect(out.correct == 4)
-    }
-
     @Test func theFirstRightAnswerSetsTheSmoothedTimeAndLaterOnesMoveItPartWay() {
         let uc = UpdateItemStatsUseCase()
         let first = uc.applyCorrect(to: ItemStats.unseen(at: now), reactionTime: 2.0, now: now)
@@ -64,16 +55,6 @@ struct UpdateItemStatsTests {
         #expect(out.lastReactionTime == 95)
     }
 
-    @Test func aMissPullsTheSmoothedTimeTowardsSlowAndLeavesTheLastRightTimeAlone() {
-        let uc = UpdateItemStatsUseCase()
-        let quick = ItemStats(box: 3, attempts: 5, correct: 5, lastReactionTime: 1.0, lastSeenAt: now, smoothedReactionTime: 1.0)
-        let missed = uc.applyMiss(to: quick, now: now)
-        #expect(abs((missed.smoothedReactionTime ?? 0) - 1.9) < 0.0001)
-        #expect(missed.lastReactionTime == 1.0)
-        let neverRight = uc.applyMiss(to: ItemStats.unseen(at: now), now: now)
-        #expect(neverRight.smoothedReactionTime == PaceScale.missCountsAsSeconds)
-    }
-
     @Test func statsSavedByTheCurrentAppStillDecode() throws {
         let saved = Data(#"{"box":3,"attempts":7,"correct":6,"lastReactionTime":1.25,"lastSeenAt":721692800}"#.utf8)
         let stats = try JSONDecoder().decode(ItemStats.self, from: saved)
@@ -86,11 +67,4 @@ struct UpdateItemStatsTests {
         #expect(roundTrip.smoothedReactionTime == 1.8)
     }
 
-    @Test func missDoesNotGoBelowZero() {
-        let uc = UpdateItemStatsUseCase()
-        let start = ItemStats.unseen(at: now)
-        let out = uc.applyMiss(to: start, now: now)
-        #expect(out.box == 0)
-        #expect(out.attempts == 1)
-    }
 }

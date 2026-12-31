@@ -114,14 +114,14 @@ final class PathViewModel: ObservableObject {
     }
 
     func sprintDrill(for stage: PathStage, in medium: SprintMedium) -> FocusedDrill {
-        let passes = progress.status(of: stage) == .locked ? "\(medium.passScore) right passes this stage early" : "\(medium.passScore) right passes"
+        let passes = progress.status(of: stage) == .locked ? "\(medium.passScore) \(medium.answersThatScore) passes it early" : "\(medium.passScore) \(medium.answersThatScore) passes"
         let seconds = Int(SprintRun.seconds)
         let review = SprintReview.reviewItems(for: stage, in: stages, stats: stats)
         let notes = review.isEmpty
             ? "its \(stage.items.count) notes"
-            : "its \(stage.items.count) notes plus \(review.count) earlier ones"
+            : "its \(stage.items.count) notes plus \(review.count) earlier"
         let detail = stage.asksInOrder
-            ? "Stage \(stage.number) sprint: \(seconds) seconds, one note on each string in turn. \(passes)."
+            ? "Stage \(stage.number) sprint: \(seconds) seconds, one note per string in turn. \(passes)."
             : "Stage \(stage.number) sprint: \(seconds) seconds on \(notes). \(passes)."
         return FocusedDrill(
             origin: .path,

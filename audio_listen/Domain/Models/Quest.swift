@@ -67,7 +67,7 @@ enum QuestCatalogue {
         Quest(
             id: "quick-fingers",
             title: "Quick fingers",
-            detail: "Answer 12 notes in under \(Int(DrillTuning.fastReactionSeconds)) seconds",
+            detail: "Answer 12 notes fast: \(Int(SprintMedium.touch.fastAnswerSeconds)) s tapped, \(Int(SprintMedium.instrument.fastAnswerSeconds)) s played",
             goal: 12,
             measure: .fastAnswers
         )

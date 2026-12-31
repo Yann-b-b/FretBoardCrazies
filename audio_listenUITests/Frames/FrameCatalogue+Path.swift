@@ -44,7 +44,7 @@ extension FrameCatalogue {
             try walker.tapButton("Got it", effect: .shows("Why it matters"))
             try walker.capture("boss", expect: "The boss's card: 'Stage 4 · Root strings', 'Boss' with three star outlines at the right, a small 'Why it matters' link, the line 'Side by side, the two strings show how they differ.', no note chips, the line 'Strings 6 and 5 to fret 5, mixed.', then a 'Free play' button with lines beside it saying to learn 6 or sprint 15 to finish, all above the bottom of the screen; the boss stop on its sunburst badge clearly larger than its neighbours, Riff in front of it, and the boss badge not clipped by the map's edge; the trail is scrolled to the boss, so stage 1's stop is partly off the left edge")
             try walker.tapButton("Sprint", effect: .shows("Start"))
-            try walker.capture("sprint-setup", expect: "Title 'Touch sprint', pill '1:00' and '0 / 15', the sentence 'Stage 4 sprint: 60 seconds on its 8 notes. 15 right passes.', a round dot carrying its note name on each of the boss's eight notes only: E F G A at frets 0, 1, 3 and 5 of the lowest string and A B C D at frets 0, 2, 3 and 5 of the A string")
+            try walker.capture("sprint-setup", expect: "Title 'Touch sprint', pill '1:00' and '0 / 15', the sentence 'Stage 4 sprint: 60 seconds on its 8 notes. 15 right first time passes.', a round dot carrying its note name on each of the boss's eight notes only: E F G A at frets 0, 1, 3 and 5 of the lowest string and A B C D at frets 0, 2, 3 and 5 of the A string")
         },
         FrameScenario(
             name: "path-tested-out",
@@ -60,7 +60,7 @@ extension FrameCatalogue {
             try walker.tapButton("Stage 6", effect: .changesThePicture)
             try walker.capture("offer", expect: "A locked stage's card, 'A string' with chips E F G A and the line 'This finishes string 5: both root strings, end to end.', saying 'Opens when stage 5 is finished.' (the stage just before it) and that 15 in its sprint tests out of it; the card beside it titled 'Test out' with one wide accent 'Test out' button")
             try walker.tapButton("Test out", effect: .shows("Start"))
-            try walker.capture("setup", expect: "Title 'Touch sprint', pill '1:00' and '0 / 15', the sentence 'Stage 6 sprint: 60 seconds on its 4 notes plus 3 earlier ones. 15 right passes this stage early.', in full beside 'Free practice' and 'Back to the Path'; round dots carrying their note names on the stage's notes (E, F and G at frets 7, 8 and 10 of the A string and its open A) and on the three review notes B C D at frets 7, 8 and 10 of the lowest string")
+            try walker.capture("setup", expect: "Title 'Touch sprint', pill '1:00' and '0 / 15', the sentence 'Stage 6 sprint: 60 seconds on its 4 notes plus 3 earlier. 15 right first time passes it early.', in full beside 'Free practice' and 'Back to the Path'; round dots carrying their note names on the stage's notes (E, F and G at frets 7, 8 and 10 of the A string and its open A) and on the three review notes B C D at frets 7, 8 and 10 of the lowest string")
         },
         FrameScenario(
             name: "path-stars",
@@ -128,7 +128,7 @@ extension FrameCatalogue {
             try walker.tapButton("Stage 24", effect: .changesThePicture)
             try walker.capture("final-boss", expect: "The final boss selected from its pill: one accent outline round frets 0 to 11 of all six strings; its card 'Stage 24 · Whole neck', 'Final boss', the line 'The last step is speed: one note, six strings, in time.', the words 'One note on every string, in fourths order.' and 'Opens when stage 23 is finished.' (the stage just before it, not the player's own place on the Path), then that 15 in its sprint tests out of it, 'Test out' on the card beside it")
             try walker.tapButton("Test out", effect: .shows("Start"))
-            try walker.capture("final-boss-setup", expect: "Title 'Touch sprint', a sentence in full naming stage 24 and 'one note on each string in turn', a round dot carrying its note name on every fret from 0 to 11 of every string, no two dots overlapping")
+            try walker.capture("final-boss-setup", expect: "Title 'Touch sprint', a sentence in full naming stage 24 and 'one note per string in turn', a round dot carrying its note name on every fret from 0 to 11 of every string, no two dots overlapping")
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("final-boss-first-prompt", expect: "The first prompt of the final boss asks for C on the lowest string: the run starts on C, string 6")
         },
@@ -156,9 +156,9 @@ extension FrameCatalogue {
             try walker.tapButton("Back to the Path", effect: .shows("Sprint"))
             try walker.tapButton(touchBadge, effect: .shows(handsFreeBadge))
             try walker.tapButton("Sprint", effect: .shows("Start"))
-            try walker.capture("touch-setup", expect: "Title 'Touch sprint', pill '1:00' and '0 / 15', the sentence 'Stage 1 sprint: 60 seconds on its 6 notes. 15 right passes.' in full beside 'Free practice' and 'Back to the Path', the six open strings shown as round dots carrying their names, Start button")
+            try walker.capture("touch-setup", expect: "Title 'Touch sprint', pill '1:00' and '0 / 15', the sentence 'Stage 1 sprint: 60 seconds on its 6 notes. 15 right first time passes.' in full beside 'Free practice' and 'Back to the Path', the six open strings shown as round dots carrying their names, Start button")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("touch-run", expect: "The first prompt of a touch sprint for a player who chose the instrument: title 'Touch sprint', pill '1:00' and '0 / 15', a small empty speed bar in the header, the prompt a bare open-string note name ('A', or 'low E' and 'high E' for the two E strings) with no 'on string' and no string glowing; the bottom row reads 'Tap the note on the fretboard' with a hand icon as in touch mode, no waveform, no 'Detected —' and no 'Listening'; Skip and End")
+            try walker.capture("touch-run", expect: "The first prompt of a touch sprint for a player who chose the instrument: title 'Touch sprint', pill '1:00' and '0 / 15', a small empty speed bar in the header, the prompt a bare open-string note name ('A', or 'low E' and 'high E' for the two E strings) with no 'on string' and no string glowing; the bottom row reads 'Tap the note on the fretboard' with a hand icon as in touch mode, no waveform, no 'Detected —' and no 'Listening'; End alone, no Skip")
         },
         FrameScenario(
             name: "path-mediums-starred",
@@ -222,7 +222,7 @@ extension FrameCatalogue {
             try walker.tapButton("Start", effect: .shows(backToThePath))
             try walker.capture("setup", expect: "Drill selected in the rail, title 'By ear', no sprint pill; the sentence 'Hear a note from the boss's 8, then pick its name. 6, 8, and 10 of 10 right first time earn the stars.' in full beside one quiet 'Back to the Path' button, no 'Free practice' button, no Strings or Note chips; round dots carrying their note names on the boss's eight notes only (E F G A on the lowest string, A B C D on the A string); Start in the middle of the bottom row with no mode switch and no hint line")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("asked", expect: "Title 'By ear · 1 of 10' in full; 'Name the note on string' 6 or 5 with that string glowing and no note letter; twelve note buttons in one row with no 'Say it' pill after them; 'Pick the note you hear' with Skip and End")
+            try walker.capture("asked", expect: "Title 'By ear · 1 of 10' in full; 'Name the note on string' 6 or 5 with that string glowing and no note letter; twelve note buttons in one row with no 'Say it' pill after them; 'Pick the note you hear' with End alone, no Skip")
             try walker.pickAWrongNoteForTheNoteHeard()
             try walker.answerByEarAndMoveOn(times: earQuestionCount)
             try walker.capture("result", expect: "A result card filling the screen under the title 'By ear': no combo badge in the header; Riff cheering, eyebrow 'BY EAR · ROUND OVER', three large stars of which the first two are filled dark orange (clearly darker and redder than the amber sprint stars) and the third an outline, a large '9' with 'of 10 right first time', a jade trophy line 'New best for this stop', a line '10 right first time for the next star', a last dark-orange line with a palette icon 'New in Collection: Ember feathers' in full, and at the right an accent 'Again' button over a quiet 'Back to the Path'; nothing clipped")
@@ -235,7 +235,7 @@ extension FrameCatalogue {
             try walker.tapButton("Start", effect: .shows(backToThePath))
             try walker.capture("setup", expect: "The By ear setup with the sentence ending 'then say its name. 6, 8, and 10 of 10 right first time earn the stars.' beside 'Back to the Path'")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("listening", expect: "Title 'By ear · 1 of 10'; under the fretboard, where the note buttons would be, one centred pill filled in the accent colour reading 'Listening' with a waveform and no note buttons at all; in the bottom row a microphone with 'Say the note you hear', then Skip and End")
+            try walker.capture("listening", expect: "Title 'By ear · 1 of 10'; under the fretboard, where the note buttons would be, one centred pill filled in the accent colour reading 'Listening' with a waveform and no note buttons at all; in the bottom row a microphone with 'Say the note you hear', then End alone, no Skip")
         },
         FrameScenario(
             name: "path-bonus-ear-say-refused",
@@ -245,7 +245,7 @@ extension FrameCatalogue {
             try walker.tapButton(sayIt, effect: .shows(tapIt))
             try walker.tapButton("Start", effect: .shows(backToThePath))
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("refused", expect: "Under the fretboard an unfilled pill 'Not listening' with a crossed-out microphone and a quiet 'Listen again' button beside it, centred, no note buttons; at the left of the bottom row, in the accent colour and in full on at most two lines, 'To answer by voice, turn on Microphone and Speech Recognition for FretBoardMastery in Settings.', not touching Skip")
+            try walker.capture("refused", expect: "Under the fretboard an unfilled pill 'Not listening' with a crossed-out microphone and a quiet 'Listen again' button beside it, centred, no note buttons; at the left of the bottom row, in the accent colour and in full on at most two lines, 'To answer by voice, turn on Microphone and Speech Recognition for FretBoardMastery in Settings.', not touching End")
         },
         FrameScenario(name: "path-bonus-locked", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.capture("map", expect: "A new player's trail: after the locked stage 4 boss a small grey locked stone with a dark-orange ear badge, three faint tiny star outlines and a grey 'BY EAR' label, smaller than the stops around it and touching none of them")
@@ -278,6 +278,12 @@ extension FrameCatalogue {
             try walker.capture("worn", expect: "Riff at the left is now dark orange; the Ember tile has the accent border and reads 'In use'; the Orange tile above no longer does")
         },
         FrameScenario(
+            name: "path-dadgad-finished",
+            fixture: FrameFixtureConfiguration(progress: .complete, startingTab: .path, tuning: "dadgad")
+        ) { walker in
+            try walker.capture("map", expect: "Path header reading 'Guitar · DADGAD' with the 'Free practice' button and '24 of 24 stages' both in full beside it; the end of a finished trail where both hunts follow the final boss: after its sunburst badge three small extra stops in a row, one with an ear badge labelled 'BY EAR' and two with target badges labelled 'FIND ALL', each with three tiny star outlines, none touching another, the boss or the map's right edge")
+        },
+        FrameScenario(
             name: "path-find-them-all",
             fixture: FrameFixtureConfiguration(progress: .complete, startingTab: .path, path: .init(unseenLessons: true))
         ) { walker in
@@ -289,7 +295,7 @@ extension FrameCatalogue {
             try walker.tapButton("Start", effect: .changesThePicture)
             try walker.capture("demo", expect: "The first hunt opens on a demo: Riff winking beside the heading 'One shape finds every note' and the lines 'The green dots are every C. Every D is the same shape, two frets higher. The gaps from string to string never change.' in full on at most two lines; on the fretboard six jade dots named C (frets 8, 3, 10, 5, 1 and 8 from the lowest string up) and six accent markers named D exactly two frets to the right of each (10, 5, 12, 7, 3 and 10), none overlapping; one Start button under it")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("asked", expect: "Title 'Find them all · note 1 of 5' in full; 'Find every' with a large A# in the accent colour, small Riff at the left of that row and '0 of 6' at its right; an empty fretboard; in the bottom row a hand icon with 'No wrong taps', then Skip and End, no Next")
+            try walker.capture("asked", expect: "Title 'Find them all · note 1 of 5' in full; 'Find every' with a large A# in the accent colour, small Riff at the left of that row and '0 of 6' at its right; an empty fretboard; in the bottom row a hand icon with 'No wrong taps', then End alone, no Skip and no Next")
             try walker.tapPlacesOfTheNoteToFind(first: placesFoundBeforeTheWrongTap)
             try walker.capture("two-found", expect: "Two accent markers carrying 'A#', one on each of the two lowest strings, the counter '2 of 6'")
             try walker.tapAPlaceThatIsNotTheNoteToFind()

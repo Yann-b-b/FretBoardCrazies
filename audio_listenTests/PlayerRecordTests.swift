@@ -48,6 +48,22 @@ struct PlayerRecordTests {
         #expect(record.practiceDayCount == 1)
     }
 
+    @Test func theSameDayAfterFlyingWestIsStillOnePracticeDayWithItsQuestsKept() throws {
+        var paris = calendar
+        paris.timeZone = try #require(TimeZone(identifier: "Europe/Paris"))
+        var newYork = calendar
+        newYork.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        let afterLanding = morning.addingTimeInterval(60 * 60)
+        #expect(paris.component(.day, from: morning) == newYork.component(.day, from: afterLanding))
+        let record = PlayerRecord.none
+            .recording(answer(), quests: [twoNotes], now: morning, calendar: paris).record
+            .recording(answer(), quests: [twoNotes], now: afterLanding, calendar: newYork).record
+        #expect(record.practiceDayCount == 1)
+        #expect(record.activity(on: afterLanding, calendar: newYork).correctCount == 2)
+        #expect(record.questsCompleted == 1)
+        #expect(record.dayStreak(on: afterLanding, calendar: newYork) == 1)
+    }
+
     @Test func newDayRestartsTheDayCountButKeepsTheBestAndCountsAnotherPracticeDay() {
         let record = PlayerRecord.none
             .recording(answer(combo: 1), quests: [], now: morning, calendar: calendar).record

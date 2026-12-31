@@ -35,10 +35,7 @@ struct FindThemAllView: View {
                 sprintPassScore: nil,
                 speedMeter: nil,
                 comboCount: 0,
-                beltRank: viewModel.standing.beltRank,
-                todayCount: viewModel.standing.todayCount,
-                beltPulse: false,
-                beltBurst: false
+                rank: nil
             )
             content
         }
@@ -200,7 +197,6 @@ struct FindThemAllView: View {
         )
         .frame(maxHeight: fretboardMaxHeight)
         DrillControlRow(
-            onSkip: viewModel.skip,
             onEnd: viewModel.stop,
             onNext: {},
             showsNext: false

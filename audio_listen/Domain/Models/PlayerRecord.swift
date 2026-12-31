@@ -136,7 +136,7 @@ struct PlayerRecord: Codable, Equatable {
     }
 
     private func questDay(on now: Date, calendar: Calendar) -> QuestDay? {
-        guard let today, calendar.isDate(today.dayStart, inSameDayAs: now) else { return nil }
+        guard let today, calendar.localDay(ofStoredDayStart: today.dayStart) == calendar.startOfDay(for: now) else { return nil }
         return today
     }
 }

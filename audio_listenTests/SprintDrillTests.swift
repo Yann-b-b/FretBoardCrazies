@@ -242,9 +242,12 @@ struct RecordAnswerInASprintTests {
             sprint: sprint,
             path: .learningOnly
         )
-        let outcome = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, now: now)
+        let outcome = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 0, afterAWrongTap: false, answeredBy: .touch, now: now)
         #expect(sprint.correctCount == 1)
         #expect(outcome.standing.todayCount == 1)
+        let afterAWrongTap = useCase.recordCorrect(for: prompt, reactionTime: 1, comboBefore: 1, afterAWrongTap: true, answeredBy: .touch, now: now)
+        #expect(sprint.correctCount == 1)
+        #expect(afterAWrongTap.standing.todayCount == 2)
     }
 }
 

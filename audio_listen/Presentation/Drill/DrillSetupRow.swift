@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DrillSetupRow: View {
-    let questBoard: DailyQuestBoard
+    let questBoard: DailyQuestBoard?
     let instrument: Instrument
     let allowedStrings: Set<Int>
     let allowedNoteNames: Set<NoteName>
@@ -33,7 +33,9 @@ struct DrillSetupRow: View {
 
     var body: some View {
         HStack(spacing: gap) {
-            DailyQuestButton(board: questBoard)
+            if let questBoard {
+                DailyQuestButton(board: questBoard)
+            }
             HStack(spacing: gap) {
                 if !touchMode, offersHandsFree {
                     HandsFreeToggle(layout: .compact)

@@ -204,43 +204,6 @@ struct DrillViewModelTests {
         if case .playing = vm.state {} else { Issue.record("expected playing after 3 ticks, got \(vm.state)") }
     }
 
-    @Test @MainActor func skipAppliesMiss() {
-        let source = StubNoteInputSource()
-        let (vm, repo) = makeViewModel(source: source, clock: FakeClock(), scheduler: FakeScheduler(), countdownEnabled: false)
-        vm.start()
-        vm.skip()
-        let key = DrillItemKey(noteName: .e, string: 6)
-        #expect(repo.loadAll(for: Instruments.guitar)[key]?.attempts == 1)
-        #expect(repo.loadAll(for: Instruments.guitar)[key]?.correct == 0)
-    }
-
-    @Test @MainActor func skipDuringCountdownCancelsCountdown() {
-        let source = StubNoteInputSource()
-        let scheduler = FakeScheduler()
-        let (vm, _) = makeViewModel(source: source, clock: FakeClock(), scheduler: scheduler, countdownEnabled: true)
-        vm.start()
-        vm.skip()
-        guard case .playing = vm.state else { Issue.record("expected playing after skip from countdown, got \(vm.state)"); return }
-        scheduler.fireRepeatingTick()
-        guard case .playing = vm.state else { Issue.record("stale countdown tick mutated state after skip"); return }
-    }
-
-    @Test @MainActor func skipDuringSuccessDoesNotRecordMiss() async {
-        let source = StubNoteInputSource()
-        let clock = FakeClock()
-        let (vm, repo) = makeViewModel(source: source, clock: clock, scheduler: FakeScheduler(), countdownEnabled: false)
-        vm.start()
-        clock.advance(by: 1.0)
-        source.subject.send(Note(.e, octave: 2))
-        try? await Task.sleep(for: .milliseconds(50))
-        let key = DrillItemKey(noteName: .e, string: 6)
-        let beforeAttempts = repo.loadAll(for: Instruments.guitar)[key]?.attempts ?? 0
-        #expect(beforeAttempts == 1)
-        vm.skip()
-        let afterAttempts = repo.loadAll(for: Instruments.guitar)[key]?.attempts ?? 0
-        #expect(afterAttempts == beforeAttempts)
-    }
-
     @Test @MainActor func manualStartDuringSuccessCancelsStaleAutoAdvance() async {
         let source = StubNoteInputSource()
         let clock = FakeClock()
@@ -318,19 +281,6 @@ struct DrillViewModelTests {
         clock.advance(by: 5.0)
         source.subject.send(Note(.e, octave: 2))
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(vm.comboCount == 0)
-    }
-
-    @Test @MainActor func comboResetsOnSkip() async {
-        let source = StubNoteInputSource()
-        let clock = FakeClock()
-        let (vm, _) = makeViewModel(source: source, clock: clock, scheduler: FakeScheduler(), countdownEnabled: false)
-        vm.start()
-        clock.advance(by: 1.0)
-        source.subject.send(Note(.e, octave: 2))
-        try? await Task.sleep(for: .milliseconds(50))
-        #expect(vm.comboCount == 1)
-        vm.skip()
         #expect(vm.comboCount == 0)
     }
 
@@ -608,23 +558,6 @@ struct DrillViewModelUpcomingPromptTests {
         viewModel.start()
         let following = try #require(currentPrompt(of: viewModel))
         #expect(following.itemKey != abandoned.itemKey)
-    }
-
-    @Test @MainActor func promptAfterASkipIsNeverTheSameItemAgain() throws {
-        let rollThatFavoursTheLightestItem = 0.99
-        let viewModel = makeViewModel(
-            source: StubNoteInputSource(),
-            clock: FakeClock(),
-            scheduler: FakeScheduler(),
-            startingCombo: 0,
-            playerRecordStore: isolatedRecordStore(),
-            randomUnit: { rollThatFavoursTheLightestItem }
-        )
-        viewModel.start()
-        let skipped = try #require(currentPrompt(of: viewModel))
-        viewModel.skip()
-        let following = try #require(currentPrompt(of: viewModel))
-        #expect(following.itemKey != skipped.itemKey)
     }
 
     @Test @MainActor func stoppingClearsTheUpcomingPrompt() {

@@ -1,15 +1,12 @@
-//
-//  ValidateNoteUseCase.swift
-//  audio_listen
-//
-//  Use case: check if a detected note matches the target.
-//
-
 import Foundation
 
-/// Use case for validating that a detected note matches the target.
 struct ValidateNoteUseCase {
-    func execute(detected: Note, target: Note) -> Bool {
-        detected == target
+    static let octaveFret = 12
+
+    func execute(detected: Note, prompt: DrillPrompt, instrument: Instrument) -> Bool {
+        if detected == prompt.targetNote { return true }
+        guard prompt.direction == .findPosition else { return false }
+        return instrument.note(at: prompt.string, fret: 0) == prompt.targetNote
+            && instrument.note(at: prompt.string, fret: Self.octaveFret) == detected
     }
 }

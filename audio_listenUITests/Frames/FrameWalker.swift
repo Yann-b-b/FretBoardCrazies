@@ -273,9 +273,9 @@ final class FrameWalker {
         )
     }
 
-    func skipUntilPromptIsNot(semitone: Int) throws {
+    func moveOnUntilPromptIsNot(semitone: Int) throws {
         while try readPrompt().semitone == semitone {
-            try tapButton("Skip", effect: .changesThePicture)
+            try tapButton("Next", effect: .changesThePicture)
         }
     }
 

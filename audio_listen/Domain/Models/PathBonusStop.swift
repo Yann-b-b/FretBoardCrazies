@@ -36,7 +36,7 @@ struct PathBonusStop: Identifiable, Equatable {
     var id: String {
         switch kind {
         case .byEar: "\(boss.id).ear"
-        case .findThemAll: "\(boss.id).find"
+        case .findThemAll(let noteNames): "\(boss.id).find.\(noteNames.allSatisfy(\.isNatural) ? "naturals" : "sharps")"
         }
     }
 

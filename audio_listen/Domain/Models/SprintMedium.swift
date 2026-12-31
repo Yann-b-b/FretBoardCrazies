@@ -1,3 +1,5 @@
+import Foundation
+
 enum SprintMedium: String, CaseIterable, Identifiable {
     case touch
     case instrument
@@ -47,6 +49,21 @@ enum SprintMedium: String, CaseIterable, Identifiable {
     }
 
     var passScore: Int { starScores[0] }
+
+    var fastAnswerSeconds: TimeInterval {
+        switch self {
+        case .touch: DrillTuning.fastReactionSeconds
+        case .instrument: 4
+        case .handsFree: 5
+        }
+    }
+
+    var answersThatScore: String {
+        switch self {
+        case .touch: "right first time"
+        case .instrument, .handsFree: "right"
+        }
+    }
 
     static func offered(toPlayerUsing mode: InputMode) -> [SprintMedium] {
         switch mode {

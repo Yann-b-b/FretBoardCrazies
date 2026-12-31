@@ -2034,3 +2034,41 @@ ones were made the same way locally, at no cost).
 `PathBonusFocus.swift`, `EarDrillViewModel.swift`, `FindThemAllViewModel.swift`, eight
 `companion-body-*` image sets; scenario `collection-bonus-feathers`. Open: guitar offers 54 bonus
 stars, so Ink at 48 needs nearly all of them; the thresholds are guesses.
+
+## 2026-12-31 — Skip is removed; fast depends on how a note is answered; five audit fixes
+**Choice:** After a read-only audit of the code and rules, the owner picked what to change.
+- Skip is gone from the drill, By ear and Find them all. Free practice already has Next, which
+  moves on without a miss; a sprint, a By ear round and a hunt are left with End.
+- "Fast" is 3 s by touch, 4 s on the instrument and 5 s hands-free
+  (`SprintMedium.fastAnswerSeconds`), so a player at the three-star pace of their medium is
+  always fast. A test holds the two rules together.
+- In Touch a wrong tap resets the combo, and the right answer after it does not raise the
+  note's box, count as fast or score in a sprint. It still counts towards the day. The Touch
+  sprint text says "right first time".
+- A prompt for an open string is also answered at fret 12 of the same string.
+- The two Find them all stops have their own ids (`.find.naturals`, `.find.sharps`); in DADGAD,
+  D standard, Open G, Open D and banjo Double C both follow the last boss and the shared id
+  trapped when the Path was built.
+- A stored day start is read as the nearest local day (`Calendar.localDay(ofStoredDayStart:)`),
+  so flying west no longer splits a day and a clock change at midnight no longer cuts a streak.
+- By ear and Find them all show no belt, today count or quest strip, since nothing done there
+  moves them.
+**Why:** The owner on 2026-12-31: "No skipping? No need to include this feature. It's useless",
+and "yes let's try that approach" to a per-medium fast time. Skip was the only thing that lowered
+a note's box, so without it a stage finished by learning can no longer come undone, and the
+store of finished stages the owner first agreed to is not needed and was not built.
+**Considered:** Remembering finished stages in a store (unneeded once nothing demotes). Scoring a
+sprint point after a wrong tap but breaking the combo (leaves a sweep along the string worth a
+point). Deriving every fast time from 60 s over the top star score (would make Touch 2 s, a
+change nobody asked for). A passed sprint teaching its notes (one good minute would stand in for
+repeated fast answers).
+**Prompted by:** The audit of 2026-12-31 and the owner's answers to it.
+**Touches:** `DrillControlRow.swift`, `DrillViewModel.swift`, `EarDrillViewModel.swift`,
+`FindThemAllViewModel.swift`, `RecordAnswerUseCase.swift`, `UpdateItemStatsUseCase.swift`,
+`ValidateNoteUseCase.swift`, `SprintMedium.swift`, `PathBonusStop.swift`, `DayStreak.swift`,
+`PlayerRecord.swift`, `Calendar+LocalDay.swift`, `DrillHeader.swift`, `DrillSetupRow.swift`;
+scenario `path-dadgad-finished`. Open: a sprint or hands-free prompt the microphone never hears
+can only be left with End; star farming through custom tunings is left for later; the top bonus
+feathers stay out of reach without Say it, as reach goals; the rest of the audit list is
+unfixed (placeholder paywall links, privacy page, Say it dead end, microphone left on after End,
+stray pitch readings, settings captions).

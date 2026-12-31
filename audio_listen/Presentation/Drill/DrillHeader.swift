@@ -7,10 +7,7 @@ struct DrillHeader: View {
     let sprintPassScore: Int?
     let speedMeter: SpeedMeter?
     let comboCount: Int
-    let beltRank: BeltRank
-    let todayCount: Int
-    let beltPulse: Bool
-    let beltBurst: Bool
+    let rank: DrillHeaderRank?
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -58,17 +55,26 @@ struct DrillHeader: View {
             if speedMeter != nil || showsCombo {
                 Spacer(minLength: 0)
             }
-            RankTag(
-                beltRank: beltRank,
-                beltNaming: density.beltNaming,
-                todayCount: todayCount,
-                beltPulse: beltPulse,
-                beltBurst: beltBurst
-            )
-            .fixedSize()
-            .jigglesAtVeryHighCombos(leaningFirstTowards: .bottomLeading)
+            if let rank {
+                RankTag(
+                    beltRank: rank.beltRank,
+                    beltNaming: density.beltNaming,
+                    todayCount: rank.todayCount,
+                    beltPulse: rank.beltPulse,
+                    beltBurst: rank.beltBurst
+                )
+                .fixedSize()
+                .jigglesAtVeryHighCombos(leaningFirstTowards: .bottomLeading)
+            }
         }
     }
+}
+
+struct DrillHeaderRank {
+    let beltRank: BeltRank
+    let todayCount: Int
+    let beltPulse: Bool
+    let beltBurst: Bool
 }
 
 private enum HeaderDensity: CaseIterable {

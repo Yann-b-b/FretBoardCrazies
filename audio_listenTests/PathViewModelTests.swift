@@ -101,7 +101,7 @@ struct PathViewModelTests {
         let sprint = viewModel.sprintDrill(for: finalBoss, in: .touch)
         #expect(sprint.asksInOrder)
         #expect(sprint.items == finalBoss.items)
-        #expect(sprint.detail.contains("one note on each string in turn"))
+        #expect(sprint.detail.contains("one note per string in turn"))
         #expect(!viewModel.sprintDrill(for: viewModel.stages[4], in: .touch).asksInOrder)
     }
 
@@ -111,8 +111,8 @@ struct PathViewModelTests {
         let testOut = viewModel.sprintDrill(for: lockedBoss, in: .touch)
         #expect(testOut.items == lockedBoss.items)
         #expect(testOut.sprint?.stageID == lockedBoss.id)
-        #expect(testOut.detail.contains("passes this stage early"))
-        #expect(!viewModel.sprintDrill(for: viewModel.stages[0], in: .touch).detail.contains("passes this stage early"))
+        #expect(testOut.detail.contains("passes it early"))
+        #expect(!viewModel.sprintDrill(for: viewModel.stages[0], in: .touch).detail.contains("passes it early"))
 
         sprintBests.record(score: TouchSprint.passScore, forStage: lockedBoss.id, instrument: Instruments.guitar)
         viewModel.reload()
@@ -164,7 +164,7 @@ struct PathViewModelTests {
         #expect(drill.sprint?.medium == .handsFree)
         #expect(Array(drill.items.prefix(stage.items.count)) == stage.items)
         #expect(drill.items.count == stage.items.count + 3)
-        #expect(drill.detail.contains("its 3 notes plus 3 earlier ones"))
+        #expect(drill.detail.contains("its 3 notes plus 3 earlier"))
         #expect(drill.detail.contains("6 right passes"))
         #expect(viewModel.stageFreePlayDrill(for: stage).items == stage.items)
     }

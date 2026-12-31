@@ -46,7 +46,6 @@ final class EarDrillViewModel: ObservableObject {
     @Published private(set) var rightFirstTime = 0
 
     let instrument: Instrument
-    let standing: PlayerStanding
     let round: EarBonusRound?
 
     private let selectNextPrompt: SelectNextPromptUseCase
@@ -70,7 +69,6 @@ final class EarDrillViewModel: ObservableObject {
 
     init(
         instrument: Instrument,
-        standing: PlayerStanding,
         selectNextPrompt: SelectNextPromptUseCase,
         updateStats: UpdateItemStatsUseCase,
         progressRepository: DrillProgressRepositoryProtocol,
@@ -86,7 +84,6 @@ final class EarDrillViewModel: ObservableObject {
         bonusStars: BonusStarKeeping
     ) {
         self.instrument = instrument
-        self.standing = standing
         self.selectNextPrompt = selectNextPrompt
         self.updateStats = updateStats
         self.progressRepository = progressRepository
@@ -135,14 +132,6 @@ final class EarDrillViewModel: ObservableObject {
     func listenAgain() async {
         guard !isHearingSpokenAnswers else { return }
         await hearSpokenAnswers()
-    }
-
-    func skip() {
-        if case .asked(let prompt, _) = state {
-            record(prompt) { updateStats.applyMiss(to: $0, now: clock.now()) }
-            streak = 0
-        }
-        askNext()
     }
 
     func next() {

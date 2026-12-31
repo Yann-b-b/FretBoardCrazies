@@ -27,7 +27,6 @@ final class FindThemAllViewModel: ObservableObject {
     @Published private(set) var wrongTaps = 0
 
     let instrument: Instrument
-    let standing: PlayerStanding
     let hunt: FindThemAllHunt
     let demo: FindThemAllDemo?
 
@@ -40,7 +39,6 @@ final class FindThemAllViewModel: ObservableObject {
 
     init(
         instrument: Instrument,
-        standing: PlayerStanding,
         hunt: FindThemAllHunt,
         clock: Clock,
         bonusStars: BonusStarKeeping,
@@ -49,7 +47,6 @@ final class FindThemAllViewModel: ObservableObject {
         playsNotesOnTap: @escaping () -> Bool
     ) {
         self.instrument = instrument
-        self.standing = standing
         self.hunt = hunt
         self.clock = clock
         self.bonusStars = bonusStars
@@ -107,14 +104,6 @@ final class FindThemAllViewModel: ObservableObject {
             secondsSpentFinding += clock.now().timeIntervalSince(since)
             askForNextNote()
         }
-    }
-
-    func skip() {
-        guard case .finding(let round, let since) = state else { return }
-        wrongTaps += round.targets.count - round.found.count
-        secondsSpentFinding += clock.now().timeIntervalSince(since)
-        lastWrongPosition = nil
-        askForNextNote()
     }
 
     func stop() {
