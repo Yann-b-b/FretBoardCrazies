@@ -7,8 +7,9 @@ extension FrameCatalogue {
     private static let sprintBestsOfThreeTwoAndOneStars = [30, 22, 15]
     private static let streakDays = 4
     private static let onTheNeck = FrameFixtureConfiguration.PathOptions(opensOnNeck: true)
-    private static let handsFreeChoiceWithNoStars = "Hands-free"
-    private static let touchChoiceWithNoStars = "Touch"
+    private static let instrumentBadge = "Instrument"
+    private static let handsFreeBadge = "Hands-free"
+    private static let touchBadge = "Touch"
 
     static let pathScenarios: [FrameScenario] = [
         FrameScenario(
@@ -134,16 +135,16 @@ extension FrameCatalogue {
             try walker.capture("mid", expect: "The left-handed neck, a mirror image: the nut and the open strings at the right, fret 12 at the left, the 'Bosses' pills at the left end, speed-coloured names on F, G and A of the lowest string and B, C and D of the A string reading from right to left, the legend strip under the board, the accent outlines on frets 7 to 12 of the lowest string in the left half; the flip panel still at the far right")
         },
         FrameScenario(name: "path-mediums", mode: .instrument, fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
-            try walker.capture("instrument", expect: "The Path of a player who chose the instrument: the Sprint card titled 'Sprint' with a 'WITH Instrument' chip carrying an up-and-down chevron at the right end of the title's row, neither touching the title nor clipped by the card, the caption 'See the note, play it on your instrument, for one minute. 8, 11, and 15 right earn the stars.' in full, and a wide accent 'Sprint' button with a bolt; the stage 1 card 'Open strings' with three star outlines, six chips E A D G B E, a 'Free play' button and lines beside it saying to learn 5 or sprint 8 to finish; both cards ending above the bottom of the screen")
-            try walker.tapButton("With", effect: .shows(handsFreeChoiceWithNoStars))
-            try walker.capture("menu", after: FrameWalkTiming.systemChromeFadedSeconds, expect: "The sprint menu open over the Sprint card, three choices in this order, each on one line with its icon and '0 of 3 stars' in smaller type under it: 'Instrument' ticked, 'Hands-free' with an ear, 'Touch'; no title wrapped onto a second line and the whole menu on screen")
-            try walker.tapButton(handsFreeChoiceWithNoStars, effect: .hides(handsFreeChoiceWithNoStars))
-            try walker.capture("hands-free", expect: "The menu closed and the chip now reading 'WITH Hands-free' in full on the title's row; the caption 'Hear the note, play it without looking, for one minute. 6, 9, and 12 right earn the stars.'; the stage 1 card now saying to learn 5 or sprint 6 to finish, still with three star outlines; the trail's stops unchanged with three star outlines each")
+            try walker.capture("instrument", expect: "The Path of a player who chose the instrument: on the trail the selected stage 1 stop carries a small round accent badge with a guitar on its upper right corner, and under the stop two small round paper badges outlined in the accent colour, an ear at the left of the stop's three star outlines and a pointing hand at their right, none of them covering Riff, the stars, the stop's name or the next stop; the Sprint card titled 'Instrument sprint' with no chip and no menu, the caption 'See the note, play it on your instrument, for one minute. 8, 11, and 15 right earn the stars.' in full, and a wide accent 'Sprint' button with a bolt; the stage 1 card 'Open strings' with three star outlines, six chips E A D G B E, a 'Free play' button and lines beside it saying to learn 5 or sprint 8 to finish; both cards ending above the bottom of the screen")
+            try walker.tapButton(handsFreeBadge, effect: .shows(instrumentBadge))
+            try walker.capture("hands-free", expect: "The ear badge has moved up to the stop's upper right corner, filled in the accent colour, and the two badges under the stop are now a guitar at the left of the stars and a pointing hand at their right; the Sprint card titled 'Hands-free sprint' with the caption 'Hear the note, play it without looking, for one minute. 6, 9, and 12 right earn the stars.'; the stage 1 card now saying to learn 5 or sprint 6 to finish, still with three star outlines; the other stops unchanged with three star outlines each and no badges")
+            try walker.tapButton("Neck view", effect: .selectsTheButton)
+            try walker.capture("hands-free-neck", expect: "The neck map in place of the trail; the Sprint card titled 'Hands-free sprint' with two small round paper badges at the right end of the title's row, a guitar and a pointing hand, outlined in the accent colour, not touching the title and not clipped by the card")
+            try walker.tapButton("Trail view", effect: .selectsTheButton)
             try walker.tapButton("Sprint", effect: .shows("Start"))
             try walker.capture("hands-free-setup", expect: "Drill selected in the rail, title 'Hands-free sprint' in full, pill '1:00' and '0 / 6', no speed bar before the sprint starts, the sentence 'Stage 1 sprint: 60 seconds on its 6 notes. 6 right passes.' in full beside 'Free practice' and 'Back to the Path', the six open strings shown as round dots carrying their names E A D G B E, Start button")
             try walker.tapButton("Back to the Path", effect: .shows("Sprint"))
-            try walker.tapButton("With", effect: .shows(touchChoiceWithNoStars))
-            try walker.tapButton(touchChoiceWithNoStars, effect: .hides(touchChoiceWithNoStars))
+            try walker.tapButton(touchBadge, effect: .shows(handsFreeBadge))
             try walker.tapButton("Sprint", effect: .shows("Start"))
             try walker.capture("touch-setup", expect: "Title 'Touch sprint', pill '1:00' and '0 / 15', the sentence 'Stage 1 sprint: 60 seconds on its 6 notes. 15 right passes.' in full beside 'Free practice' and 'Back to the Path', the six open strings shown as round dots carrying their names, Start button")
             try walker.tapButton("Start", effect: .shows("End"))

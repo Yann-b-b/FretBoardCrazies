@@ -86,7 +86,15 @@ struct PathView: View {
     private var map: some View {
         switch mapStyle {
         case .trail:
-            PathMapView(progress: progress, medium: medium, instrument: instrument, selectedStageIndex: viewModel.selectedStageIndex, onSelect: viewModel.select)
+            PathMapView(
+                progress: progress,
+                medium: medium,
+                offeredMediums: offeredMediums,
+                instrument: instrument,
+                selectedStageIndex: viewModel.selectedStageIndex,
+                onSelect: viewModel.select,
+                onChooseMedium: { chosenMediumName = $0.rawValue }
+            )
                 .id(progress.furthestStage?.index)
         case .neck:
             NeckMapView(
@@ -286,12 +294,12 @@ struct PathView: View {
         let isLocked = progress.status(of: stage) == .locked
         return VStack(alignment: .leading, spacing: Spacing.small) {
             HStack(spacing: Spacing.small) {
-                Text(isLocked ? "Test out" : "Sprint")
+                Text(sprintCardTitle(isLocked: isLocked))
                     .font(Typeface.sectionTitle)
                     .foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
-                if offeredMediums.count > 1 {
-                    mediumMenu(for: stage)
+                if offeredMediums.count > 1, mapStyle == .neck {
+                    mediumSwitch(for: stage)
                 }
             }
             Text(sprintNote(for: stage, isLocked: isLocked))
@@ -312,32 +320,35 @@ struct PathView: View {
         .paperPanel()
     }
 
+    private func sprintCardTitle(isLocked: Bool) -> String {
+        let name = isLocked ? "Test out" : "Sprint"
+        return offeredMediums.count > 1 ? "\(medium.title) \(name.lowercased())" : name
+    }
+
+    private func mediumSwitch(for stage: PathStage) -> some View {
+        HStack(spacing: Spacing.small) {
+            ForEach(offeredMediums.filter { $0 != medium }) { alternative in
+                Button {
+                    chosenMediumName = alternative.rawValue
+                } label: {
+                    SprintMediumBadge(medium: alternative, role: .alternative)
+                        .frame(width: Sizing.tapTarget, height: SprintMediumBadge.alternativeSize)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(alternative.title)
+                .accessibilityValue("\(progress.stars(of: stage, in: alternative)) of \(PathStars.perSprint) stars")
+                .accessibilityHint("Sprint this stage with \(alternative.title)")
+            }
+        }
+        .sensoryFeedback(.selection, trigger: chosenMediumName)
+    }
+
     private func sprintNote(for stage: PathStage, isLocked: Bool) -> String {
         let scores = medium.starScores.map(String.init).formatted(.list(type: .and))
         let minute = offeredMediums.count > 1 ? "\(medium.summary), for one minute." : "One minute on this stage's \(stage.items.count) notes."
         return isLocked
             ? "\(minute) \(medium.passScore) right passes the stage early."
             : "\(minute) \(scores) right earn the stars."
-    }
-
-    private func mediumMenu(for stage: PathStage) -> some View {
-        Menu {
-            ForEach(offeredMediums) { offered in
-                Button {
-                    chosenMediumName = offered.rawValue
-                } label: {
-                    Text(offered.title)
-                    Text("\(progress.stars(of: stage, in: offered)) of \(PathStars.perSprint) stars")
-                    Image(systemName: offered == medium ? "checkmark" : offered.systemImage)
-                }
-                .accessibilityAddTraits(offered == medium ? .isSelected : [])
-            }
-        } label: {
-            SetupChip(title: "With", value: medium.title, horizontalPadding: Spacing.medium)
-        }
-        .buttonStyle(.plain)
-        .padding(.vertical, -Spacing.small)
-        .accessibilityIdentifier("sprint-medium")
-        .sensoryFeedback(.selection, trigger: chosenMediumName)
     }
 }

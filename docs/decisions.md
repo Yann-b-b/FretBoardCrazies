@@ -1879,3 +1879,22 @@ wording would change between free play and sprint of the same stage). Keeping th
 **Touches:** `SpokenPrompt.swift`, `HandsFreeCoordinator.swift`, `DrillViewModel.swift`,
 `DrillPromptView.swift`, `DrillView.swift`, `FrameWalker.swift` (reads the asked string from the
 prompt's identifier, since the label no longer always carries it), catalogue and tests.
+
+## 2026-12-31 — Sprint mediums are badges on the Path stop, not a menu; Ear mode and Find them all come next
+**Choice:** The "With" dropdown on the Sprint card is removed. On the trail, the selected stop
+carries the chosen medium as a small filled badge on its upper right corner, and the other two
+mediums as outlined badges either side of the stop's stars; tapping one makes it the chosen
+medium. In Neck view, which has no stop, the two alternatives sit in the Sprint card's title
+row. The card's title names the medium ("Hands-free sprint"). A player who chose tapping still
+has Touch only and sees no badges. The same run adds two Drill-tab modes, Find them all and Ear
+mode, one build of each, free, with their own progress. Interval finder waits for the run after;
+the owner wants it to include a circle-of-fifths wheel that can be shown and hidden.
+**Why:** The owner: the three modes should "appear as a little flower or whatever the sprite is
+just under the main one", "available to flip to", "it shouldn't be a dropdown"; "I like ear
+mode. I like find them all"; "No placement check".
+**Considered:** A row of three badges replacing the stop's stars (needs a taller trail panel,
+which moves every Path frame). Badges only in the Sprint card (not under the stop, which is what
+was asked).
+**Prompted by:** The owner's pick from the ideas sheet on 2026-12-31.
+**Touches:** `PathMapView.swift`, `PathView.swift`, `SprintMediumBadge.swift`, the
+`path-mediums` scenario.

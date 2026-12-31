@@ -46,9 +46,11 @@ struct PathMapLayout {
 struct PathMapView: View {
     let progress: PathProgress
     let medium: SprintMedium
+    let offeredMediums: [SprintMedium]
     let instrument: Instrument
     let selectedStageIndex: Int
     let onSelect: (PathStage) -> Void
+    let onChooseMedium: (SprintMedium) -> Void
 
     @EnvironmentObject private var notation: NotationSettings
 
@@ -59,6 +61,8 @@ struct PathMapView: View {
     private static let bossBadgePoints = 12
     private static let bossBadgeDepth = 0.14
     private static let lockedBossBadgeOpacity = 0.35
+    private static let gapBetweenAlternativeBadges: CGFloat = 50
+    private static let badgeTapMargin: CGFloat = 6
 
     private var layout: PathMapLayout { PathMapLayout(stageCount: progress.stages.count) }
     private var furthestIndex: Int? { progress.furthestStage?.index }
@@ -172,6 +176,38 @@ struct PathMapView: View {
         .accessibilityLabel(naming.spokenName(of: stage))
         .accessibilityValue("\(accessibilityStatus(status, learned: learned, of: stage.items.count)), \(PathStarRow.spoken(stars))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .overlay(alignment: .top) {
+            if isSelected, offeredMediums.count > 1 {
+                mediumBadges(for: stage, markerHeight: (PathMapLayout.markerSize + footprint) / 2)
+            }
+        }
+    }
+
+    private func mediumBadges(for stage: PathStage, markerHeight: CGFloat) -> some View {
+        let alternatives = offeredMediums.filter { $0 != medium }
+        let starRowCentre = markerHeight + Spacing.xSmall + PathMapLayout.starSize / 2
+        return ZStack(alignment: .top) {
+            SprintMediumBadge(medium: medium, role: .chosen)
+                .offset(x: PathMapLayout.markerSize / 2, y: -SprintMediumBadge.chosenSize / 4)
+                .accessibilityHidden(true)
+            HStack(spacing: Self.gapBetweenAlternativeBadges) {
+                ForEach(alternatives) { alternative in
+                    Button {
+                        onChooseMedium(alternative)
+                    } label: {
+                        SprintMediumBadge(medium: alternative, role: .alternative)
+                            .padding(Self.badgeTapMargin)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(-Self.badgeTapMargin)
+                    .accessibilityLabel(alternative.title)
+                    .accessibilityValue("\(progress.stars(of: stage, in: alternative)) of \(PathStars.perSprint) stars")
+                    .accessibilityHint("Sprint this stage with \(alternative.title)")
+                }
+            }
+            .offset(y: starRowCentre - SprintMediumBadge.alternativeSize / 2)
+        }
     }
 
     @ViewBuilder
