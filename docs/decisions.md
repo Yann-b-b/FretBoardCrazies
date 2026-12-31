@@ -2072,3 +2072,32 @@ can only be left with End; star farming through custom tunings is left for later
 feathers stay out of reach without Say it, as reach goals; the rest of the audit list is
 unfixed (placeholder paywall links, privacy page, Say it dead end, microphone left on after End,
 stray pitch readings, settings captions).
+
+## 2026-12-31 — By ear stops ask a small pool of notes that grows from the open strings
+**Choice:** A By ear stop no longer draws from its boss's whole set. Each stop has a pool of
+note names (`EarNotePool`): the two lowest open strings at the first stop (E and A on guitar),
+then the other open strings, then the remaining naturals, then the sharps, reaching all twelve
+at the last stop (2, 3, 4, 6, 7, 9, 10, 12 on guitar's eight stops). A note is asked at any
+place the Path has taught up to that boss, so octaves of the same name arrive as the Path
+goes on. The answer row shows only the pool's names. An "Open E" button (the lowest open
+string) plays a reference on demand, in the stops and in free practice, at no cost.
+**Why:** The owner found the stops too wide and asked for research. It found that adults
+rarely learn to name notes cold; what is supported is one or two remembered anchor pitches
+plus relative hearing, a small set that grows (the best-evidenced protocol went from 3 to 12
+pitches), semitone neighbours last, and a reference that can be replayed. Guitar teachers use
+the open strings as the anchors. The E-then-A order itself is inferred from teacher practice,
+not tested by any source found.
+**Considered:** Keeping the boss's notes and only capping how many are asked (no anchor, no
+order). A cadence before each question as functional ear trainers do (needs a key, which the
+app has no notion of). Playing the reference automatically before every question (slows a
+ten-question round; on demand is the common convention). Adding a note only once a score is
+reached (the stops are already gated by their bosses; a second gate was not asked for).
+**Prompted by:** The owner on 2026-12-31: "is it possible to curb the number of notes on a
+string? or maybe choose all the Es… Go searching with a research agent, then come back with
+an edit plan and work it into the game."
+**Touches:** `EarNotePool.swift` (new), `PathBonusStop.swift`, `EarDrillViewModel.swift`,
+`EarDrillView.swift`, `PathViewModel.swift`, `AppDependencyContainer+DrillModes.swift`;
+scenarios `ear`, `path-bonus-ear`, `path-bonus-ear-say`, `path-bonus-locked`. Open: with two
+answer buttons a guess is right half the time, so 6 of 10 for the first star is easy at the
+first stops; in a tuning whose Path has not yet taught a planned name the stop asks fewer;
+never heard on a phone.

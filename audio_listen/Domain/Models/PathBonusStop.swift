@@ -26,7 +26,7 @@ enum PathBonusMode: String, CaseIterable, Identifiable {
 
 struct PathBonusStop: Identifiable, Equatable {
     enum Kind: Equatable {
-        case byEar(items: [DrillItemKey])
+        case byEar(EarNotePool)
         case findThemAll(noteNames: [NoteName])
     }
 
@@ -90,7 +90,9 @@ extension GuidedPath {
 
     static func bonusStops(after stages: [PathStage], on instrument: Instrument) -> [PathBonusStop] {
         let bosses = stages.filter { $0.kind == .boss }
-        let earStops = bosses.map { PathBonusStop(kind: .byEar(items: $0.items), boss: $0) }
+        let earStops = bosses.enumerated().map { ordinal, boss in
+            PathBonusStop(kind: .byEar(EarNotePool.forStop(ordinal, of: bosses.count, after: boss, in: stages, on: instrument)), boss: boss)
+        }
         let findStops = [naturalNotes, sharpsAndFlats].compactMap { noteNames -> PathBonusStop? in
             guard let boss = firstBoss(in: stages, byWhichEveryPlaceIsTaughtOf: noteNames, on: instrument) else { return nil }
             return PathBonusStop(kind: .findThemAll(noteNames: noteNames), boss: boss)

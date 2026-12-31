@@ -142,12 +142,12 @@ struct ContentView: View {
     @ViewBuilder
     private func bonusDrill(_ run: PathBonusRun) -> some View {
         switch run.stop.kind {
-        case .byEar(let items):
+        case .byEar(let pool):
             EarDrillView(
                 viewModel: container.makeEarDrillViewModel(bonusRun: run),
                 allowedStringsStore: container.allowedStringsStore,
                 allowedNoteNamesStore: container.allowedNoteNamesStore,
-                bonus: bonusFocus(for: run, heatmap: heatmap(of: items))
+                bonus: bonusFocus(for: run, heatmap: heatmap(of: pool.items))
             )
             .id(run.id)
         case .findThemAll(let noteNames):

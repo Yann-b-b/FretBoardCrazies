@@ -183,8 +183,16 @@ struct EarDrillView: View {
             .layoutPriority(1)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("\(Self.promptIdentifierPrefix)\(prompt.string)-note-\(prompt.targetNote.name.rawValue)")
-            Button(action: viewModel.hearAgain) {
-                Label("Hear again", systemImage: "speaker.wave.2.fill")
+            HStack(spacing: Spacing.small) {
+                if let reference = viewModel.referenceNote {
+                    Button(action: viewModel.hearTheReference) {
+                        Label("Open \(reference.name.displayName(style: notation.style))", systemImage: "tuningfork")
+                    }
+                    .accessibilityHint("Plays the lowest open string to compare with")
+                }
+                Button(action: viewModel.hearAgain) {
+                    Label("Hear again", systemImage: "speaker.wave.2.fill")
+                }
             }
             .buttonStyle(.sticker(.quiet))
             .disabled(isAnswered)
@@ -208,7 +216,7 @@ struct EarDrillView: View {
             )
         } else {
             NoteAnswerPad(
-                choices: NoteName.allCases,
+                choices: viewModel.answerChoices,
                 wrongAnswers: viewModel.wrongAnswers,
                 rightAnswer: isAnswered ? prompt.targetNote.name : nil,
                 isHearingSpokenAnswers: viewModel.isHearingSpokenAnswers,

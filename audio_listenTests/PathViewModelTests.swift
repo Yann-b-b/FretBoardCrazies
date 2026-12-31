@@ -218,10 +218,10 @@ struct PathViewModelTests {
     @Test func aBonusRunSaysHowItsStarsAreEarned() throws {
         let viewModel = makeViewModel()
         let earStop = try #require(viewModel.bonus.stops.first)
-        let run = viewModel.bonusRun(for: earStop, in: .earBySaying)
+        let run = viewModel.bonusRun(for: earStop, in: .earBySaying, style: .letters)
         #expect(run.title == "By ear")
-        #expect(run.detail == "Hear a note from the boss's 8, then say its name. 6, 8, and 10 of 10 right first time earn the stars.")
+        #expect(run.detail == "Hear E or A, then say its name. 6, 8, and 10 of 10 right first time earn the stars.")
         let findStop = try #require(viewModel.bonus.stops.first { $0.modes == [.findThemAll] })
-        #expect(viewModel.bonusRun(for: findStop, in: .findThemAll).detail == "Tap every place of 7 notes, one note at a time. Stars for finishing, for 2 wrong taps or fewer, and for none inside 63 seconds.")
+        #expect(viewModel.bonusRun(for: findStop, in: .findThemAll, style: .letters).detail == "Tap every place of 7 notes, one note at a time. Stars for finishing, for 2 wrong taps or fewer, and for none inside 63 seconds.")
     }
 }

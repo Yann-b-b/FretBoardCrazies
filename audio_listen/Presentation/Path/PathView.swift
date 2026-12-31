@@ -430,13 +430,13 @@ struct PathView: View {
                     .accessibilityValue(PathStarRow.spoken(bonus.stars(of: bonusStop, in: otherMode), kind: .bonus))
                 }
             }
-            Text(PathViewModel.rules(of: bonusStop, in: mode))
+            Text(PathViewModel.rules(of: bonusStop, in: mode, style: notation.style))
                 .font(Typeface.caption)
                 .foregroundStyle(Palette.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button {
-                onStartBonus(viewModel.bonusRun(for: bonusStop, in: mode))
+                onStartBonus(viewModel.bonusRun(for: bonusStop, in: mode, style: notation.style))
             } label: {
                 Label(isOpen ? "Start" : "Locked", systemImage: isOpen ? mode.systemImage : "lock.fill")
             }

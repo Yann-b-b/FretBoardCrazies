@@ -79,16 +79,24 @@ final class PathViewModel: ObservableObject {
         progress.isComplete(bonusStop.boss)
     }
 
-    func bonusRun(for bonusStop: PathBonusStop, in mode: PathBonusMode) -> PathBonusRun {
-        PathBonusRun(stop: bonusStop, mode: mode, title: bonusStop.title, detail: Self.rules(of: bonusStop, in: mode))
+    func bonusRun(for bonusStop: PathBonusStop, in mode: PathBonusMode, style: NotationStyle) -> PathBonusRun {
+        PathBonusRun(stop: bonusStop, mode: mode, title: bonusStop.title, detail: Self.rules(of: bonusStop, in: mode, style: style))
     }
 
-    static func rules(of bonusStop: PathBonusStop, in mode: PathBonusMode) -> String {
+    static let mostNoteNamesSpeltOut = 5
+
+    static func heardNotes(of pool: EarNotePool, style: NotationStyle) -> String {
+        if pool.noteNames.count == NoteName.allCases.count { return "any of the twelve notes" }
+        guard pool.noteNames.count <= mostNoteNamesSpeltOut else { return "one of \(pool.noteNames.count) notes" }
+        return pool.noteNames.map { $0.displayName(style: style) }.formatted(.list(type: .or))
+    }
+
+    static func rules(of bonusStop: PathBonusStop, in mode: PathBonusMode, style: NotationStyle) -> String {
         switch bonusStop.kind {
-        case .byEar(let items):
+        case .byEar(let pool):
             let answer = mode == .earBySaying ? "say" : "pick"
             let scores = BonusStars.earRightFirstTimeForEachStar.map(String.init).formatted(.list(type: .and))
-            return "Hear a note from the boss's \(items.count), then \(answer) its name. \(scores) of \(BonusStars.earQuestionCount) right first time earn the stars."
+            return "Hear \(heardNotes(of: pool, style: style)), then \(answer) its name. \(scores) of \(BonusStars.earQuestionCount) right first time earn the stars."
         case .findThemAll(let noteNames):
             let seconds = Int(BonusStars.secondsAllowedForThreeStars(noteCount: noteNames.count))
             return "Tap every place of \(noteNames.count) notes, one note at a time. Stars for finishing, for \(BonusStars.mostWrongTapsForTwoStars) wrong taps or fewer, and for none inside \(seconds) seconds."
@@ -97,7 +105,7 @@ final class PathViewModel: ObservableObject {
 
     static func purpose(of bonusStop: PathBonusStop) -> String {
         switch bonusStop.kind {
-        case .byEar: "Name the boss's notes by sound: a second way to remember them."
+        case .byEar: "Name notes by sound, starting from the open strings and adding a few at each stop."
         case .findThemAll: "Every place of one note, on every string: the neck as one map."
         }
     }

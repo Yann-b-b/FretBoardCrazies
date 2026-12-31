@@ -18,9 +18,11 @@ extension AppDependencyContainer {
     @MainActor
     func makeEarDrillViewModel(bonusRun: PathBonusRun?) -> EarDrillViewModel {
         let instrument = currentInstrument
+        var round: EarBonusRound?
         var roundItems: [DrillItemKey]?
-        if case .byEar(let items) = bonusRun?.stop.kind {
-            roundItems = items
+        if let bonusRun, case .byEar(let pool) = bonusRun.stop.kind {
+            round = EarBonusRound(stopID: bonusRun.stop.id, mode: bonusRun.mode, questionCount: BonusStars.earQuestionCount, noteNames: pool.noteNames)
+            roundItems = pool.items
         }
         return EarDrillViewModel(
             instrument: instrument,
@@ -35,7 +37,7 @@ extension AppDependencyContainer {
             spokenNotes: LaunchOverrides.current.makeSpokenNoteListener(LaunchOverrides.current.microphonePermission),
             questionSound: LaunchOverrides.current.questionSoundSession,
             spokenAnswerStore: SpokenAnswerStore(),
-            round: bonusRun.map { EarBonusRound(stopID: $0.stop.id, mode: $0.mode, questionCount: BonusStars.earQuestionCount) },
+            round: round,
             bonusStars: bonusStarStore
         )
     }

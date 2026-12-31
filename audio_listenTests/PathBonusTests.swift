@@ -7,12 +7,52 @@ struct PathBonusStopTests {
     private var stages: [PathStage] { GuidedPath.stages(for: guitar) }
     private var stops: [PathBonusStop] { GuidedPath.bonusStops(after: stages, on: guitar) }
 
-    @Test func everyBossIsFollowedByAByEarStopOnItsOwnNotes() {
+    private var earPools: [EarNotePool] {
+        stops.compactMap { stop in
+            if case .byEar(let pool) = stop.kind { return pool }
+            return nil
+        }
+    }
+
+    @Test func everyBossIsFollowedByAByEarStop() {
         let bosses = stages.filter { $0.kind == .boss }
         let earStops = stops.filter { $0.modes == [.earByTapping, .earBySaying] }
         #expect(earStops.map(\.boss) == bosses)
-        for stop in earStops {
-            #expect(stop.kind == .byEar(items: stop.boss.items))
+    }
+
+    @Test func theFirstEarStopAsksTheTwoLowestOpenStringsAndTheLastAsksAllTwelve() {
+        #expect(earPools[0].noteNames == [.e, .a])
+        #expect(Set(earPools[0].items) == [DrillItemKey(noteName: .e, string: 6), DrillItemKey(noteName: .e, string: 1), DrillItemKey(noteName: .a, string: 6), DrillItemKey(noteName: .a, string: 5)])
+        #expect(Set(earPools.last!.noteNames) == Set(NoteName.allCases))
+    }
+
+    @Test func earNotesWalkOutFromTheOpenStringsThenTheOtherNaturalsThenTheSharps() {
+        #expect(EarNotePool.noteNames(walkingOutFromTheOpenStringsOf: guitar) == [.e, .a, .d, .g, .b, .c, .f, .aSharp, .dSharp, .gSharp, .cSharp, .fSharp])
+        #expect(earPools.map(\.noteNames.count) == [2, 3, 4, 6, 7, 9, 10, 12])
+    }
+
+    @Test func eachEarStopKeepsTheNotesOfTheOneBeforeAndOnlyAsksPlacesThePathHasTaught() {
+        for (earlier, later) in zip(earPools, earPools.dropFirst()) {
+            #expect(Set(earlier.noteNames).isSubset(of: later.noteNames))
+            #expect(Set(earlier.items).isSubset(of: later.items))
+        }
+        for (stop, pool) in zip(stops.filter { $0.modes.contains(.earByTapping) }, earPools) {
+            let taught = Set(stages.prefix(through: stop.boss.index).flatMap(\.items))
+            #expect(Set(pool.items).isSubset(of: taught))
+        }
+    }
+
+    @Test func everyEarStopOfEveryTuningHearsEachOfItsNotesSomewhere() {
+        for instrument in Instruments.all {
+            for tuning in Tunings.common(for: instrument) {
+                let retuned = instrument.retuned(to: tuning)
+                let stages = GuidedPath.stages(for: retuned)
+                for stop in GuidedPath.bonusStops(after: stages, on: retuned) {
+                    guard case .byEar(let pool) = stop.kind else { continue }
+                    #expect(pool.noteNames.count >= EarNotePool.fewestNoteNames, "\(retuned.id) \(stop.id)")
+                    #expect(Set(pool.items.map(\.noteName)) == Set(pool.noteNames), "\(retuned.id) \(tuning) \(stop.id)")
+                }
+            }
         }
     }
 

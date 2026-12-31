@@ -288,7 +288,7 @@ private struct EarDrill {
             spokenNotes: spoken,
             questionSound: questionSound,
             spokenAnswerStore: spokenAnswerStore,
-            round: mode.map { EarBonusRound(stopID: Self.stopID, mode: $0, questionCount: questionCount) },
+            round: mode.map { EarBonusRound(stopID: Self.stopID, mode: $0, questionCount: questionCount, noteNames: [.a, .e]) },
             bonusStars: bonusStars
         )
     }
@@ -315,6 +315,21 @@ private struct EarRoundIsNotFinished: Error {}
 
 @MainActor
 struct EarBonusRoundTests {
+    @Test func aRoundOffersOnlyItsOwnNotesAndFreePracticeOffersAllTwelve() {
+        #expect(EarDrill(roundAnsweredBy: .earByTapping).viewModel.answerChoices == [.e, .a])
+        #expect(EarDrill().viewModel.answerChoices == NoteName.allCases)
+    }
+
+    @Test func theReferenceIsTheLowestOpenStringAndSoundsOnlyWhileAQuestionIsOpen() async throws {
+        let drill = EarDrill()
+        drill.viewModel.hearTheReference()
+        #expect(drill.player.played.isEmpty)
+        await drill.viewModel.start()
+        drill.viewModel.hearTheReference()
+        #expect(drill.player.played.last == guitar.note(at: 6, fret: 0))
+        #expect(drill.viewModel.wrongAnswers.isEmpty)
+    }
+
     @Test func theRoundEndsAfterItsQuestionsWithStarsForRightFirstTime() async throws {
         let drill = EarDrill(roundAnsweredBy: .earByTapping, questionCount: BonusStars.earQuestionCount)
         await drill.viewModel.start()

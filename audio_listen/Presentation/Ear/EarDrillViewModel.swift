@@ -19,6 +19,7 @@ struct EarBonusRound: Equatable {
     let stopID: String
     let mode: PathBonusMode
     let questionCount: Int
+    let noteNames: [NoteName]
 
     var isAnsweredOnlyBySpeaking: Bool { mode == .earBySaying }
 }
@@ -141,6 +142,18 @@ final class EarDrillViewModel: ObservableObject {
     func hearAgain() {
         guard case .asked(let prompt, _) = state else { return }
         notePlayer.play(prompt.targetNote, on: instrument)
+    }
+
+    var answerChoices: [NoteName] {
+        guard let round else { return NoteName.allCases }
+        return NoteName.allCases.filter(round.noteNames.contains)
+    }
+
+    var referenceNote: Note? { instrument.lowestOpenNote }
+
+    func hearTheReference() {
+        guard case .asked = state, let referenceNote else { return }
+        notePlayer.play(referenceNote, on: instrument)
     }
 
     func answer(_ name: NoteName) {

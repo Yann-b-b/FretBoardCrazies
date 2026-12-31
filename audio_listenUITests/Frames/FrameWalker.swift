@@ -213,7 +213,11 @@ final class FrameWalker {
     }
 
     func pickAWrongNoteForTheNoteHeard() throws {
-        let button = try noteAnswerButton(semitone: (try readEarAnswer() + 2) % 12)
+        let answer = try readEarAnswer()
+        let wrongButtons = (0..<12).filter { $0 != answer }.map { app.buttons["\(Self.noteAnswerIdentifierPrefix)\($0)"] }
+        guard let button = wrongButtons.first(where: \.exists) else {
+            throw FrameWalkError.missingElement("a wrong answer button in scenario \(scenario.name)")
+        }
         try perform("Picking a wrong note by ear", { button.tap() }, until: try pictureChange())
     }
 
