@@ -61,6 +61,8 @@ struct PathMapView: View {
     private static let bossBadgePoints = 12
     private static let bossBadgeDepth = 0.14
     private static let lockedBossBadgeOpacity = 0.35
+    private static let doneSignAsset = "path-stage-done"
+    private static let notYetDoneSignAsset = "path-stage-current"
     private static let gapBetweenGhostSigns: CGFloat = 58
     private static let ghostTapMargin: CGFloat = 4
     private static let ghostLift: CGFloat = 7
@@ -191,7 +193,8 @@ struct PathMapView: View {
     private func mediumBadges(for stage: PathStage, markerHeight: CGFloat) -> some View {
         let alternatives = offeredMediums.filter { $0 != medium }
         let starRowCentre = markerHeight + Spacing.xSmall + PathMapLayout.starSize / 2
-        let sign = markerAsset(for: stage, status: progress.status(of: stage))
+        let status = progress.status(of: stage)
+        let sign = status == .complete ? Self.notYetDoneSignAsset : markerAsset(for: stage, status: status)
         return ZStack(alignment: .top) {
             SprintMediumBadge(medium: medium)
                 .offset(x: PathMapLayout.markerSize / 2, y: -SprintMediumBadge.size / 4)
@@ -203,7 +206,7 @@ struct PathMapView: View {
                     } label: {
                         SprintMediumGhostSign(
                             medium: alternative,
-                            signAsset: sign,
+                            signAsset: progress.stars(of: stage, in: alternative) > 0 ? Self.doneSignAsset : sign,
                             stars: progress.stars(of: stage, in: alternative),
                             badgeSide: alternative == alternatives.first ? .leading : .trailing
                         )
@@ -243,8 +246,8 @@ struct PathMapView: View {
 
     private func markerAsset(for stage: PathStage, status: PathStageStatus) -> String {
         switch status {
-        case .complete: "path-stage-done"
-        case .current: "path-stage-current"
+        case .complete: Self.doneSignAsset
+        case .current: Self.notYetDoneSignAsset
         case .open: "path-stage-open"
         case .locked: "path-stage-locked"
         }

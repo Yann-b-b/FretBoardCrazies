@@ -156,9 +156,9 @@ extension FrameCatalogue {
             fixture: FrameFixtureConfiguration(startingTab: .path, path: .init(sprintBestsFromStageOne: [22]))
         ) { walker in
             try walker.tapButton("Stage 1", effect: .changesThePicture)
-            try walker.capture("touch-has-two-stars", expect: "The Path of a player who chose the instrument and has scored two stars on stage 1 by touch only, with stage 1 selected again: the stop's own three stars are outlines, since nothing is scored on the instrument yet; under the hazy signpost with the pointing-hand badge sit three tiny faded stars, the first two filled amber and the third an outline; under the hazy signpost with the ear badge three tiny faded outlines; none of the tiny stars touches the stop's name or the big stars; Riff stands on the far side of stage 2's stop, clear of stage 1's signs")
+            try walker.capture("touch-has-two-stars", expect: "The Path of a player who chose the instrument and has scored two stars on stage 1 by touch only, with stage 1 selected again: the stop's own three stars are outlines, since nothing is scored on the instrument yet; the hazy sign with the pointing-hand badge is the gold star medal, since touch is done, and the hazy sign with the ear badge is still the orange signpost, since hands-free is not; under the pointing-hand one sit three tiny faded stars, the first two filled amber and the third an outline; under the hazy signpost with the ear badge three tiny faded outlines; none of the tiny stars touches the stop's name or the big stars; Riff stands on the far side of stage 2's stop, clear of stage 1's signs")
             try walker.tapButton("Neck view", effect: .selectsTheButton)
-            try walker.capture("neck", expect: "In the Sprint card's title row the two hazy signposts each with three tiny faded stars under them, two filled amber under the pointing-hand one, inside the card and clear of the caption below")
+            try walker.capture("neck", expect: "In the Sprint card's title row a hazy orange signpost with the ear badge and a hazy gold star medal with the pointing-hand badge, each with three tiny faded stars under them, two filled amber under the pointing-hand one, inside the card and clear of the caption below")
         },
         FrameScenario(
             name: "path-ukulele",
