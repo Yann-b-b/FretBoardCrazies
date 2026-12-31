@@ -62,6 +62,7 @@ struct FrameFixtureConfiguration: Encodable {
     var showsTouches = false
     var nameNoteOnly = false
     var microphone = Microphone.granted
+    var spokenAnswersRefused = false
     var pitches: [ScriptedPitch] = []
     var leftHanded = false
     var tuning: String?

@@ -47,7 +47,7 @@ struct EarDrillView: View {
                 beltPulse: false,
                 beltBurst: false
             )
-            if let error = viewModel.errorMessage, !viewModel.isMicrophoneAccessDenied {
+            if let error = viewModel.errorMessage {
                 Text(error)
                     .font(Typeface.body)
                     .foregroundStyle(Palette.accent)
@@ -70,7 +70,7 @@ struct EarDrillView: View {
             if case .success = new { return .success }
             return nil
         }
-        .sensoryFeedback(trigger: viewModel.lastWrongPosition) { _, wrongPosition in wrongPosition == nil ? nil : .error }
+        .sensoryFeedback(trigger: viewModel.wrongAnswers) { _, wrongAnswers in wrongAnswers.isEmpty ? nil : .error }
     }
 
     @ViewBuilder
@@ -99,13 +99,9 @@ struct EarDrillView: View {
         )
         FretboardView(minHeight: fretboardMinHeight, instrument: instrument)
             .frame(maxHeight: fretboardMaxHeight)
-            .overlay {
-                if viewModel.isMicrophoneAccessDenied {
-                    MicrophoneAccessNotice()
-                        .padding(Spacing.large)
-                }
-            }
-        Button(action: viewModel.start) {
+        Button {
+            Task { await viewModel.start() }
+        } label: {
             Label("Start", systemImage: "play.fill")
         }
         .buttonStyle(.sticker)
@@ -113,7 +109,7 @@ struct EarDrillView: View {
         .disabled(allowedStrings.isEmpty)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .leading) {
-            Text("The app plays a note. Find it on the glowing string.")
+            Text("The app plays a note on the glowing string. Name it.")
                 .font(Typeface.caption)
                 .foregroundStyle(Palette.inkSoft)
                 .lineLimit(2)
@@ -140,7 +136,7 @@ struct EarDrillView: View {
                         .font(Typeface.display(promptNoteSize))
                         .foregroundStyle(Palette.accent)
                 } else {
-                    Text("Which note?")
+                    Text("Name the note")
                         .font(Typeface.screenTitle)
                         .foregroundStyle(Palette.ink)
                 }
@@ -151,7 +147,7 @@ struct EarDrillView: View {
             .fixedSize()
             .layoutPriority(1)
             .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("\(Self.promptIdentifierPrefix)\(prompt.string)-fret-\(position(of: prompt)?.fret ?? 0)")
+            .accessibilityIdentifier("\(Self.promptIdentifierPrefix)\(prompt.string)-note-\(prompt.targetNote.name.rawValue)")
             Button(action: viewModel.hearAgain) {
                 Label("Hear again", systemImage: "speaker.wave.2.fill")
             }
@@ -165,19 +161,45 @@ struct EarDrillView: View {
             highlightedString: prompt.string,
             highlightedPosition: isAnswered ? position(of: prompt) : nil,
             revealLabel: isAnswered ? noteName : nil,
-            onTap: !isAnswered && viewModel.answersByTapping ? { viewModel.tap($0) } : nil,
-            wrongPosition: isAnswered ? nil : viewModel.lastWrongPosition,
             minHeight: fretboardMinHeight,
             instrument: instrument
         )
         .frame(maxHeight: fretboardMaxHeight)
+        NoteAnswerPad(
+            choices: viewModel.answerChoices,
+            wrongAnswers: viewModel.wrongAnswers,
+            rightAnswer: isAnswered ? prompt.targetNote.name : nil,
+            isHearingSpokenAnswers: viewModel.isHearingSpokenAnswers,
+            onChoose: viewModel.answer,
+            onToggleSpokenAnswers: { Task { await viewModel.toggleSpokenAnswers() } }
+        )
         DrillControlRow(
             onSkip: viewModel.skip,
             onEnd: viewModel.stop,
             onNext: viewModel.next,
             showsNext: isAnswered
         ) {
-            DrillListeningStatus(touchMode: viewModel.answersByTapping, detectedNote: viewModel.detectedNote)
+            if !isAnswered {
+                answerHint
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var answerHint: some View {
+        if let problem = viewModel.spokenAnswerProblem {
+            Text(problem)
+                .font(Typeface.caption)
+                .foregroundStyle(Palette.accent)
+                .lineLimit(2)
+        } else if viewModel.isHearingSpokenAnswers {
+            Label("Say the note, or pick it", systemImage: "mic.fill")
+                .font(Typeface.body)
+                .foregroundStyle(Palette.inkSoft)
+        } else {
+            Label("Pick the note you hear", systemImage: "hand.tap.fill")
+                .font(Typeface.body)
+                .foregroundStyle(Palette.inkSoft)
         }
     }
 
@@ -187,7 +209,7 @@ struct EarDrillView: View {
 
     private func companionExpression(isAnswered: Bool) -> CompanionExpression {
         if isAnswered { return .cheer }
-        return viewModel.lastWrongPosition == nil ? .idle : .oops
+        return viewModel.wrongAnswers.isEmpty ? .idle : .oops
     }
 
     private func chooseStrings(_ strings: Set<Int>) {

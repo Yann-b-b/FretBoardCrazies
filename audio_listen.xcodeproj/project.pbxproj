@@ -417,6 +417,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIRequiresFullScreen = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "FretBoardMastery listens through the microphone to hear the notes you play on your instrument. Audio is analysed on your device in real time and is never recorded, stored, or sent anywhere.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "FretBoardMastery turns the note names you say into answers. Speech is recognised on your device and is never recorded, stored, or sent anywhere.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -459,6 +460,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIRequiresFullScreen = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "FretBoardMastery listens through the microphone to hear the notes you play on your instrument. Audio is analysed on your device in real time and is never recorded, stored, or sent anywhere.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "FretBoardMastery turns the note names you say into answers. Speech is recognised on your device and is never recorded, stored, or sent anywhere.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;

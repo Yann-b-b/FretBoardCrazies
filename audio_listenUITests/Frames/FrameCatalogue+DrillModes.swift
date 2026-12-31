@@ -20,21 +20,27 @@ extension FrameCatalogue {
             try walker.tapButton("Next", effect: .changesThePicture)
             try walker.capture("next-note", expect: "A different note asked, the fretboard empty again, the counter '0 of 6', no 'New best!', Skip and End only")
         },
-        FrameScenario(name: "ear-touch") { walker in
+        FrameScenario(name: "ear") { walker in
             try walker.tapButton("By ear", effect: .selectsTheButton)
-            try walker.capture("setup", expect: "Title 'By ear'; the usual setup row with the quest strip and the 'STRINGS Low E' and 'NOTE All notes' chips; an empty fretboard; in the bottom row the line 'The app plays a note. Find it on the glowing string.' at the left in small type on at most two lines, Start in the middle and the switch at the right with 'By ear' filled, none of the three touching")
+            try walker.capture("setup", expect: "Title 'By ear'; the usual setup row with the quest strip and the 'STRINGS Low E' and 'NOTE All notes' chips; an empty fretboard; in the bottom row the line 'The app plays a note on the glowing string. Name it.' at the left in small type on at most two lines, Start in the middle and the switch at the right with 'By ear' filled, none of the three touching")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("asked", expect: "'Which note?' followed by 'on string 6' in the middle of the row under the header, with no note letter anywhere, small Riff at the left end of that row and a 'Hear again' button with a speaker icon at its right end, in full; the lowest string glowing; in the bottom row the hand icon and 'Tap the note on the fretboard', then Skip and End, no Next")
-            try walker.tapAWrongFretForTheNoteHeard()
-            try walker.capture("wrong-tap", expect: "A miss-coloured marker on the tapped fret of the lowest string, still no note letter, 'Which note?' unchanged, Riff with raised brows and a sweat drop")
-            try walker.tapTheNoteHeard()
-            try walker.captureWhileCorrect("correct", expect: "The note's letter now showing large in the accent colour before 'on string 6', an accent marker with the same letter on the right fret, Riff cheering with 'Correct!' over a reaction time at the left of the prompt row, 'Hear again' greyed, and Skip, End and Next in the bottom row")
+            try walker.capture("asked", expect: "'Name the note' followed by 'on string 6' in the middle of the row under the header, with no note letter there, small Riff at the left end of that row and a 'Hear again' button with a speaker icon at its right end, in full; the lowest string glowing on a fretboard with no marker; under the fretboard one row of twelve equal note buttons from C to B, every label readable in full, then a 'Say it' pill with a crossed-out microphone, unfilled; in the bottom row a hand icon with 'Pick the note you hear', then Skip and End, no Next; nothing clipped at the bottom of the screen")
+            try walker.pickAWrongNoteForTheNoteHeard()
+            try walker.capture("wrong-answer", expect: "One of the twelve note buttons filled in the miss colour with a light label, the other eleven unchanged, still no note letter in the prompt and no marker on the fretboard, Riff with raised brows and a sweat drop")
+            try walker.pickTheNoteHeard()
+            try walker.captureWhileCorrect("correct", expect: "The note's letter large in the accent colour before 'on string 6', an accent marker with the same letter on the right fret of the lowest string, the matching note button filled in the accent colour and the earlier wrong one still in the miss colour, Riff cheering with 'Correct!' over a reaction time at the left of the prompt row, 'Hear again' greyed, no hint at the left of the bottom row, and Skip, End and Next")
         },
-        FrameScenario(name: "ear-mic", mode: .instrument) { walker in
+        FrameScenario(name: "ear-voice") { walker in
             try walker.tapButton("By ear", effect: .selectsTheButton)
-            try walker.capture("setup", expect: "Title 'By ear' for a player who chose the instrument: the setup row with the quest strip and the Strings and Note chips but no round ear button, an empty fretboard, the line about the app playing a note at the left of the bottom row, Start, and the switch with 'By ear' filled")
             try walker.tapButton("Start", effect: .shows("End"))
-            try walker.capture("listening", expect: "'Which note?' followed by 'on string 6' with no note letter, the lowest string glowing, 'Hear again' at the right of the prompt row; in the bottom row a waveform icon with 'Detected' and a dash, as in the instrument drill, then Skip and End")
+            try walker.tapButton("Say it", effect: .selectsTheButton)
+            try walker.capture("listening", expect: "The 'Say it' pill at the end of the note-button row filled in the accent colour with an open microphone, the twelve note buttons still there, and in the bottom row a microphone icon with 'Say the note, or pick it'")
+        },
+        FrameScenario(name: "ear-voice-refused", fixture: FrameFixtureConfiguration(spokenAnswersRefused: true)) { walker in
+            try walker.tapButton("By ear", effect: .selectsTheButton)
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.tapButton("Say it", effect: .changesThePicture)
+            try walker.capture("refused", expect: "The 'Say it' pill unfilled with a crossed-out microphone; at the left of the bottom row, in the accent colour and in full on at most two lines, 'To answer by voice, turn on Microphone and Speech Recognition for FretBoardMastery in Settings.', not touching Skip; the twelve note buttons still usable")
         }
     ]
 }

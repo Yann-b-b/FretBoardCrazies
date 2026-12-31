@@ -180,35 +180,41 @@ final class FrameWalker {
     }
 
     private static let earPromptIdentifierPrefix = "ear-prompt-string-"
+    private static let noteAnswerIdentifierPrefix = "note-answer-"
     private static let findThemAllPromptIdentifier = "find-them-all-prompt"
 
-    private func readEarAnswer() throws -> (string: Int, fret: Int) {
+    private func readEarAnswer() throws -> Int {
         let prompt = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", Self.earPromptIdentifierPrefix))
             .firstMatch
         guard prompt.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
             throw FrameWalkError.missingElement("by-ear prompt in scenario \(scenario.name)")
         }
-        let numbers = prompt.identifier.dropFirst(Self.earPromptIdentifierPrefix.count).components(separatedBy: "-fret-").compactMap { Int($0) }
-        guard numbers.count == 2 else { throw FrameWalkError.unreadablePrompt(prompt.identifier) }
-        return (numbers[0], numbers[1])
+        guard let semitone = prompt.identifier.components(separatedBy: "-note-").last.flatMap({ Int($0) }) else {
+            throw FrameWalkError.unreadablePrompt(prompt.identifier)
+        }
+        return semitone
     }
 
-    func tapTheNoteHeard() throws {
-        let answer = try readEarAnswer()
+    private func noteAnswerButton(semitone: Int) throws -> XCUIElement {
+        let button = app.buttons["\(Self.noteAnswerIdentifierPrefix)\(semitone)"]
+        guard button.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
+            throw FrameWalkError.missingElement("answer button \(semitone) in scenario \(scenario.name)")
+        }
+        return button
+    }
+
+    func pickTheNoteHeard() throws {
+        let button = try noteAnswerButton(semitone: try readEarAnswer())
         let success = successStatus
-        try perform("Tapping the note heard", { try tapFret(answer.fret, onString: answer.string) }) {
+        try perform("Picking the note heard", { button.tap() }) {
             success.waitForExistence(timeout: FrameWalkTiming.effectTimeoutSeconds)
         }
     }
 
-    func tapAWrongFretForTheNoteHeard() throws {
-        let answer = try readEarAnswer()
-        try perform(
-            "Tapping a wrong fret by ear",
-            { try tapFret((answer.fret + 2) % 12, onString: answer.string) },
-            until: try pictureChange()
-        )
+    func pickAWrongNoteForTheNoteHeard() throws {
+        let button = try noteAnswerButton(semitone: (try readEarAnswer() + 2) % 12)
+        try perform("Picking a wrong note by ear", { button.tap() }, until: try pictureChange())
     }
 
     private func placesOfTheNoteToFind() throws -> [(string: Int, fret: Int)] {

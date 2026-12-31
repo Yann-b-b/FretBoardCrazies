@@ -1909,3 +1909,28 @@ was asked).
 `Presentation/Ear/`, `DrillMode.swift`, `NoteChoiceChip.swift`, `FretboardView.swift`,
 `ContentView.swift`, the container, the `path-mediums`, `find-them-all`, `ear-touch` and
 `ear-mic` scenarios. By ear with a real instrument has not been heard by anyone yet.
+
+## 2026-12-31 — By ear is answered by naming the note: twelve buttons, or saying it
+**Choice:** In By ear the player no longer presses the fret or plays the note. Under the neck
+sits one row of twelve note buttons and a "Say it" switch. A wrong button turns the miss colour
+and the question stays; the right one reveals the letter and the spot on the neck. With "Say
+it" on, the app listens for the spoken name ("F sharp", "B flat", or do-re-mi names when the
+notation is solfège) and treats it as a button press; the buttons stay usable. The prompt reads
+"Name the note". Speech is recognised on the device only: if the device cannot do that, the
+switch says so and stays off, so the privacy promise that nothing leaves the phone still holds.
+A transcript counts once it has rested 0.45 s, so "B" is not taken before "flat" arrives.
+**Why:** The owner: pressing on the string "is a vestige of another era"; "there should be
+buttons to choose the note, or they should say the note", "two new functions".
+**Considered:** Keeping the played instrument as a third way to answer (the pitch detector and
+the speech recogniser would both hold the microphone, and a spoken word reads as a wrong pitch).
+Offering only the notes in the chosen scope as buttons (fewer buttons make guessing easy and the
+row would change width between runs). Sending speech to Apple's servers when on-device
+recognition is missing (breaks the stated privacy promise).
+**Prompted by:** The owner's review of the results page on 2026-12-31.
+**Touches:** `SpokenNoteName.swift`, `SpokenNoteListening.swift`, `SpeechNoteListener.swift`,
+`SilentSpokenNoteListener.swift`, `SpokenAnswerStore.swift`, `EarDrillViewModel.swift`,
+`EarDrillView.swift`, `NoteAnswerPad.swift`, `LaunchOverrides.swift`, `FrameFixture.swift`
+(`spokenAnswersRefused`), the project's speech-recognition usage text, the `ear`, `ear-voice`
+and `ear-voice-refused` scenarios (replacing `ear-touch` and `ear-mic`). Not yet done: the
+"Name this note" question in the instrument drill is still answered by playing; the privacy page
+under `site/` does not mention speech; nobody has spoken to the real recogniser yet.

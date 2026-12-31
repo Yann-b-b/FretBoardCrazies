@@ -22,6 +22,10 @@ struct LaunchOverrides {
         DebouncedPitchDetector(wrapping: AudioKitPitchAdapter(), stabilityDuration: 0.10)
     }
 
+    var makeSpokenNoteListener: () -> SpokenNoteListening = {
+        SpeechNoteListener(microphonePermission: SystemMicrophonePermission(), notationStyle: { NotationStyleStore().load() })
+    }
+
     static var current: LaunchOverrides {
         #if DEBUG
         FrameFixture.current?.overrides ?? LaunchOverrides()

@@ -27,16 +27,16 @@ extension AppDependencyContainer {
         return EarDrillViewModel(
             instrument: instrument,
             standing: standing(for: instrument),
-            input: drillInputFactory.makeInput(mode: selectedInputMode, instrument: instrument),
             selectNextPrompt: SelectNextPromptUseCase(nameNoteProbability: 0, instrument: instrument),
-            validateNote: ValidateNoteUseCase(),
             updateStats: UpdateItemStatsUseCase(),
             progressRepository: UserDefaultsDrillProgressRepository(keyPrefix: GameSettingsKeys.earProgressPrefix),
             clock: LaunchOverrides.current.clock,
             scheduler: LaunchOverrides.current.scheduler,
             scope: drillInputFactory.makeScope(focusItems: nil, instrument: instrument),
             randomUnit: LaunchOverrides.current.randomUnit,
-            notePlayer: makeEarNotePlayer()
+            notePlayer: makeEarNotePlayer(),
+            spokenNotes: LaunchOverrides.current.makeSpokenNoteListener(),
+            spokenAnswerStore: SpokenAnswerStore()
         )
     }
 }

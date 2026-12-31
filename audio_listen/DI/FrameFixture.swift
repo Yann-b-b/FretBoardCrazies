@@ -64,6 +64,7 @@ struct FrameFixture: Decodable {
     let showsTouches: Bool
     let nameNoteOnly: Bool
     let microphone: Microphone
+    let spokenAnswersRefused: Bool
     let pitches: [ScriptedPitch]
     let leftHanded: Bool
     let tuning: String?
@@ -77,6 +78,7 @@ struct FrameFixture: Decodable {
     var overrides: LaunchOverrides {
         let scriptedPitches = pitches
         let sequence = RepeatableUnitSequence()
+        let spokenAnswersAllowed = !spokenAnswersRefused
         return LaunchOverrides(
             clock: motion ? RunningClock(startingAt: Self.referenceDate, rate: clockRate ?? 1) : FixedClock(date: Self.referenceDate),
             scheduler: motion ? TimerDrillScheduler() : HeldScheduler(),
@@ -95,7 +97,8 @@ struct FrameFixture: Decodable {
             scrollRestGrid: motion ? nil : Self.scrollRestGrid,
             microphonePermission: FixedMicrophonePermission(status: microphone == .granted ? .granted : .denied),
             reminderScheduler: reminderScheduler,
-            makePitchDetector: { ScriptedPitchDetector(pitches: scriptedPitches) }
+            makePitchDetector: { ScriptedPitchDetector(pitches: scriptedPitches) },
+            makeSpokenNoteListener: { SilentSpokenNoteListener(isAllowed: spokenAnswersAllowed) }
         )
     }
 
