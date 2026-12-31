@@ -598,7 +598,7 @@ enum FrameCatalogue {
             try walker.tapButton("Neck view", effect: .selectsTheButton)
             try walker.capture("neck", expect: "The Drop D neck: open strings as dark named dots, the lowest reading D, accent outlines on frets 1, 3 and 5 of the lowest string where stage 2 is selected, still fogged, fog elsewhere")
         }
-    ] + toolboxScenarios + pathScenarios + handsFreeScenarios + starScenarios + speedScenarios
+    ] + toolboxScenarios + pathScenarios + handsFreeScenarios + starScenarios + speedScenarios + drillModeScenarios
 
     static func scenarios(named commaSeparatedNames: String) throws -> [FrameScenario] {
         let names = Set(commaSeparatedNames.split(separator: ",").map(String.init))

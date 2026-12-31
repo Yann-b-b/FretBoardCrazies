@@ -61,9 +61,9 @@ struct PathMapView: View {
     private static let bossBadgePoints = 12
     private static let bossBadgeDepth = 0.14
     private static let lockedBossBadgeOpacity = 0.35
-    private static let gapBetweenGhostSigns: CGFloat = 46
+    private static let gapBetweenGhostSigns: CGFloat = 48
     private static let ghostTapMargin: CGFloat = 4
-    private static let ghostLift: CGFloat = 5
+    private static let ghostLift: CGFloat = 3
     private static let guideLiftAboveGhostSigns: CGFloat = 12
 
     private var layout: PathMapLayout { PathMapLayout(stageCount: progress.stages.count) }
@@ -199,7 +199,7 @@ struct PathMapView: View {
                     Button {
                         onChooseMedium(alternative)
                     } label: {
-                        SprintMediumGhostSign(medium: alternative, signAsset: sign)
+                        SprintMediumGhostSign(medium: alternative, signAsset: sign, badgeCorner: alternative == alternatives.first ? .bottomLeading : .bottomTrailing)
                             .padding(Self.ghostTapMargin)
                             .contentShape(.rect)
                     }

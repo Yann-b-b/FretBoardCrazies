@@ -1,8 +1,10 @@
 import Foundation
 
 struct UserDefaultsDrillProgressRepository: DrillProgressRepositoryProtocol {
+    static let noteDrillKeyPrefix = "audio_listen_drill_progress"
+
     static func userDefaultsKey(for instrument: Instrument) -> String {
-        "audio_listen_drill_progress.\(instrument.id)"
+        "\(noteDrillKeyPrefix).\(instrument.id)"
     }
 
     private struct Entry: Codable {
@@ -11,17 +13,23 @@ struct UserDefaultsDrillProgressRepository: DrillProgressRepositoryProtocol {
     }
 
     private let defaults: UserDefaults
+    private let keyPrefix: String
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, keyPrefix: String = UserDefaultsDrillProgressRepository.noteDrillKeyPrefix) {
         self.defaults = defaults
+        self.keyPrefix = keyPrefix
+    }
+
+    private func key(for instrument: Instrument) -> String {
+        "\(keyPrefix).\(instrument.id)"
     }
 
     func loadAll(for instrument: Instrument) -> [DrillItemKey: ItemStats] {
-        decode(defaults.data(forKey: Self.userDefaultsKey(for: instrument)))
+        decode(defaults.data(forKey: key(for: instrument)))
     }
 
     func save(_ stats: [DrillItemKey: ItemStats], for instrument: Instrument) {
-        encode(stats, forKey: Self.userDefaultsKey(for: instrument))
+        encode(stats, forKey: key(for: instrument))
     }
 
     private func decode(_ data: Data?) -> [DrillItemKey: ItemStats] {

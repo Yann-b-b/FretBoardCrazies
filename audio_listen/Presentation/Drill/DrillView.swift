@@ -220,6 +220,11 @@ struct DrillView: View {
         .disabled(focus == nil && allowedStrings.isEmpty)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .leading) { DayRunLine(dayStreak: viewModel.dayStreak, practisedToday: viewModel.todayCount > 0) }
+        .overlay(alignment: .trailing) {
+            if focus == nil {
+                DrillModeSwitch()
+            }
+        }
     }
 
     private var handsFreePhase: HandsFreePhase? {

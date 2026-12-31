@@ -12,6 +12,7 @@ struct ContentView: View {
     @ObservedObject private var styleSettings = AppDependencyContainer.shared.styleSettings
     @ObservedObject private var subscription = AppDependencyContainer.shared.subscriptionState
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
+    @AppStorage(GameSettingsKeys.drillMode) private var drillMode = DrillMode.notes
     @AppStorage(SelectedInstrumentStore.userDefaultsKey) private var selectedInstrumentId = "guitar"
     @AppStorage(TuningStore.selectionKey) private var selectedTunings = Data()
     @State private var selection = AppDependencyContainer.shared.startingToolboxTool == nil ? AppDependencyContainer.shared.startingTab : .toolbox
@@ -110,7 +111,25 @@ struct ContentView: View {
         }
     }
 
+    @ViewBuilder
     private var drill: some View {
+        switch focusedDrill == nil ? drillMode : .notes {
+        case .notes:
+            noteDrill
+        case .findThemAll:
+            FindThemAllView(viewModel: container.makeFindThemAllViewModel(), allowedNoteNamesStore: container.allowedNoteNamesStore)
+                .id("find-\(container.currentInstrument.id)")
+        case .byEar:
+            EarDrillView(
+                viewModel: container.makeEarDrillViewModel(),
+                allowedStringsStore: container.allowedStringsStore,
+                allowedNoteNamesStore: container.allowedNoteNamesStore
+            )
+            .id("ear-\(touchMode)-\(container.currentInstrument.id)")
+        }
+    }
+
+    private var noteDrill: some View {
         DrillView(
             viewModel: container.makeDrillViewModel(focusedDrill: focusedDrill),
             allowedStringsStore: container.allowedStringsStore,

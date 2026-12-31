@@ -179,6 +179,71 @@ final class FrameWalker {
         )
     }
 
+    private static let earPromptIdentifierPrefix = "ear-prompt-string-"
+    private static let findThemAllPromptIdentifier = "find-them-all-prompt"
+
+    private func readEarAnswer() throws -> (string: Int, fret: Int) {
+        let prompt = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", Self.earPromptIdentifierPrefix))
+            .firstMatch
+        guard prompt.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
+            throw FrameWalkError.missingElement("by-ear prompt in scenario \(scenario.name)")
+        }
+        let numbers = prompt.identifier.dropFirst(Self.earPromptIdentifierPrefix.count).components(separatedBy: "-fret-").compactMap { Int($0) }
+        guard numbers.count == 2 else { throw FrameWalkError.unreadablePrompt(prompt.identifier) }
+        return (numbers[0], numbers[1])
+    }
+
+    func tapTheNoteHeard() throws {
+        let answer = try readEarAnswer()
+        let success = successStatus
+        try perform("Tapping the note heard", { try tapFret(answer.fret, onString: answer.string) }) {
+            success.waitForExistence(timeout: FrameWalkTiming.effectTimeoutSeconds)
+        }
+    }
+
+    func tapAWrongFretForTheNoteHeard() throws {
+        let answer = try readEarAnswer()
+        try perform(
+            "Tapping a wrong fret by ear",
+            { try tapFret((answer.fret + 2) % 12, onString: answer.string) },
+            until: try pictureChange()
+        )
+    }
+
+    private func placesOfTheNoteToFind() throws -> [(string: Int, fret: Int)] {
+        let prompt = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@", Self.findThemAllPromptIdentifier))
+            .firstMatch
+        guard prompt.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
+            throw FrameWalkError.missingElement("find-them-all prompt in scenario \(scenario.name)")
+        }
+        let words = prompt.label.replacingOccurrences(of: ",", with: "").split(separator: " ")
+        guard let semitone = words.lazy.compactMap({ Self.semitonesByName[String($0)] }).first else {
+            throw FrameWalkError.unreadablePrompt(prompt.label)
+        }
+        return (1...scenario.instrument.stringCount).reversed().map { string in
+            (string, scenario.instrument.fret(forSemitone: semitone, onString: string))
+        }
+    }
+
+    func tapPlacesOfTheNoteToFind(first count: Int) throws {
+        for place in try placesOfTheNoteToFind().prefix(count) {
+            try perform("Tapping a place of the note to find", { try tapFret(place.fret, onString: place.string) }, until: try pictureChange())
+        }
+    }
+
+    func tapTheRemainingPlacesOfTheNoteToFind(after alreadyFound: Int) throws {
+        for place in try placesOfTheNoteToFind().dropFirst(alreadyFound) {
+            try perform("Tapping a place of the note to find", { try tapFret(place.fret, onString: place.string) }, until: try pictureChange())
+        }
+    }
+
+    func tapAPlaceThatIsNotTheNoteToFind() throws {
+        let place = try placesOfTheNoteToFind()[0]
+        try perform("Tapping a wrong place", { try tapFret((place.fret + 1) % 12, onString: place.string) }, until: try pictureChange())
+    }
+
     func tapWrongFret() throws {
         let prompt = try readPrompt()
         let correct = scenario.instrument.fret(forSemitone: prompt.semitone, onString: prompt.string)

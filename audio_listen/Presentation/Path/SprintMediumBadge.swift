@@ -7,8 +7,12 @@ struct SprintMediumBadge: View {
     private static let iconScale: CGFloat = 0.55
     private static let rimWidth: CGFloat = 1.5
 
+    private static func glyph(for medium: SprintMedium) -> String {
+        medium == .instrument ? "music.note" : medium.systemImage
+    }
+
     var body: some View {
-        Image(systemName: medium.systemImage)
+        Image(systemName: Self.glyph(for: medium))
             .font(.system(size: Self.size * Self.iconScale, weight: .bold))
             .foregroundStyle(Palette.paper)
             .frame(width: Self.size, height: Self.size)
@@ -20,9 +24,10 @@ struct SprintMediumBadge: View {
 struct SprintMediumGhostSign: View {
     let medium: SprintMedium
     let signAsset: String
+    var badgeCorner = Alignment.bottomTrailing
 
     static let size: CGFloat = 30
-    private static let haze = 0.45
+    private static let haze = 0.55
 
     var body: some View {
         Image(decorative: signAsset)
@@ -30,9 +35,9 @@ struct SprintMediumGhostSign: View {
             .scaledToFit()
             .frame(width: Self.size, height: Self.size)
             .opacity(Self.haze)
-            .overlay(alignment: .bottomTrailing) {
+            .overlay(alignment: badgeCorner) {
                 SprintMediumBadge(medium: medium)
-                    .offset(x: SprintMediumBadge.size / 4)
+                    .offset(x: (badgeCorner == .bottomLeading ? -1 : 1) * SprintMediumBadge.size / 4)
             }
     }
 }

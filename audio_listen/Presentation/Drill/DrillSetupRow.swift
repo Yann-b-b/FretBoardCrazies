@@ -5,6 +5,7 @@ struct DrillSetupRow: View {
     let instrument: Instrument
     let allowedStrings: Set<Int>
     let allowedNoteNames: Set<NoteName>
+    var offersHandsFree = true
     let onChooseStrings: (Set<Int>) -> Void
     let onChooseNoteNames: (Set<NoteName>) -> Void
     @Binding var isChoosingNote: Bool
@@ -34,7 +35,7 @@ struct DrillSetupRow: View {
         HStack(spacing: gap) {
             DailyQuestButton(board: questBoard)
             HStack(spacing: gap) {
-                if !touchMode {
+                if !touchMode, offersHandsFree {
                     HandsFreeToggle(layout: .compact)
                 }
                 stringPicker
