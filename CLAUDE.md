@@ -61,6 +61,20 @@ a landscape iPhone simulator and compares each frame with its approved copy in `
 - After recording, open the stills and check that each shows what the walkthrough is meant to
   show. A change to a flow a walkthrough covers updates its steps in the same piece of work.
 
+## A new feature is checked against what the app already does
+
+Before proposing or building a mode, screen or control, look for what already gives the player
+the same practice, and say so in the proposal.
+
+- The frame catalogue lists everything the app shows; `PathOrders+*.swift` lists what each Path
+  stage and boss asks; the setup row's Strings, Note and fret-range choices decide what free
+  practice asks. Read the ones the idea touches before designing.
+- The proposal says what already covers the idea, what is new, and where in the player's journey
+  it belongs (a Path stage, a way of doing a Path stage, free practice, a tool).
+- An idea that existing choices already produce is offered as a preset or a Path step, not as a
+  new mode. Find them all was built as a free-practice mode although choosing one note and all
+  strings already asked the same thing, and the last Path boss is "one note on every string".
+
 ## Tests
 
 - App unit tests: `xcodebuild test -project audio_listen.xcodeproj -scheme audio_listen

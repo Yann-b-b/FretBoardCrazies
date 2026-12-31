@@ -331,8 +331,8 @@ struct PathView: View {
                 Button {
                     chosenMediumName = alternative.rawValue
                 } label: {
-                    SprintMediumGhostSign(medium: alternative, signAsset: "path-stage-current")
-                        .frame(width: Sizing.tapTarget, height: SprintMediumGhostSign.size)
+                    SprintMediumGhostSign(medium: alternative, signAsset: "path-stage-current", stars: progress.stars(of: stage, in: alternative))
+                        .frame(width: Sizing.tapTarget, height: SprintMediumGhostSign.height)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

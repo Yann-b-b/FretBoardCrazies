@@ -1934,3 +1934,21 @@ recognition is missing (breaks the stated privacy promise).
 and `ear-voice-refused` scenarios (replacing `ear-touch` and `ear-mic`). Not yet done: the
 "Name this note" question in the instrument drill is still answered by playing; the privacy page
 under `site/` does not mention speech; nobody has spoken to the real recogniser yet.
+
+## 2026-12-31 — The hazy signs on the Path show that mode's stars; new ideas are checked against what exists
+**Choice:** Under each hazy signpost of another sprint mode sit three tiny faded stars, filled
+for what the player has scored in that mode on that stage. The mode's round badge moved to the
+sign's outer side to make room. When the stop behind Riff is selected, Riff stands on the far
+side of his own stop so he does not cover that stop's right-hand sign. A rule in `CLAUDE.md`
+now requires a proposal for a new mode to say what the app already does in that area.
+**Why:** The owner: the faded stars "would prompt a user to investigate why this is the case".
+The rule follows the owner's question about Find them all: choosing one note and all strings in
+free practice already asks the same thing, and the last Path boss is "one note on every
+string"; neither was weighed when the mode was designed from the ideas sheet.
+**Considered:** Stars under the signs at the height of the stop's name (they collide with it).
+Lifting Riff instead of moving him aside (he still covers the sign).
+**Prompted by:** The owner's review on 2026-12-31. Still open, awaiting the owner: moving Find
+them all onto the Path as note hunts after boss 21 with an octave-shape demo, and a By ear stop
+after each boss with "say it" as its faded second sign.
+**Touches:** `SprintMediumBadge.swift`, `PathMapView.swift`, `PathView.swift`, `CLAUDE.md`, the
+`path-mediums` and `path-mediums-starred` scenarios.

@@ -24,20 +24,29 @@ struct SprintMediumBadge: View {
 struct SprintMediumGhostSign: View {
     let medium: SprintMedium
     let signAsset: String
-    var badgeCorner = Alignment.bottomTrailing
+    let stars: Int
+    var badgeSide = HorizontalAlignment.trailing
 
-    static let size: CGFloat = 30
+    static let signSize: CGFloat = 22
+    static let starSize: CGFloat = 6
+    static let height = signSize + gapAboveStars + starSize
+    private static let gapAboveStars: CGFloat = 2
     private static let haze = 0.55
 
     var body: some View {
-        Image(decorative: signAsset)
-            .resizable()
-            .scaledToFit()
-            .frame(width: Self.size, height: Self.size)
-            .opacity(Self.haze)
-            .overlay(alignment: badgeCorner) {
-                SprintMediumBadge(medium: medium)
-                    .offset(x: (badgeCorner == .bottomLeading ? -1 : 1) * SprintMediumBadge.size / 4)
-            }
+        VStack(spacing: Self.gapAboveStars) {
+            Image(decorative: signAsset)
+                .resizable()
+                .scaledToFit()
+                .frame(width: Self.signSize, height: Self.signSize)
+                .opacity(Self.haze)
+                .overlay(alignment: Alignment(horizontal: badgeSide, vertical: .center)) {
+                    SprintMediumBadge(medium: medium)
+                        .offset(x: (badgeSide == .leading ? -1 : 1) * SprintMediumBadge.size * 0.6)
+                }
+            PathStarRow(earned: stars, size: Self.starSize)
+                .opacity(Self.haze)
+                .frame(height: Self.starSize)
+        }
     }
 }
