@@ -64,57 +64,72 @@ struct FindThemAllRoundTests {
         for place in round.targets { _ = round.tap(place) }
         #expect(round.isComplete)
     }
-
-    @Test func theNextNoteIsNeverTheOneJustAskedWhileOthersAreAllowed() {
-        for unit in stride(from: 0.0, to: 1.0, by: 0.05) {
-            let next = FindThemAllRound.nextNoteName(among: [.a, .c], after: .a, instrument: guitar, frets: firstTwelve, randomUnit: unit)
-            #expect(next == .c)
-        }
-    }
-
-    @Test func aSingleAllowedNoteIsAskedAgain() {
-        #expect(FindThemAllRound.nextNoteName(among: [.a], after: .a, instrument: guitar, frets: firstTwelve, randomUnit: 0.5) == .a)
-        #expect(FindThemAllRound.nextNoteName(among: [], after: nil, instrument: guitar, frets: firstTwelve, randomUnit: 0.5) == nil)
-    }
-}
-
-struct FindThemAllBestStoreTests {
-    private let store = FindThemAllBestStore(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!)
-
-    @Test func onlyAFasterTimeReplacesTheBest() {
-        #expect(store.best(for: .a, instrument: guitar, frets: firstTwelve) == nil)
-        store.record(9, for: .a, instrument: guitar, frets: firstTwelve)
-        store.record(12, for: .a, instrument: guitar, frets: firstTwelve)
-        #expect(store.best(for: .a, instrument: guitar, frets: firstTwelve) == 9)
-        store.record(7, for: .a, instrument: guitar, frets: firstTwelve)
-        #expect(store.best(for: .a, instrument: guitar, frets: firstTwelve) == 7)
-    }
-
-    @Test func bestsAreKeptPerNoteAndFretRange() {
-        store.record(9, for: .a, instrument: guitar, frets: firstTwelve)
-        #expect(store.best(for: .c, instrument: guitar, frets: firstTwelve) == nil)
-        #expect(store.best(for: .a, instrument: guitar, frets: FretRange.lowerHalf.frets) == nil)
-    }
 }
 
 @MainActor
 struct FindThemAllViewModelTests {
     private let clock = FakeClock()
     private let player = PlayedNotes()
-    private let bests = FindThemAllBestStore(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!)
+    private let bonusStars = BonusStarsInTests()
+    private let lessons = PathLessonsInTests(seen: [FindThemAllDemo.seenID(instrumentFamilyID: guitar.familyID)])
+    private static let stopID = "stop"
 
-    private func makeViewModel(notes: Set<NoteName> = [.a], playsNotesOnTap: Bool = true) -> FindThemAllViewModel {
+    private func makeViewModel(notes: [NoteName] = [.a, .c], lessons: PathLessonsInTests? = nil, playsNotesOnTap: Bool = true) -> FindThemAllViewModel {
         FindThemAllViewModel(
             instrument: guitar,
             standing: newPlayerStanding,
-            frets: { firstTwelve },
-            allowedNoteNames: { notes },
+            hunt: FindThemAllHunt(stopID: Self.stopID, noteNames: notes),
             clock: clock,
-            randomUnit: { 0 },
-            bests: bests,
+            bonusStars: bonusStars,
+            lessons: lessons ?? self.lessons,
             notePlayer: player,
             playsNotesOnTap: { playsNotesOnTap }
         )
+    }
+
+    private func findEveryPlace(with viewModel: FindThemAllViewModel) {
+        for place in viewModel.state.round?.targets ?? [] { viewModel.tap(place) }
+    }
+
+    private func aPlaceThatIsWrong(for viewModel: FindThemAllViewModel) throws -> FretPosition {
+        let targets = try #require(viewModel.state.round?.targets)
+        return try #require((0...12).map { FretPosition(string: 6, fret: $0) }.first { !targets.contains($0) })
+    }
+
+    private func result(of viewModel: FindThemAllViewModel) throws -> FindThemAllResult {
+        guard case .finished(let result) = viewModel.state else {
+            throw FindThemAllIsNotFinished()
+        }
+        return result
+    }
+
+    @Test func theFirstHuntOpensOnTheDemoAndLaterOnesDoNot() {
+        let unseen = PathLessonsInTests()
+        let viewModel = makeViewModel(lessons: unseen)
+        viewModel.start()
+        #expect(viewModel.state == .demo(viewModel.demo!))
+        viewModel.beginFinding()
+        #expect(viewModel.state.round?.noteName == .a)
+        viewModel.stop()
+        viewModel.start()
+        #expect(viewModel.state.round?.noteName == .a)
+    }
+
+    @Test func theDemoCanBeShownAgain() {
+        let viewModel = makeViewModel()
+        viewModel.showDemo()
+        #expect(viewModel.state == .demo(viewModel.demo!))
+    }
+
+    @Test func notesAreAskedInTheirGivenOrderAndCountPlacesUpToFretTwelve() {
+        let viewModel = makeViewModel()
+        viewModel.start()
+        #expect(viewModel.state.round?.noteName == .a)
+        #expect(viewModel.state.round?.targets.count == 7)
+        #expect(viewModel.noteNumber == 1)
+        findEveryPlace(with: viewModel)
+        #expect(viewModel.state.round?.noteName == .c)
+        #expect(viewModel.noteNumber == 2)
     }
 
     @Test func tapsAreSilentWhenNotesOnTapIsTurnedOff() throws {
@@ -124,78 +139,107 @@ struct FindThemAllViewModelTests {
         #expect(player.played.isEmpty)
     }
 
-    private func findEveryPlace(with viewModel: FindThemAllViewModel) {
-        for place in viewModel.state.round?.targets ?? [] { viewModel.tap(place) }
-    }
-
-    @Test func startingAsksForAnAllowedNote() {
+    @Test func everyTapSoundsTheNoteUnderIt() throws {
         let viewModel = makeViewModel()
         viewModel.start()
-        #expect(viewModel.state.round?.noteName == .a)
-        #expect(viewModel.state.round?.found.isEmpty == true)
+        viewModel.tap(FretPosition(string: 6, fret: 5))
+        #expect(player.played.map(\.name) == [.a])
     }
 
-    @Test func aWrongTapIsShownAndTheNextRightTapClearsIt() {
+    @Test func aWrongTapIsShownCountedAndClearedByTheNextRightTap() throws {
         let viewModel = makeViewModel()
         viewModel.start()
-        viewModel.tap(FretPosition(string: 6, fret: 6))
-        #expect(viewModel.lastWrongPosition == FretPosition(string: 6, fret: 6))
+        let wrong = try aPlaceThatIsWrong(for: viewModel)
+        viewModel.tap(wrong)
+        #expect(viewModel.lastWrongPosition == wrong)
+        #expect(viewModel.wrongTaps == 1)
         viewModel.tap(FretPosition(string: 6, fret: 5))
         #expect(viewModel.lastWrongPosition == nil)
-        #expect(viewModel.state.round?.found == [FretPosition(string: 6, fret: 5)])
+        #expect(viewModel.wrongTaps == 1)
     }
 
-    @Test func everyTapSoundsTheNoteUnderIt() {
-        let viewModel = makeViewModel()
-        viewModel.start()
-        viewModel.tap(FretPosition(string: 6, fret: 5))
-        #expect(player.played == [Note(.a, octave: 2)])
-    }
-
-    @Test func findingTheLastPlaceEndsTheRoundWithItsTime() {
+    @Test func aCleanQuickHuntEarnsThreeStarsAndKeepsThem() throws {
         let viewModel = makeViewModel()
         viewModel.start()
         clock.advance(by: 8)
         findEveryPlace(with: viewModel)
-        guard case .complete(let round, let result) = viewModel.state else {
-            Issue.record("The round did not end")
-            return
-        }
-        #expect(round.isComplete)
-        #expect(result == FindThemAllResult(seconds: 8, missCount: 0, previousBest: nil))
-        #expect(result.isNewBest)
-    }
-
-    @Test func aSlowerRoundIsShownAgainstTheBest() {
-        let viewModel = makeViewModel()
-        viewModel.start()
         clock.advance(by: 8)
         findEveryPlace(with: viewModel)
+        #expect(try result(of: viewModel) == FindThemAllResult(noteCount: 2, wrongTaps: 0, seconds: 16, stars: 3, bestStars: 3, isNewBest: true))
+        #expect(bonusStars.stars(forStop: Self.stopID, instrument: guitar) == [.findThemAll: 3])
+    }
+
+    @Test func aCleanButSlowHuntEarnsTwoStars() throws {
+        let viewModel = makeViewModel()
         viewModel.start()
-        clock.advance(by: 11)
+        clock.advance(by: 30)
         findEveryPlace(with: viewModel)
-        guard case .complete(_, let result) = viewModel.state else {
-            Issue.record("The round did not end")
-            return
-        }
-        #expect(result == FindThemAllResult(seconds: 11, missCount: 0, previousBest: 8))
+        findEveryPlace(with: viewModel)
+        #expect(try result(of: viewModel).stars == 2)
+    }
+
+    @Test func manyWrongTapsLeaveOneStarAndAnEarlierBestStands() throws {
+        _ = bonusStars.record(stars: 2, forStop: Self.stopID, mode: .findThemAll, instrument: guitar)
+        let viewModel = makeViewModel()
+        viewModel.start()
+        let wrong = try aPlaceThatIsWrong(for: viewModel)
+        for _ in 0...BonusStars.mostWrongTapsForTwoStars { viewModel.tap(wrong) }
+        findEveryPlace(with: viewModel)
+        findEveryPlace(with: viewModel)
+        let result = try result(of: viewModel)
+        #expect(result.stars == 1)
+        #expect(result.bestStars == 2)
         #expect(!result.isNewBest)
     }
 
-    @Test func tapsAfterTheRoundEndedChangeNothing() {
+    @Test func skippingCountsThePlacesLeftAsWrongTaps() {
         let viewModel = makeViewModel()
         viewModel.start()
-        findEveryPlace(with: viewModel)
-        let ended = viewModel.state
-        viewModel.tap(FretPosition(string: 6, fret: 6))
-        #expect(viewModel.state == ended)
+        viewModel.tap(FretPosition(string: 6, fret: 5))
+        viewModel.skip()
+        #expect(viewModel.wrongTaps == 6)
+        #expect(viewModel.state.round?.noteName == .c)
     }
 
-    @Test func withNoNoteAllowedItSaysSoAndStaysIdle() {
-        let viewModel = makeViewModel(notes: [])
+    @Test func tapsAfterTheHuntEndedChangeNothing() throws {
+        let viewModel = makeViewModel(notes: [.a])
         viewModel.start()
+        findEveryPlace(with: viewModel)
+        let finished = viewModel.state
+        viewModel.tap(FretPosition(string: 6, fret: 5))
+        #expect(viewModel.state == finished)
+    }
+
+    @Test func endingGoesBackToSetup() {
+        let viewModel = makeViewModel()
+        viewModel.start()
+        viewModel.stop()
         #expect(viewModel.state == .idle)
-        #expect(viewModel.errorMessage != nil)
+    }
+}
+
+private struct FindThemAllIsNotFinished: Error {}
+
+struct FindThemAllDemoTests {
+    @Test func theGuitarDemoMovesEveryCUpTwoFretsToD() throws {
+        let demo = try #require(FindThemAllDemo.make(for: guitar, lastFret: 12))
+        #expect(demo.baseNote == .c)
+        #expect(demo.movedNote == .d)
+        #expect(demo.fretsMoved == 2)
+        #expect(Set(demo.movedPlaces) == [
+            FretPosition(string: 6, fret: 10), FretPosition(string: 5, fret: 5), FretPosition(string: 4, fret: 12),
+            FretPosition(string: 3, fret: 7), FretPosition(string: 2, fret: 3), FretPosition(string: 1, fret: 10)
+        ])
+    }
+
+    @Test func everyInstrumentHasADemoWhoseMovedPlacesAreTheMovedNote() throws {
+        for instrument in Instruments.all {
+            let demo = try #require(FindThemAllDemo.make(for: instrument, lastFret: 12), "\(instrument.id)")
+            #expect(demo.movedPlaces.count == instrument.stringCount)
+            for place in demo.movedPlaces {
+                #expect(instrument.note(at: place.string, fret: place.fret)?.name == demo.movedNote)
+            }
+        }
     }
 }
 
@@ -239,9 +283,12 @@ private struct EarDrill {
     let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
     let earProgress: UserDefaultsDrillProgressRepository
     let spokenAnswerStore: SpokenAnswerStore
+    let bonusStars = BonusStarsInTests()
     let viewModel: EarDrillViewModel
 
-    init(allowedNoteNames: Set<NoteName> = [.a, .g]) {
+    static let stopID = "stop"
+
+    init(allowedNoteNames: Set<NoteName> = [.a, .g], roundAnsweredBy mode: PathBonusMode? = nil, questionCount: Int = 3) {
         earProgress = UserDefaultsDrillProgressRepository(defaults: defaults, keyPrefix: GameSettingsKeys.earProgressPrefix)
         spokenAnswerStore = SpokenAnswerStore(defaults: defaults)
         viewModel = EarDrillViewModel(
@@ -257,7 +304,9 @@ private struct EarDrill {
             notePlayer: player,
             spokenNotes: spoken,
             questionSound: questionSound,
-            spokenAnswerStore: spokenAnswerStore
+            spokenAnswerStore: spokenAnswerStore,
+            round: mode.map { EarBonusRound(stopID: Self.stopID, mode: $0, questionCount: questionCount) },
+            bonusStars: bonusStars
         )
     }
 
@@ -265,6 +314,93 @@ private struct EarDrill {
 
     func aWrongName(for prompt: DrillPrompt) -> NoteName {
         prompt.targetNote.name == .c ? .d : .c
+    }
+
+    func answerRight() throws {
+        let prompt = try #require(prompt)
+        viewModel.answer(prompt.targetNote.name)
+        scheduler.firePendingAfter()
+    }
+
+    func result() throws -> EarRoundResult {
+        guard case .finished(let result) = viewModel.state else { throw EarRoundIsNotFinished() }
+        return result
+    }
+}
+
+private struct EarRoundIsNotFinished: Error {}
+
+@MainActor
+struct EarBonusRoundTests {
+    @Test func theRoundEndsAfterItsQuestionsWithStarsForRightFirstTime() async throws {
+        let drill = EarDrill(roundAnsweredBy: .earByTapping, questionCount: BonusStars.earQuestionCount)
+        await drill.viewModel.start()
+        for _ in 1...8 { try drill.answerRight() }
+        for _ in 1...2 {
+            let prompt = try #require(drill.prompt)
+            drill.viewModel.answer(drill.aWrongName(for: prompt))
+            try drill.answerRight()
+        }
+        #expect(try drill.result() == EarRoundResult(rightFirstTime: 8, questionCount: 10, stars: 2, bestStars: 2, isNewBest: true))
+        #expect(drill.bonusStars.stars(forStop: EarDrill.stopID, instrument: guitar) == [.earByTapping: 2])
+        #expect(!drill.questionSound.soundsWhenSilenced)
+    }
+
+    @Test func theQuestionNumberCountsUp() async throws {
+        let drill = EarDrill(roundAnsweredBy: .earByTapping)
+        await drill.viewModel.start()
+        #expect(drill.viewModel.questionNumber == 1)
+        try drill.answerRight()
+        #expect(drill.viewModel.questionNumber == 2)
+    }
+
+    @Test func aSkippedQuestionCountsAsAskedAndNotRight() async throws {
+        let drill = EarDrill(roundAnsweredBy: .earByTapping)
+        await drill.viewModel.start()
+        drill.viewModel.skip()
+        drill.viewModel.skip()
+        drill.viewModel.skip()
+        #expect(try drill.result().rightFirstTime == 0)
+        #expect(try drill.result().stars == 0)
+    }
+
+    @Test func aTappedRoundNeverListensEvenWhenVoiceWasLeftOnInFreePractice() async {
+        let drill = EarDrill(roundAnsweredBy: .earByTapping)
+        drill.spokenAnswerStore.save(true)
+        await drill.viewModel.start()
+        #expect(!drill.viewModel.isHearingSpokenAnswers)
+        #expect(drill.spoken.timesAccessWasRequested == 0)
+    }
+
+    @Test func aSpokenRoundListensFromTheStartAndLeavesTheFreePracticeChoiceAlone() async throws {
+        let drill = EarDrill(roundAnsweredBy: .earBySaying)
+        await drill.viewModel.start()
+        #expect(drill.viewModel.isHearingSpokenAnswers)
+        #expect(!drill.spokenAnswerStore.load())
+        let prompt = try #require(drill.prompt)
+        drill.spoken.subject.send(prompt.targetNote.name)
+        #expect(drill.viewModel.rightFirstTime == 1)
+    }
+
+    @Test func aSpokenRoundThatIsRefusedSaysSoAndCanListenAgainOnceAllowed() async {
+        let drill = EarDrill(roundAnsweredBy: .earBySaying)
+        drill.spoken.isAllowed = false
+        await drill.viewModel.start()
+        #expect(drill.viewModel.spokenAnswerProblem == SpokenAnswerCopy.denied)
+        drill.spoken.isAllowed = true
+        await drill.viewModel.listenAgain()
+        #expect(drill.viewModel.isHearingSpokenAnswers)
+        #expect(drill.viewModel.spokenAnswerProblem == nil)
+    }
+
+    @Test func startingAgainAfterARoundBeginsAFreshCount() async throws {
+        let drill = EarDrill(roundAnsweredBy: .earByTapping, questionCount: 1)
+        await drill.viewModel.start()
+        try drill.answerRight()
+        _ = try drill.result()
+        await drill.viewModel.start()
+        #expect(drill.viewModel.questionNumber == 1)
+        #expect(drill.viewModel.rightFirstTime == 0)
     }
 }
 

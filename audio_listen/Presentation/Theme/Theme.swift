@@ -9,6 +9,7 @@ enum Palette {
     static let paper = Color("Paper")
     static let jade = Color("Jade")
     static let amber = Color(red: 0.96, green: 0.65, blue: 0.20)
+    static let ember = Color(red: 0.80, green: 0.36, blue: 0.06)
     static let miss = Color(red: 1.0, green: 0.42, blue: 0.42)
     static let gold = Color(red: 1.0, green: 0.80, blue: 0.27)
     static let cutShadow = Color("CutShadow")

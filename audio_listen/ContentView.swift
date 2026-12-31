@@ -17,6 +17,7 @@ struct ContentView: View {
     @AppStorage(TuningStore.selectionKey) private var selectedTunings = Data()
     @State private var selection = AppDependencyContainer.shared.startingToolboxTool == nil ? AppDependencyContainer.shared.startingTab : .toolbox
     @State private var focusedDrill: FocusedDrill?
+    @State private var bonusRun: PathBonusRun?
     @State private var openTool = AppDependencyContainer.shared.startingToolboxTool
 
     var body: some View {
@@ -29,8 +30,8 @@ struct ContentView: View {
                     .padding(.leading, Spacing.hairline)
             }
             .onChange(of: selection) { leftTab, openTab in open(openTab, leaving: leftTab) }
-            .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
-            .onChange(of: selectedTunings) { _, _ in focusedDrill = nil }
+            .onChange(of: selectedInstrumentId) { _, _ in leaveFocusedPractice() }
+            .onChange(of: selectedTunings) { _, _ in leaveFocusedPractice() }
         #else
         TabView(selection: $selection) {
             ForEach(ReleaseScope.shippingTabs) { tab in
@@ -40,16 +41,21 @@ struct ContentView: View {
             }
         }
         .onChange(of: selection) { leftTab, openTab in open(openTab, leaving: leftTab) }
-        .onChange(of: selectedInstrumentId) { _, _ in focusedDrill = nil }
-        .onChange(of: selectedTunings) { _, _ in focusedDrill = nil }
+        .onChange(of: selectedInstrumentId) { _, _ in leaveFocusedPractice() }
+        .onChange(of: selectedTunings) { _, _ in leaveFocusedPractice() }
         #endif
     }
 
     private func open(_ tab: AppTab, leaving leftTab: AppTab) {
         container.lastOpenTabStore.save(tab.rawValue)
         if leftTab == .drill {
-            focusedDrill = nil
+            leaveFocusedPractice()
         }
+    }
+
+    private func leaveFocusedPractice() {
+        focusedDrill = nil
+        bonusRun = nil
     }
 
     @ViewBuilder
@@ -70,6 +76,7 @@ struct ContentView: View {
                 makeViewModel: container.makePathViewModel,
                 paceScale: PaceScale.scale(for: container.selectedInputMode),
                 onStartDrill: startFocusedDrill,
+                onStartBonus: startBonus,
                 onFreePractice: practiseFreely
             )
             .id(container.currentInstrument.id)
@@ -113,20 +120,53 @@ struct ContentView: View {
 
     @ViewBuilder
     private var drill: some View {
-        switch focusedDrill == nil ? drillMode : .notes {
-        case .notes:
-            noteDrill
-        case .findThemAll:
-            FindThemAllView(viewModel: container.makeFindThemAllViewModel(), allowedNoteNamesStore: container.allowedNoteNamesStore)
-                .id("find-\(container.currentInstrument.id)")
-        case .byEar:
-            EarDrillView(
-                viewModel: container.makeEarDrillViewModel(),
-                allowedStringsStore: container.allowedStringsStore,
-                allowedNoteNamesStore: container.allowedNoteNamesStore
-            )
-            .id("ear-\(container.currentInstrument.id)")
+        if let bonusRun {
+            bonusDrill(bonusRun)
+        } else {
+            switch focusedDrill == nil ? drillMode : .notes {
+            case .notes:
+                noteDrill
+            case .byEar:
+                EarDrillView(
+                    viewModel: container.makeEarDrillViewModel(bonusRun: nil),
+                    allowedStringsStore: container.allowedStringsStore,
+                    allowedNoteNamesStore: container.allowedNoteNamesStore,
+                    bonus: nil
+                )
+                .id("ear-\(container.currentInstrument.id)")
+            }
         }
+    }
+
+    @ViewBuilder
+    private func bonusDrill(_ run: PathBonusRun) -> some View {
+        switch run.stop.kind {
+        case .byEar(let items):
+            EarDrillView(
+                viewModel: container.makeEarDrillViewModel(bonusRun: run),
+                allowedStringsStore: container.allowedStringsStore,
+                allowedNoteNamesStore: container.allowedNoteNamesStore,
+                bonus: bonusFocus(for: run, heatmap: heatmap(of: items))
+            )
+            .id(run.id)
+        case .findThemAll(let noteNames):
+            FindThemAllView(
+                viewModel: container.makeFindThemAllViewModel(stopID: run.stop.id, noteNames: noteNames),
+                bonus: bonusFocus(for: run, heatmap: [:])
+            )
+            .id(run.id)
+        }
+    }
+
+    private func bonusFocus(for run: PathBonusRun, heatmap: [DrillItemKey: MasteryLevel]) -> PathBonusFocus {
+        PathBonusFocus(title: run.title, detail: run.detail, heatmap: heatmap, onReturn: { selection = .path })
+    }
+
+    private func heatmap(of items: [DrillItemKey]) -> [DrillItemKey: MasteryLevel] {
+        let stats = container.drillProgressRepository.loadAll(for: container.currentInstrument)
+        return Dictionary(uniqueKeysWithValues: items.map { item in
+            (item, MasteryLevel.from(box: stats[item]?.box ?? 0, attempts: stats[item]?.attempts ?? 0, masteredBox: DrillTuning.maxBox))
+        })
     }
 
     private var noteDrill: some View {
@@ -141,15 +181,11 @@ struct ContentView: View {
     }
 
     private func focus(for drill: FocusedDrill) -> DrillFocus {
-        let stats = container.drillProgressRepository.loadAll(for: container.currentInstrument)
-        let heatmap = Dictionary(uniqueKeysWithValues: drill.items.map { item in
-            (item, MasteryLevel.from(box: stats[item]?.box ?? 0, attempts: stats[item]?.attempts ?? 0, masteredBox: DrillTuning.maxBox))
-        })
         let origin = drill.origin
         return DrillFocus(
             title: drill.title,
             detail: drill.detail,
-            heatmap: heatmap,
+            heatmap: heatmap(of: drill.items),
             returnTitle: origin == .path ? "Back to the Path" : "Back to Progress",
             onFreePractice: { focusedDrill = nil },
             onReturn: { selection = origin == .path ? .path : .progress },
@@ -169,12 +205,19 @@ struct ContentView: View {
     }
 
     private func startFocusedDrill(_ drill: FocusedDrill) {
+        bonusRun = nil
         focusedDrill = drill
         selection = .drill
     }
 
-    private func practiseFreely() {
+    private func startBonus(_ run: PathBonusRun) {
         focusedDrill = nil
+        bonusRun = run
+        selection = .drill
+    }
+
+    private func practiseFreely() {
+        leaveFocusedPractice()
         selection = .drill
     }
 }

@@ -2,73 +2,88 @@ import Foundation
 
 enum FindThemAllState: Equatable {
     case idle
+    case demo(FindThemAllDemo)
     case finding(FindThemAllRound, since: Date)
-    case complete(FindThemAllRound, FindThemAllResult)
+    case finished(FindThemAllResult)
 
     var round: FindThemAllRound? {
-        switch self {
-        case .idle: nil
-        case .finding(let round, _), .complete(let round, _): round
-        }
+        if case .finding(let round, _) = self { return round }
+        return nil
     }
+}
+
+struct FindThemAllHunt: Equatable {
+    static let frets = 0...PathNeck.lastFret
+
+    let stopID: String
+    let noteNames: [NoteName]
 }
 
 @MainActor
 final class FindThemAllViewModel: ObservableObject {
     @Published private(set) var state = FindThemAllState.idle
     @Published private(set) var lastWrongPosition: FretPosition?
-    @Published private(set) var errorMessage: String?
+    @Published private(set) var noteNumber = 0
+    @Published private(set) var wrongTaps = 0
 
     let instrument: Instrument
     let standing: PlayerStanding
-    private let frets: () -> ClosedRange<Int>
-    private let allowedNoteNames: () -> Set<NoteName>
+    let hunt: FindThemAllHunt
+    let demo: FindThemAllDemo?
+
     private let clock: Clock
-    private let randomUnit: () -> Double
-    private let bests: FindThemAllBestStore
+    private let bonusStars: BonusStarKeeping
+    private let lessons: PathLessonKeeping
     private let notePlayer: NotePlaying
     private let playsNotesOnTap: () -> Bool
+    private var secondsSpentFinding: TimeInterval = 0
 
     init(
         instrument: Instrument,
         standing: PlayerStanding,
-        frets: @escaping () -> ClosedRange<Int>,
-        allowedNoteNames: @escaping () -> Set<NoteName>,
+        hunt: FindThemAllHunt,
         clock: Clock,
-        randomUnit: @escaping () -> Double,
-        bests: FindThemAllBestStore,
+        bonusStars: BonusStarKeeping,
+        lessons: PathLessonKeeping,
         notePlayer: NotePlaying,
         playsNotesOnTap: @escaping () -> Bool
     ) {
         self.instrument = instrument
         self.standing = standing
-        self.frets = frets
-        self.allowedNoteNames = allowedNoteNames
+        self.hunt = hunt
         self.clock = clock
-        self.randomUnit = randomUnit
-        self.bests = bests
+        self.bonusStars = bonusStars
+        self.lessons = lessons
         self.notePlayer = notePlayer
         self.playsNotesOnTap = playsNotesOnTap
+        demo = FindThemAllDemo.make(for: instrument, lastFret: FindThemAllHunt.frets.upperBound)
+    }
+
+    private var demoSeenID: String {
+        FindThemAllDemo.seenID(instrumentFamilyID: instrument.familyID)
     }
 
     func start() {
-        lastWrongPosition = nil
-        errorMessage = nil
-        let range = frets()
-        let noteName = FindThemAllRound.nextNoteName(
-            among: allowedNoteNames(),
-            after: state.round?.noteName,
-            instrument: instrument,
-            frets: range,
-            randomUnit: randomUnit()
-        )
-        guard let noteName, let round = FindThemAllRound(noteName: noteName, instrument: instrument, frets: range) else {
-            errorMessage = "Select at least one note to find."
-            state = .idle
+        if let demo, !lessons.seenIDs().contains(demoSeenID) {
+            state = .demo(demo)
             return
         }
+        beginFinding()
+    }
+
+    func showDemo() {
+        guard let demo else { return }
+        state = .demo(demo)
+    }
+
+    func beginFinding() {
+        lessons.markSeen(demoSeenID)
+        lastWrongPosition = nil
+        wrongTaps = 0
+        secondsSpentFinding = 0
+        noteNumber = 0
         notePlayer.prepare()
-        state = .finding(round, since: clock.now())
+        askForNextNote()
     }
 
     func tap(_ position: FretPosition) {
@@ -81,11 +96,25 @@ final class FindThemAllViewModel: ObservableObject {
             return
         case .miss:
             lastWrongPosition = position
+            wrongTaps += 1
             state = .finding(round, since: since)
         case .found:
             lastWrongPosition = nil
-            state = round.isComplete ? .complete(round, finish(round, startedAt: since)) : .finding(round, since: since)
+            guard round.isComplete else {
+                state = .finding(round, since: since)
+                return
+            }
+            secondsSpentFinding += clock.now().timeIntervalSince(since)
+            askForNextNote()
         }
+    }
+
+    func skip() {
+        guard case .finding(let round, let since) = state else { return }
+        wrongTaps += round.targets.count - round.found.count
+        secondsSpentFinding += clock.now().timeIntervalSince(since)
+        lastWrongPosition = nil
+        askForNextNote()
     }
 
     func stop() {
@@ -94,11 +123,30 @@ final class FindThemAllViewModel: ObservableObject {
         state = .idle
     }
 
-    private func finish(_ round: FindThemAllRound, startedAt: Date) -> FindThemAllResult {
-        let range = frets()
-        let seconds = clock.now().timeIntervalSince(startedAt)
-        let previousBest = bests.best(for: round.noteName, instrument: instrument, frets: range)
-        bests.record(seconds, for: round.noteName, instrument: instrument, frets: range)
-        return FindThemAllResult(seconds: seconds, missCount: round.missCount, previousBest: previousBest)
+    private func askForNextNote() {
+        while noteNumber < hunt.noteNames.count {
+            let noteName = hunt.noteNames[noteNumber]
+            noteNumber += 1
+            if let round = FindThemAllRound(noteName: noteName, instrument: instrument, frets: FindThemAllHunt.frets) {
+                state = .finding(round, since: clock.now())
+                return
+            }
+        }
+        finish()
+    }
+
+    private func finish() {
+        notePlayer.stop()
+        let stars = BonusStars.stars(forFindingAllWith: wrongTaps, seconds: secondsSpentFinding, noteCount: hunt.noteNames.count)
+        let earlierBest = bonusStars.stars(forStop: hunt.stopID, instrument: instrument)[.findThemAll] ?? 0
+        let isNewBest = bonusStars.record(stars: stars, forStop: hunt.stopID, mode: .findThemAll, instrument: instrument)
+        state = .finished(FindThemAllResult(
+            noteCount: hunt.noteNames.count,
+            wrongTaps: wrongTaps,
+            seconds: secondsSpentFinding,
+            stars: stars,
+            bestStars: max(earlierBest, stars),
+            isNewBest: isNewBest
+        ))
     }
 }

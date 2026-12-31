@@ -39,22 +39,13 @@ struct FindThemAllRound: Equatable {
         }
         return places
     }
-
-    static func nextNoteName(among allowed: Set<NoteName>, after previous: NoteName?, instrument: Instrument, frets: ClosedRange<Int>, randomUnit: Double) -> NoteName? {
-        let playable = allowed
-            .filter { !places(of: $0, on: instrument, frets: frets).isEmpty }
-            .sorted { $0.rawValue < $1.rawValue }
-        let fresh = playable.filter { $0 != previous }
-        let candidates = fresh.isEmpty ? playable : fresh
-        guard !candidates.isEmpty else { return nil }
-        return candidates[min(Int(randomUnit * Double(candidates.count)), candidates.count - 1)]
-    }
 }
 
 struct FindThemAllResult: Equatable {
+    let noteCount: Int
+    let wrongTaps: Int
     let seconds: TimeInterval
-    let missCount: Int
-    let previousBest: TimeInterval?
-
-    var isNewBest: Bool { previousBest.map { seconds < $0 } ?? true }
+    let stars: Int
+    let bestStars: Int
+    let isNewBest: Bool
 }

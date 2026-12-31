@@ -4,6 +4,7 @@ struct EarDrillView: View {
     @StateObject private var viewModel: EarDrillViewModel
     private let allowedStringsStore: GameAllowedStringsStore
     private let allowedNoteNamesStore: GameAllowedNoteNamesStore
+    private let bonus: PathBonusFocus?
 
     @State private var allowedStrings: Set<Int> = []
     @State private var allowedNoteNames: Set<NoteName> = []
@@ -23,8 +24,9 @@ struct EarDrillView: View {
     private var promptNoteSize: CGFloat { metrics.promptNoteSize }
     private var instrument: Instrument { viewModel.instrument }
 
-    init(viewModel: EarDrillViewModel, allowedStringsStore: GameAllowedStringsStore, allowedNoteNamesStore: GameAllowedNoteNamesStore) {
+    init(viewModel: EarDrillViewModel, allowedStringsStore: GameAllowedStringsStore, allowedNoteNamesStore: GameAllowedNoteNamesStore, bonus: PathBonusFocus?) {
         _viewModel = StateObject(wrappedValue: viewModel)
+        self.bonus = bonus
         self.allowedStringsStore = allowedStringsStore
         self.allowedNoteNamesStore = allowedNoteNamesStore
         _allowedStrings = State(initialValue: allowedStringsStore.load(for: viewModel.instrument))
@@ -34,12 +36,12 @@ struct EarDrillView: View {
     var body: some View {
         VStack(spacing: compact ? Spacing.small : Spacing.large) {
             DrillHeader(
-                title: DrillMode.byEar.screenTitle,
+                title: title,
                 tuningName: instrument.tuningName,
                 sprint: nil,
                 sprintPassScore: nil,
                 speedMeter: nil,
-                comboCount: viewModel.streak,
+                comboCount: viewModel.state.prompt == nil ? 0 : viewModel.streak,
                 beltRank: viewModel.standing.beltRank,
                 todayCount: viewModel.standing.todayCount,
                 beltPulse: false,
@@ -80,22 +82,53 @@ struct EarDrillView: View {
             round(prompt, reactionTime: nil)
         case .success(let prompt, let reactionTime):
             round(prompt, reactionTime: reactionTime)
+        case .finished(let result):
+            if let bonus {
+                BonusResultCard(
+                    heading: "\(bonus.title) · round over",
+                    stars: result.stars,
+                    score: "\(result.rightFirstTime)",
+                    scoreCaption: "of \(result.questionCount) right first time",
+                    isNewBest: result.isNewBest,
+                    bestStars: result.bestStars,
+                    nextStarNote: Self.nextStarNote(after: result.rightFirstTime),
+                    onAgain: { Task { await viewModel.start() } },
+                    onReturn: bonus.onReturn
+                )
+            }
         }
+    }
+
+    private var title: String {
+        guard let bonus else { return DrillMode.byEar.screenTitle }
+        guard let round = viewModel.round, viewModel.state.prompt != nil else { return bonus.title }
+        return "\(bonus.title) · \(viewModel.questionNumber) of \(round.questionCount)"
+    }
+
+    static func nextStarNote(after rightFirstTime: Int) -> String {
+        guard let next = BonusStars.earRightFirstTimeForEachStar.first(where: { rightFirstTime < $0 }) else {
+            return "All \(BonusStars.perStop) stars"
+        }
+        return "\(next) right first time for the next star"
     }
 
     @ViewBuilder
     private var setup: some View {
-        DrillSetupRow(
-            questBoard: viewModel.standing.questBoard,
-            instrument: instrument,
-            allowedStrings: allowedStrings,
-            allowedNoteNames: allowedNoteNames,
-            offersHandsFree: false,
-            onChooseStrings: chooseStrings,
-            onChooseNoteNames: chooseNoteNames,
-            isChoosingNote: $isChoosingNote
-        )
-        FretboardView(minHeight: fretboardMinHeight, instrument: instrument)
+        if let bonus {
+            PathBonusFocusRow(focus: bonus)
+        } else {
+            DrillSetupRow(
+                questBoard: viewModel.standing.questBoard,
+                instrument: instrument,
+                allowedStrings: allowedStrings,
+                allowedNoteNames: allowedNoteNames,
+                offersHandsFree: false,
+                onChooseStrings: chooseStrings,
+                onChooseNoteNames: chooseNoteNames,
+                isChoosingNote: $isChoosingNote
+            )
+        }
+        FretboardView(heatmap: bonus?.heatmap ?? [:], namesHeatmapNotes: bonus != nil, minHeight: fretboardMinHeight, instrument: instrument)
             .frame(maxHeight: fretboardMaxHeight)
         Button {
             Task { await viewModel.start() }
@@ -104,16 +137,22 @@ struct EarDrillView: View {
         }
         .buttonStyle(.sticker)
         .keyboardShortcut(.space, modifiers: [])
-        .disabled(allowedStrings.isEmpty)
+        .disabled(bonus == nil && allowedStrings.isEmpty)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .leading) {
-            Text("The app plays a note on the glowing string. Name it.")
-                .font(Typeface.caption)
-                .foregroundStyle(Palette.inkSoft)
-                .lineLimit(2)
-                .frame(maxWidth: Self.setupHintWidth, alignment: .leading)
+            if bonus == nil {
+                Text("The app plays a note on the glowing string. Name it.")
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.inkSoft)
+                    .lineLimit(2)
+                    .frame(maxWidth: Self.setupHintWidth, alignment: .leading)
+            }
         }
-        .overlay(alignment: .trailing) { DrillModeSwitch() }
+        .overlay(alignment: .trailing) {
+            if bonus == nil {
+                DrillModeSwitch()
+            }
+        }
     }
 
     private static let setupHintWidth: CGFloat = 200
@@ -163,14 +202,22 @@ struct EarDrillView: View {
             instrument: instrument
         )
         .frame(maxHeight: fretboardMaxHeight)
-        NoteAnswerPad(
-            choices: NoteName.allCases,
-            wrongAnswers: viewModel.wrongAnswers,
-            rightAnswer: isAnswered ? prompt.targetNote.name : nil,
-            isHearingSpokenAnswers: viewModel.isHearingSpokenAnswers,
-            onChoose: viewModel.answer,
-            onToggleSpokenAnswers: { Task { await viewModel.toggleSpokenAnswers() } }
-        )
+        if viewModel.round?.isAnsweredOnlyBySpeaking == true {
+            SpokenAnswerRow(
+                isHearing: viewModel.isHearingSpokenAnswers,
+                isAnswered: isAnswered,
+                onListenAgain: { Task { await viewModel.listenAgain() } }
+            )
+        } else {
+            NoteAnswerPad(
+                choices: NoteName.allCases,
+                wrongAnswers: viewModel.wrongAnswers,
+                rightAnswer: isAnswered ? prompt.targetNote.name : nil,
+                isHearingSpokenAnswers: viewModel.isHearingSpokenAnswers,
+                onChoose: viewModel.answer,
+                onToggleSpokenAnswers: viewModel.round == nil ? { Task { await viewModel.toggleSpokenAnswers() } } : nil
+            )
+        }
         DrillControlRow(
             onSkip: viewModel.skip,
             onEnd: viewModel.stop,
@@ -190,6 +237,10 @@ struct EarDrillView: View {
                 .font(Typeface.caption)
                 .foregroundStyle(Palette.accent)
                 .lineLimit(2)
+        } else if viewModel.round?.isAnsweredOnlyBySpeaking == true {
+            Label("Say the note you hear", systemImage: "mic.fill")
+                .font(Typeface.body)
+                .foregroundStyle(Palette.inkSoft)
         } else if viewModel.isHearingSpokenAnswers {
             Label("Say the note, or pick it", systemImage: "mic.fill")
                 .font(Typeface.body)
@@ -218,5 +269,31 @@ struct EarDrillView: View {
     private func chooseNoteNames(_ names: Set<NoteName>) {
         allowedNoteNames = names
         allowedNoteNamesStore.save(names)
+    }
+}
+
+struct SpokenAnswerRow: View {
+    let isHearing: Bool
+    let isAnswered: Bool
+    let onListenAgain: () -> Void
+
+    static let listenAgainTitle = "Listen again"
+
+    var body: some View {
+        HStack(spacing: Spacing.medium) {
+            Label(isHearing ? "Listening" : "Not listening", systemImage: isHearing ? "waveform" : "mic.slash")
+                .font(Typeface.control)
+                .foregroundStyle(isHearing ? Palette.onAccent : Palette.ink)
+                .padding(.horizontal, Spacing.large)
+                .frame(height: NoteAnswerPad.keyHeight)
+                .background(isHearing ? Palette.accent : .clear, in: .capsule)
+                .paperPanel(cornerRadius: NoteAnswerPad.keyHeight / 2)
+            if !isHearing, !isAnswered {
+                Button(Self.listenAgainTitle, action: onListenAgain)
+                    .buttonStyle(.sticker(.quiet))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: NoteAnswerPad.keyHeight)
     }
 }

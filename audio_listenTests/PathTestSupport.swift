@@ -84,3 +84,21 @@ extension PathProgressBuilder {
         PathProgressBuilder(sprintBests: SprintBestsInTests())
     }
 }
+
+final class BonusStarsInTests: BonusStarKeeping {
+    private var starsByStopID: [String: [PathBonusMode: Int]] = [:]
+
+    func stars(forStop stopID: String, instrument: Instrument) -> [PathBonusMode: Int] {
+        starsByStopID[stopID] ?? [:]
+    }
+
+    func record(stars: Int, forStop stopID: String, mode: PathBonusMode, instrument: Instrument) -> Bool {
+        guard stars > (starsByStopID[stopID]?[mode] ?? 0) else { return false }
+        starsByStopID[stopID, default: [:]][mode] = stars
+        return true
+    }
+
+    func totalStars() -> Int {
+        starsByStopID.values.reduce(0) { $0 + $1.values.reduce(0, +) }
+    }
+}

@@ -1972,3 +1972,39 @@ ordinary route changes, which cannot be told apart without a device).
 `SystemQuestionSoundSession.swift`, `LaunchOverrides.swift`, `SprintMediumBadge.swift`,
 `DrillLayoutMetrics.swift`, `FindThemAllViewModel.swift`. Unverified on a device: how the note
 player's engine behaves when the session category changes between playback and record.
+
+## 2026-12-31 — By ear and Find them all become bonus stops on the Path with their own dark-orange stars
+**Choice:** Every boss is followed on the trail by a small By ear stop on that boss's notes: ten
+questions, answered by tapping a note button or, as the stop's hazy second sign, by saying the
+note; 6, 8 and 10 right first time earn its stars. Find them all leaves free practice and
+becomes two bonus stops, the natural notes after the first boss by which every place of them
+has been taught (stage 21 on guitar) and the sharps and flats after the last boss. A hunt asks
+its notes one after another up to fret 12 and opens the first time on a demo that shows one
+note's places and another note's as the same shape moved two frets. One star for finishing, two
+with at most two wrong taps, three with none inside nine seconds a note. Bonus stops never hold
+up the Path, are not counted in "N of 24 stages", and open when their boss is finished. Their
+stars are a second currency, dark orange (`Palette.ember`), kept in `BonusStarStore` and not
+added to the sprint stars that open Collection boards. Free practice's switch is now Notes and
+By ear only.
+**Why:** The owner on 2026-12-31: By ear "can happen after the boss ... as a second way of
+learning and remembering the notes", as a bonus; Find them all "should be something that
+appears on the path after you've learned of all the places for one note" with a demo that "the
+distances are the same relative to strings"; and for the stars "maybe we make another currency.
+Dark orange stars for those". Free practice already covers a one-note hunt through its note and
+string choices.
+**Considered:** One hunt stop per note (twelve more stops on a trail of 24). Timed By ear
+rounds like the sprints (naming by ear is about being right, and the note has to sound first).
+Counting bonus stars towards Collection boards (the owner chose a separate currency). Drawing
+bonus stops as satellites under the boss (no room beside its stars and name; a stop on the
+trail reads as "after the boss").
+**Prompted by:** The owner's answers on 2026-12-31 to the three open questions.
+**Touches:** `PathBonusStop.swift`, `BonusStarKeeping.swift`, `BonusStarStore.swift`,
+`FindThemAllDemo.swift`, `FindThemAllViewModel.swift`, `FindThemAllView.swift`,
+`EarDrillViewModel.swift`, `EarDrillView.swift`, `PathBonusFocus.swift`, `PathBonusRun.swift`,
+`PathModeBadge.swift` (was `SprintMediumBadge.swift`), `PathMapView.swift`, `PathView.swift`,
+`PathViewModel.swift`, `ContentView.swift`, `DrillMode.swift`; scenarios `path-bonus-ear`,
+`path-bonus-ear-say`, `path-bonus-ear-say-refused`, `path-bonus-locked`,
+`path-bonus-ear-starred`, `path-find-them-all` (replacing `find-them-all`). Open: the bonus
+stars buy nothing yet; the star thresholds are guesses until played on a phone; on the Neck
+view a bonus stop is reached from a link on its finished boss's card, so a locked one cannot
+be seen there; `FindThemAllBestStore` and its per-note best times are gone.

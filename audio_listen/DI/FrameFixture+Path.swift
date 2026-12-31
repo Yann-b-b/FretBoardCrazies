@@ -7,6 +7,7 @@ extension FrameFixture {
         let opensOnNeck: Bool
         let testedOutStageNumbers: [Int]
         let sprintBestsFromStageOne: [Int]
+        let earStarsAfterFirstBossByTappingThenSaying: [Int]
     }
 
     var pathProgressBuilder: PathProgressBuilder {
@@ -16,6 +17,7 @@ extension FrameFixture {
     func seedPath(for instrument: Instrument) {
         if path?.unseenLessons != true {
             let lessons = PathLessonStore()
+            lessons.markSeen(FindThemAllDemo.seenID(instrumentFamilyID: instrument.familyID))
             for stage in GuidedPath.stages(for: instrument) {
                 lessons.markSeen(PathStageReason.seenID(ofStage: stage.id, instrumentFamilyID: instrument.familyID))
             }
@@ -30,6 +32,12 @@ extension FrameFixture {
         }
         for (stage, best) in zip(GuidedPath.stages(for: instrument), path?.sprintBestsFromStageOne ?? []) {
             _ = bests.record(score: best, forStage: stage.id, medium: .touch, instrument: instrument)
+        }
+        let bonusStops = GuidedPath.bonusStops(after: GuidedPath.stages(for: instrument), on: instrument)
+        if let firstEarStop = bonusStops.first {
+            for (mode, stars) in zip(firstEarStop.modes, path?.earStarsAfterFirstBossByTappingThenSaying ?? []) {
+                _ = BonusStarStore().record(stars: stars, forStop: firstEarStop.id, mode: mode, instrument: instrument)
+            }
         }
     }
 }

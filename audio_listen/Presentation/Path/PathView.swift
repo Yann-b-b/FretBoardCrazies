@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PathView: View {
     private let onStartDrill: (FocusedDrill) -> Void
+    private let onStartBonus: (PathBonusRun) -> Void
     private let onFreePractice: () -> Void
 
     @StateObject private var viewModel: PathViewModel
@@ -11,6 +12,7 @@ struct PathView: View {
     @AppStorage(GameSettingsKeys.pathMapStyle) private var mapStyle = PathMapStyle.trail
     @AppStorage(GameSettingsKeys.touchMode) private var touchMode = false
     @AppStorage(GameSettingsKeys.sprintMedium) private var chosenMediumName = ""
+    @AppStorage(GameSettingsKeys.earBonusMode) private var chosenEarModeName = PathBonusMode.earByTapping.rawValue
 
     private enum NoteChipFit {
         case roomy
@@ -34,11 +36,13 @@ struct PathView: View {
         makeViewModel: @escaping () -> PathViewModel,
         paceScale: PaceScale,
         onStartDrill: @escaping (FocusedDrill) -> Void,
+        onStartBonus: @escaping (PathBonusRun) -> Void,
         onFreePractice: @escaping () -> Void
     ) {
         _viewModel = StateObject(wrappedValue: makeViewModel())
         self.paceScale = paceScale
         self.onStartDrill = onStartDrill
+        self.onStartBonus = onStartBonus
         self.onFreePractice = onFreePractice
     }
 
@@ -47,6 +51,12 @@ struct PathView: View {
     private var progress: PathProgress { viewModel.progress }
     private var offeredMediums: [SprintMedium] { SprintMedium.offered(toPlayerUsing: touchMode ? .tapping : .instrument) }
     private var medium: SprintMedium { offeredMediums.first { $0.rawValue == chosenMediumName } ?? offeredMediums[0] }
+    private var bonus: PathBonusProgress { viewModel.bonus }
+    private var earMode: PathBonusMode { PathBonusMode(rawValue: chosenEarModeName) ?? .earByTapping }
+
+    private func mode(of bonusStop: PathBonusStop) -> PathBonusMode {
+        bonusStop.modes.contains(earMode) ? earMode : bonusStop.modes[0]
+    }
 
     var body: some View {
         ScrollView {
@@ -60,7 +70,11 @@ struct PathView: View {
                     PathLessonCard(stage: stage, reason: reason, naming: naming, onDismiss: viewModel.dismissReason)
                 } else {
                     HStack(alignment: .top, spacing: Spacing.medium) {
-                        if let stage = viewModel.selectedStage {
+                        if let bonusStop = viewModel.selectedBonusStop {
+                            bonusCard(bonusStop)
+                            bonusStartCard(for: bonusStop)
+                                .frame(width: Self.sprintColumnWidth)
+                        } else if let stage = viewModel.selectedStage {
                             stageCard(stage)
                             sprintCard(for: stage)
                                 .frame(width: Self.sprintColumnWidth)
@@ -88,12 +102,17 @@ struct PathView: View {
         case .trail:
             PathMapView(
                 progress: progress,
+                bonus: bonus,
                 medium: medium,
                 offeredMediums: offeredMediums,
+                earMode: earMode,
                 instrument: instrument,
                 selectedStageIndex: viewModel.selectedStageIndex,
+                selectedBonusStop: viewModel.selectedBonusStop,
                 onSelect: viewModel.select,
-                onChooseMedium: { chosenMediumName = $0.rawValue }
+                onSelectBonusStop: viewModel.select,
+                onChooseMedium: { chosenMediumName = $0.rawValue },
+                onChooseEarMode: { chosenEarModeName = $0.rawValue }
             )
                 .id(progress.furthestStage?.index)
         case .neck:
@@ -153,7 +172,18 @@ struct PathView: View {
                 }
             }
             if stage.kind == .boss, status != .locked {
-                stageNoteText(naming.bossScope(of: stage))
+                let linksShown = mapStyle == .neck && status == .complete
+                let linksSitBeside = bonus.stops(after: stage).count <= Self.mostBonusLinksBesideTheScope
+                HStack(spacing: Spacing.medium) {
+                    stageNoteText(naming.bossScope(of: stage))
+                    Spacer(minLength: 0)
+                    if linksShown, linksSitBeside {
+                        bonusLinks(after: stage)
+                    }
+                }
+                if linksShown, !linksSitBeside {
+                    bonusLinks(after: stage)
+                }
             }
             switch status {
             case .complete:
@@ -320,6 +350,103 @@ struct PathView: View {
         .paperPanel()
     }
 
+    private static let mostBonusLinksBesideTheScope = 1
+
+    private func bonusLinks(after stage: PathStage) -> some View {
+        HStack(spacing: Spacing.medium) {
+            ForEach(bonus.stops(after: stage)) { bonusStop in
+                Button {
+                    viewModel.select(bonusStop)
+                } label: {
+                    Label(bonusStop.stopName, systemImage: mode(of: bonusStop).systemImage)
+                        .font(Typeface.eyebrow)
+                        .foregroundStyle(Palette.ember)
+                        .frame(minHeight: Sizing.tapTarget)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .padding(.vertical, -Spacing.large)
+                .accessibilityLabel(PathMapView.spokenName(of: bonusStop))
+            }
+        }
+    }
+
+    private func bonusCard(_ bonusStop: PathBonusStop) -> some View {
+        let isOpen = viewModel.isOpen(bonusStop)
+        return VStack(alignment: .leading, spacing: Spacing.small) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                Text("Bonus · after stage \(bonusStop.boss.number)")
+                    .eyebrowStyle()
+                    .lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
+                    Text(bonusStop.title)
+                        .font(Typeface.stat)
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    PathStarRow(earned: bonus.stars(of: bonusStop, in: mode(of: bonusStop)), size: Self.cardStarSize, kind: .bonus)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("path-bonus-card")
+                Text(PathViewModel.purpose(of: bonusStop))
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            stageNoteText(isOpen
+                ? "A bonus stop: the Path never waits for it. Its dark-orange stars are counted apart from sprint stars. You have \(bonus.totalStars)."
+                : "Opens when the stage \(bonusStop.boss.number) boss is finished.")
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Spacing.large)
+        .padding(.vertical, Spacing.medium)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .paperPanel()
+    }
+
+    private func bonusStartCard(for bonusStop: PathBonusStop) -> some View {
+        let isOpen = viewModel.isOpen(bonusStop)
+        let mode = mode(of: bonusStop)
+        return VStack(alignment: .leading, spacing: Spacing.small) {
+            HStack(spacing: Spacing.small) {
+                Text(bonusStop.modes.count > 1 ? "\(bonusStop.title) · \(mode.title.lowercased())" : bonusStop.title)
+                    .font(Typeface.sectionTitle)
+                    .foregroundStyle(Palette.ink)
+                Spacer(minLength: 0)
+                if mapStyle == .neck, let otherMode = bonusStop.modes.first(where: { $0 != mode }) {
+                    Button {
+                        chosenEarModeName = otherMode.rawValue
+                    } label: {
+                        PathGhostSign(bonusMode: otherMode, isOpen: isOpen, stars: bonus.stars(of: bonusStop, in: otherMode))
+                            .frame(width: Sizing.tapTarget, height: PathGhostSign.height)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(otherMode.title)
+                    .accessibilityValue(PathStarRow.spoken(bonus.stars(of: bonusStop, in: otherMode), kind: .bonus))
+                }
+            }
+            Text(PathViewModel.rules(of: bonusStop, in: mode))
+                .font(Typeface.caption)
+                .foregroundStyle(Palette.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button {
+                onStartBonus(viewModel.bonusRun(for: bonusStop, in: mode))
+            } label: {
+                Label(isOpen ? "Start" : "Locked", systemImage: isOpen ? mode.systemImage : "lock.fill")
+            }
+            .buttonStyle(.sticker(.primary, fillsWidth: true))
+            .disabled(!isOpen)
+            .accessibilityHint("For up to \(BonusStars.perStop) bonus stars")
+        }
+        .padding(Spacing.large)
+        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .paperPanel()
+        .sensoryFeedback(.selection, trigger: chosenEarModeName)
+    }
+
     private func sprintCardTitle(isLocked: Bool) -> String {
         let name = isLocked ? "Test out" : "Sprint"
         return offeredMediums.count > 1 ? "\(medium.title) \(name.lowercased())" : name
@@ -331,8 +458,8 @@ struct PathView: View {
                 Button {
                     chosenMediumName = alternative.rawValue
                 } label: {
-                    SprintMediumGhostSign(medium: alternative, stageStatus: progress.status(of: stage), stars: progress.stars(of: stage, in: alternative))
-                        .frame(width: Sizing.tapTarget, height: SprintMediumGhostSign.height)
+                    PathGhostSign(medium: alternative, stageStatus: progress.status(of: stage), stars: progress.stars(of: stage, in: alternative))
+                        .frame(width: Sizing.tapTarget, height: PathGhostSign.height)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

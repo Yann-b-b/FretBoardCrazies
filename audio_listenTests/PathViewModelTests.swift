@@ -6,6 +6,7 @@ struct PathViewModelTests {
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
     private let sprintBests = SprintBestsInTests()
     private let lessons = PathLessonsInTests()
+    private let bonusStars = BonusStarsInTests()
     private let defaults: UserDefaults
     private let repository: UserDefaultsDrillProgressRepository
 
@@ -27,6 +28,7 @@ struct PathViewModelTests {
             instrument: instrument,
             progressRepository: repository,
             progressBuilder: PathProgressBuilder(sprintBests: bests),
+            bonusProgressBuilder: PathBonusProgressBuilder(stars: bonusStars),
             lessons: lessons,
             makeSprintProgress: { SprintProgress(stageID: $0, medium: $1, instrument: instrument, bests: bests, run: nil) }
         )
@@ -175,5 +177,51 @@ struct PathViewModelTests {
         #expect(viewModel.selectedStage == stages[4])
         #expect(viewModel.progress.furthestStage == stages[4])
         #expect(viewModel.stageWhoseReasonIsOnShow == stages[4])
+    }
+
+    @Test func aBonusStopOpensOnceItsBossIsFinishedAndNeverCountsAsAStage() throws {
+        let stages = GuidedPath.stages(for: Instruments.guitar)
+        let locked = makeViewModel()
+        let earStop = try #require(locked.bonus.stops.first)
+        #expect(earStop.boss == stages[3])
+        #expect(!locked.isOpen(earStop))
+        learn(Array(stages[0...3]), on: Instruments.guitar)
+        let open = makeViewModel()
+        #expect(open.isOpen(earStop))
+        #expect(open.progress.completedCount == 4)
+        #expect(open.stages.count == stages.count)
+    }
+
+    @Test func selectingABonusStopKeepsItsBossSelectedAndAStageClearsIt() throws {
+        let viewModel = makeViewModel()
+        let earStop = try #require(viewModel.bonus.stops.first)
+        viewModel.select(earStop)
+        #expect(viewModel.selectedBonusStop == earStop)
+        #expect(viewModel.selectedStage == earStop.boss)
+        #expect(viewModel.stageWhoseReasonIsOnShow == nil)
+        viewModel.reload()
+        #expect(viewModel.selectedBonusStop == earStop)
+        viewModel.select(viewModel.stages[0])
+        #expect(viewModel.selectedBonusStop == nil)
+    }
+
+    @Test func bonusStarsAreReadPerModeAndAddedUp() throws {
+        let earStop = try #require(makeViewModel().bonus.stops.first)
+        _ = bonusStars.record(stars: 2, forStop: earStop.id, mode: .earByTapping, instrument: Instruments.guitar)
+        _ = bonusStars.record(stars: 1, forStop: earStop.id, mode: .earBySaying, instrument: Instruments.guitar)
+        let viewModel = makeViewModel()
+        #expect(viewModel.bonus.stars(of: earStop, in: .earByTapping) == 2)
+        #expect(viewModel.bonus.stars(of: earStop, in: .earBySaying) == 1)
+        #expect(viewModel.bonus.totalStars == 3)
+    }
+
+    @Test func aBonusRunSaysHowItsStarsAreEarned() throws {
+        let viewModel = makeViewModel()
+        let earStop = try #require(viewModel.bonus.stops.first)
+        let run = viewModel.bonusRun(for: earStop, in: .earBySaying)
+        #expect(run.title == "By ear")
+        #expect(run.detail == "Hear a note from the boss's 8, then say its name. 6, 8, and 10 of 10 right first time earn the stars.")
+        let findStop = try #require(viewModel.bonus.stops.first { $0.modes == [.findThemAll] })
+        #expect(viewModel.bonusRun(for: findStop, in: .findThemAll).detail == "Tap every place of 7 notes, one note at a time. Stars for finishing, for 2 wrong taps or fewer, and for none inside 63 seconds.")
     }
 }

@@ -44,6 +44,7 @@ struct FrameFixtureConfiguration: Encodable {
         var opensOnNeck = false
         var testedOutStageNumbers: [Int] = []
         var sprintBestsFromStageOne: [Int] = []
+        var earStarsAfterFirstBossByTappingThenSaying: [Int] = []
     }
 
     static let environmentVariable = "FRAME_FIXTURE"

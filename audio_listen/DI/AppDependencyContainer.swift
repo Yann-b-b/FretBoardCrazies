@@ -25,6 +25,7 @@ final class AppDependencyContainer {
     let progressionSelectionStore = ProgressionSelectionStore()
     let practiceReminder: PracticeReminder
     let sprintBestStore = SprintBestStore()
+    let bonusStarStore = BonusStarStore()
     let pathProgressBuilder = PathProgressBuilder(sprintBests: SprintBestStore())
 
     private let selectedInstrumentStore = SelectedInstrumentStore()
@@ -95,6 +96,7 @@ final class AppDependencyContainer {
             instrument: currentInstrument,
             progressRepository: drillProgressRepository,
             progressBuilder: pathProgressBuilder,
+            bonusProgressBuilder: PathBonusProgressBuilder(stars: bonusStarStore),
             lessons: PathLessonStore(),
             makeSprintProgress: makeSprintProgress
         )

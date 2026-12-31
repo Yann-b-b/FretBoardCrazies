@@ -23,7 +23,8 @@ enum GameSettingsKeys {
     static let playNotesOnTap = "playNotesOnTap"
     static let spaceMode = "spaceMode"
     static let drillMode = "drillMode"
-    static let findThemAllBestPrefix = "findThemAllBest"
+    static let bonusStarsPrefix = "bonusStars"
+    static let earBonusMode = "earBonusMode"
     static let earProgressPrefix = "audio_listen_ear_progress"
     static let answersBySpeaking = "answersBySpeaking"
 }

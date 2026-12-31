@@ -1,9 +1,29 @@
 import SwiftUI
 
+enum PathStarKind {
+    case sprint
+    case bonus
+
+    var colour: Color {
+        switch self {
+        case .sprint: Palette.amber
+        case .bonus: Palette.ember
+        }
+    }
+
+    var noun: String {
+        switch self {
+        case .sprint: "sprint stars"
+        case .bonus: "bonus stars"
+        }
+    }
+}
+
 struct PathStarRow: View {
     let earned: Int
     let size: CGFloat
     var isMuted = false
+    var kind = PathStarKind.sprint
 
     private static let mutedOpacity = 0.45
 
@@ -12,16 +32,16 @@ struct PathStarRow: View {
             ForEach(0..<PathStars.perSprint, id: \.self) { index in
                 Image(systemName: index < earned ? "star.fill" : "star")
                     .font(.system(size: size, weight: .bold))
-                    .foregroundStyle(index < earned ? Palette.amber : Palette.inkSoft)
+                    .foregroundStyle(index < earned ? kind.colour : Palette.inkSoft)
             }
         }
         .opacity(isMuted ? Self.mutedOpacity : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.spoken(earned))
+        .accessibilityLabel(Self.spoken(earned, kind: kind))
     }
 
-    static func spoken(_ earned: Int) -> String {
-        "\(earned) of \(PathStars.perSprint) sprint stars"
+    static func spoken(_ earned: Int, kind: PathStarKind = .sprint) -> String {
+        "\(earned) of \(PathStars.perSprint) \(kind.noun)"
     }
 
     static func nextStarNote(afterBest best: Int, in medium: SprintMedium) -> String {

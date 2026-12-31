@@ -6,13 +6,13 @@ struct NoteAnswerPad: View {
     let rightAnswer: NoteName?
     let isHearingSpokenAnswers: Bool
     let onChoose: (NoteName) -> Void
-    let onToggleSpokenAnswers: () -> Void
+    let onToggleSpokenAnswers: (() -> Void)?
 
     @EnvironmentObject private var notation: NotationSettings
 
     static let answerIdentifierPrefix = "note-answer-"
     static let spokenAnswersTitle = "Say it"
-    private static let keyHeight = Sizing.tapTarget
+    static let keyHeight = Sizing.tapTarget
     private static let keyCornerRadius: CGFloat = 12
 
     private var isAnswered: Bool { rightAnswer != nil }
@@ -38,19 +38,21 @@ struct NoteAnswerPad: View {
                 .allowsHitTesting(!isAnswered && !wrongAnswers.contains(name))
                 .accessibilityIdentifier("\(Self.answerIdentifierPrefix)\(name.rawValue)")
             }
-            Button(action: onToggleSpokenAnswers) {
-                Label(Self.spokenAnswersTitle, systemImage: isHearingSpokenAnswers ? "mic.fill" : "mic.slash")
-                    .font(Typeface.control)
-                    .foregroundStyle(isHearingSpokenAnswers ? Palette.onAccent : Palette.ink)
-                    .padding(.horizontal, Spacing.medium)
-                    .frame(height: Self.keyHeight)
-                    .background(isHearingSpokenAnswers ? Palette.accent : .clear, in: .capsule)
-                    .paperPanel(cornerRadius: Self.keyHeight / 2)
+            if let onToggleSpokenAnswers {
+                Button(action: onToggleSpokenAnswers) {
+                    Label(Self.spokenAnswersTitle, systemImage: isHearingSpokenAnswers ? "mic.fill" : "mic.slash")
+                        .font(Typeface.control)
+                        .foregroundStyle(isHearingSpokenAnswers ? Palette.onAccent : Palette.ink)
+                        .padding(.horizontal, Spacing.medium)
+                        .frame(height: Self.keyHeight)
+                        .background(isHearingSpokenAnswers ? Palette.accent : .clear, in: .capsule)
+                        .paperPanel(cornerRadius: Self.keyHeight / 2)
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .disabled(isAnswered)
+                .accessibilityAddTraits(isHearingSpokenAnswers ? .isSelected : [])
             }
-            .buttonStyle(.plain)
-            .fixedSize()
-            .disabled(isAnswered)
-            .accessibilityAddTraits(isHearingSpokenAnswers ? .isSelected : [])
         }
         .sensoryFeedback(.selection, trigger: isHearingSpokenAnswers)
     }

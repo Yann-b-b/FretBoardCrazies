@@ -10,6 +10,15 @@ extension FrameCatalogue {
     private static let instrumentBadge = "Instrument"
     private static let handsFreeBadge = "Hands-free"
     private static let touchBadge = "Touch"
+    private static let earStopAfterTheFirstBoss = "By ear after stage 4"
+    private static let findStopAfterTheLastBoss = "Find them all after stage 24"
+    private static let sayIt = "Say it"
+    private static let tapIt = "Tap it"
+    private static let backToThePath = "Back to the Path"
+    private static let earQuestionCount = 10
+    private static let placesFoundBeforeTheWrongTap = 2
+    private static let notesLeftAfterTheFirst = 4
+    private static let pastTheFirstBoss = FrameFixtureConfiguration(progress: .pathPastFirstBoss, startingTab: .path)
 
     static let pathScenarios: [FrameScenario] = [
         FrameScenario(
@@ -195,6 +204,87 @@ extension FrameCatalogue {
             try walker.capture("map", expect: "The mandolin's trail of 23 stages under 'First position', stage 1 named 'Open strings' with '0/4', a 'Boss' fourth, header naming Mandolin; the stage 1 card 'Open strings' with four chips G D A E and the line 'The four open strings come first.', a small 'Why it matters' link with a book at the card's top right, the card ending above the bottom of the screen")
             try walker.tapButton("Why it matters", effect: .shows("Got it"))
             try walker.capture("reason", expect: "Riff's reason card across the whole row under the mandolin's trail: 'Why stage 1 comes now · Open strings', the line 'The four open strings come first.' in bold, then 'The mandolin is tuned in fifths, like a violin, so a fingering learnt on one string works on the next. Open G, D and A are the home notes of the keys of G, D and A.', no 'Good time to learn' line, 'Got it' under Riff, the card ending above the bottom of the screen")
+        },
+        FrameScenario(name: "path-bonus-ear", fixture: pastTheFirstBoss) { walker in
+            try walker.capture("map", expect: "Between the stage 4 boss and stage 5 a small extra stop sits on the trail, clearly smaller than the round stops: the orange signpost with a small dark-orange round badge carrying an ear on its upper right corner, three tiny grey star outlines under it and the label 'BY EAR' under those; it touches neither the boss's sunburst badge, its stars or its name, nor Riff, who stands just left of stage 5; the trail runs through it; '4 of 24 stages' unchanged")
+            try walker.tapButton(earStopAfterTheFirstBoss, effect: .selectsTheButton)
+            try walker.capture("selected", expect: "The small By ear stop carries the accent selection ring and no other stop does; at its left, level with it, a hazy copy of the signpost with a dark-orange microphone badge on its outer side and three tiny faded star outlines under it, touching neither the boss's stars and name nor the stop's own stars; under the map two cards in place of the stage and Sprint cards: at the left eyebrow 'BONUS · AFTER STAGE 4', title 'By ear' with three star outlines at the right, the line 'Name the boss's notes by sound: a second way to remember them.', and a quiet note that it is a bonus stop the Path never waits for, that its dark-orange stars are counted apart from sprint stars, and 'You have 0.'; at the right a card titled 'By ear · tap it' with the caption 'Hear a note from the boss's 8, then pick its name. 6, 8, and 10 of 10 right first time earn the stars.' in full and a wide accent 'Start' button with an ear; both cards ending above the bottom of the screen")
+            try walker.tapButton(sayIt, effect: .shows(tapIt))
+            try walker.capture("say-it", expect: "The stop's corner badge is now a microphone and the hazy sign at its left carries an ear badge; the right card is titled 'By ear · say it', its caption reads 'then say its name', and its Start button carries a microphone")
+            try walker.tapButton(tapIt, effect: .shows(sayIt))
+            try walker.tapButton("Neck view", effect: .selectsTheButton)
+            try walker.capture("neck", expect: "The neck map with the bonus stop still selected: the same two bonus cards under it, the right card's title row now ending in a small hazy signpost with a microphone badge and three tiny faded star outlines, inside the card and clear of the caption; the '4' boss pill carries the accent border")
+            try walker.tapButton("Stage \(firstBoss)", effect: .changesThePicture)
+            try walker.capture("neck-boss", expect: "The finished stage 4 boss's own card back under the neck: on the line 'Strings 6 and 5 to fret 5, mixed.' a small dark-orange link at the right end reading 'BY EAR' with an ear, on that line, not touching the sentence and not clipped by the card; 'Free play' and 'All unlocked' under it as before")
+            try walker.tapButton(earStopAfterTheFirstBoss, effect: .changesThePicture)
+            try walker.tapButton("Trail view", effect: .selectsTheButton)
+            try walker.tapButton("Start", effect: .shows(backToThePath))
+            try walker.capture("setup", expect: "Drill selected in the rail, title 'By ear', no sprint pill; the sentence 'Hear a note from the boss's 8, then pick its name. 6, 8, and 10 of 10 right first time earn the stars.' in full beside one quiet 'Back to the Path' button, no 'Free practice' button, no Strings or Note chips; round dots carrying their note names on the boss's eight notes only (E F G A on the lowest string, A B C D on the A string); Start in the middle of the bottom row with no mode switch and no hint line")
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.capture("asked", expect: "Title 'By ear · 1 of 10' in full; 'Name the note on string' 6 or 5 with that string glowing and no note letter; twelve note buttons in one row with no 'Say it' pill after them; 'Pick the note you hear' with Skip and End")
+            try walker.pickAWrongNoteForTheNoteHeard()
+            try walker.answerByEarAndMoveOn(times: earQuestionCount)
+            try walker.capture("result", expect: "A result card filling the screen under the title 'By ear': no combo badge in the header; Riff cheering, eyebrow 'BY EAR · ROUND OVER', three large stars of which the first two are filled dark orange (clearly darker and redder than the amber sprint stars) and the third an outline, a large '9' with 'of 10 right first time', a jade trophy line 'New best for this stop', a line '10 right first time for the next star', and at the right an accent 'Again' button over a quiet 'Back to the Path'; nothing clipped")
+            try walker.tapButton(backToThePath, effect: .shows("Free practice"))
+            try walker.capture("starred", expect: "Back on the Path with stage 5 selected: the small By ear stop after the boss now shows the gold star medal in place of the signpost, still with its ear badge, and under it two tiny filled dark-orange stars and one outline")
+        },
+        FrameScenario(name: "path-bonus-ear-say", fixture: pastTheFirstBoss) { walker in
+            try walker.tapButton(earStopAfterTheFirstBoss, effect: .selectsTheButton)
+            try walker.tapButton(sayIt, effect: .shows(tapIt))
+            try walker.tapButton("Start", effect: .shows(backToThePath))
+            try walker.capture("setup", expect: "The By ear setup with the sentence ending 'then say its name. 6, 8, and 10 of 10 right first time earn the stars.' beside 'Back to the Path'")
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.capture("listening", expect: "Title 'By ear · 1 of 10'; under the fretboard, where the note buttons would be, one centred pill filled in the accent colour reading 'Listening' with a waveform and no note buttons at all; in the bottom row a microphone with 'Say the note you hear', then Skip and End")
+        },
+        FrameScenario(
+            name: "path-bonus-ear-say-refused",
+            fixture: FrameFixtureConfiguration(progress: .pathPastFirstBoss, startingTab: .path, spokenAnswersRefused: true)
+        ) { walker in
+            try walker.tapButton(earStopAfterTheFirstBoss, effect: .selectsTheButton)
+            try walker.tapButton(sayIt, effect: .shows(tapIt))
+            try walker.tapButton("Start", effect: .shows(backToThePath))
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.capture("refused", expect: "Under the fretboard an unfilled pill 'Not listening' with a crossed-out microphone and a quiet 'Listen again' button beside it, centred, no note buttons; at the left of the bottom row, in the accent colour and in full on at most two lines, 'To answer by voice, turn on Microphone and Speech Recognition for FretBoardMastery in Settings.', not touching Skip")
+        },
+        FrameScenario(name: "path-bonus-locked", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
+            try walker.capture("map", expect: "A new player's trail: after the locked stage 4 boss a small grey locked stone with a dark-orange ear badge, three faint tiny star outlines and a grey 'BY EAR' label, smaller than the stops around it and touching none of them")
+            try walker.tapButton(earStopAfterTheFirstBoss, effect: .selectsTheButton)
+            try walker.capture("locked", expect: "The locked By ear stop selected with the accent ring: left card 'BONUS · AFTER STAGE 4', 'By ear' with three star outlines, its purpose line, and 'Opens when the stage 4 boss is finished.'; right card 'By ear · tap it' with its caption and a wide greyed 'Locked' button with a lock")
+        },
+        FrameScenario(
+            name: "path-bonus-ear-starred",
+            fixture: FrameFixtureConfiguration(
+                progress: .pathPastFirstBoss,
+                startingTab: .path,
+                path: .init(earStarsAfterFirstBossByTappingThenSaying: [3, 1])
+            )
+        ) { walker in
+            try walker.tapButton(earStopAfterTheFirstBoss, effect: .selectsTheButton)
+            try walker.capture("both-modes", expect: "The selected By ear stop is the gold star medal with an ear badge and three tiny filled dark-orange stars under it; the hazy sign at its left is also the star medal, with a microphone badge and one tiny filled dark-orange star and two outlines; the left card shows three filled dark-orange stars and says 'You have 4.'")
+        },
+        FrameScenario(
+            name: "path-find-them-all",
+            fixture: FrameFixtureConfiguration(progress: .complete, startingTab: .path, path: .init(unseenLessons: true))
+        ) { walker in
+            try walker.capture("map", expect: "The end of a finished trail, '24 of 24 stages': after the final boss's sunburst badge two small extra stops in a row, first the signpost with a dark-orange ear badge labelled 'BY EAR', then the signpost with a dark-orange target badge labelled 'FIND ALL', each with three tiny star outlines, neither touching the boss, each other or the map's right edge; Riff cheering left of the final boss")
+            try walker.tapButton(findStopAfterTheLastBoss, effect: .selectsTheButton)
+            try walker.capture("selected", expect: "The Find all stop carries the selection ring and has no hazy second sign; left card 'BONUS · AFTER STAGE 24', 'Find them all' with three star outlines, 'Every place of one note, on every string: the neck as one map.' and the bonus note; right card 'Find them all' with the caption 'Tap every place of 5 notes, one note at a time. Stars for finishing, for 2 wrong taps or fewer, and for none inside 45 seconds.' in full and a wide accent 'Start' button with a target; both cards ending above the bottom of the screen")
+            try walker.tapButton("Start", effect: .shows(backToThePath))
+            try walker.capture("setup", expect: "Drill selected in the rail, title 'Find them all'; the same rules sentence in full beside a quiet 'Back to the Path' button; an empty fretboard; Start in the middle of the bottom row and a quiet 'How it works' button with a light bulb at its right end, not touching Start")
+            try walker.tapButton("Start", effect: .changesThePicture)
+            try walker.capture("demo", expect: "The first hunt opens on a demo: Riff winking beside the heading 'One shape finds every note' and the lines 'The green dots are every C. Every D is the same shape, two frets higher. The gaps from string to string never change.' in full on at most two lines; on the fretboard six jade dots named C (frets 8, 3, 10, 5, 1 and 8 from the lowest string up) and six accent markers named D exactly two frets to the right of each (10, 5, 12, 7, 3 and 10), none overlapping; one Start button under it")
+            try walker.tapButton("Start", effect: .shows("End"))
+            try walker.capture("asked", expect: "Title 'Find them all · note 1 of 5' in full; 'Find every' with a large A# in the accent colour, small Riff at the left of that row and '0 of 6' at its right; an empty fretboard; in the bottom row a hand icon with 'No wrong taps', then Skip and End, no Next")
+            try walker.tapPlacesOfTheNoteToFind(first: placesFoundBeforeTheWrongTap)
+            try walker.capture("two-found", expect: "Two accent markers carrying 'A#', one on each of the two lowest strings, the counter '2 of 6'")
+            try walker.tapAPlaceThatIsNotTheNoteToFind()
+            try walker.capture("wrong-tap", expect: "A miss-coloured marker one fret above the found marker on the lowest string, both found markers still showing, the counter still '2 of 6', Riff with raised brows and a sweat drop, and '1 wrong tap' in the bottom row")
+            try walker.tapTheRemainingPlacesOfTheNoteToFind(after: placesFoundBeforeTheWrongTap)
+            try walker.capture("next-note", expect: "Finding the sixth A# moves straight to the next note: title 'Find them all · note 2 of 5', 'Find every D#', the fretboard empty again, '0 of 6', '1 wrong tap' kept")
+            try walker.findEveryPlace(ofTheNext: notesLeftAfterTheFirst)
+            try walker.capture("result", expect: "A result card under the title 'Find them all': Riff cheering at the same size as on the By ear result, eyebrow 'FIND THEM ALL · ALL FOUND', three large stars with two filled dark orange and one outline, a large '1' with 'wrong tap in 0 s' (the fixture's clock is stopped), a jade 'New best for this stop', the line 'Third star: no wrong tap inside 45 s', and 'Again' over 'Back to the Path' at the right; nothing clipped")
+            try walker.tapButton(backToThePath, effect: .shows("Free practice"))
+            try walker.capture("starred", expect: "Back at the end of the trail: the Find all stop is now the gold star medal with its target badge and two tiny filled dark-orange stars and one outline; the By ear stop before it unchanged")
         }
     ]
 }

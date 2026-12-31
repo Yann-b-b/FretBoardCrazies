@@ -2,16 +2,15 @@ import SwiftUI
 
 struct FindThemAllView: View {
     @StateObject private var viewModel: FindThemAllViewModel
-    private let allowedNoteNamesStore: GameAllowedNoteNamesStore
+    private let bonus: PathBonusFocus
 
-    @State private var allowedNoteNames: Set<NoteName> = []
-    @State private var isChoosingNote = false
     @EnvironmentObject private var notation: NotationSettings
     @Environment(\.activeStyle) private var activeStyle
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     static let promptIdentifier = "find-them-all-prompt"
+    static let demoTitle = "How it works"
 
     private var metrics: DrillLayoutMetrics { DrillLayoutMetrics(verticalSizeClass: verticalSizeClass) }
     private var compact: Bool { metrics.compact }
@@ -22,16 +21,15 @@ struct FindThemAllView: View {
     private var companionHeight: CGFloat { compact ? 40 : 64 }
     private var instrument: Instrument { viewModel.instrument }
 
-    init(viewModel: FindThemAllViewModel, allowedNoteNamesStore: GameAllowedNoteNamesStore) {
+    init(viewModel: FindThemAllViewModel, bonus: PathBonusFocus) {
         _viewModel = StateObject(wrappedValue: viewModel)
-        self.allowedNoteNamesStore = allowedNoteNamesStore
-        _allowedNoteNames = State(initialValue: allowedNoteNamesStore.load())
+        self.bonus = bonus
     }
 
     var body: some View {
         VStack(spacing: compact ? Spacing.small : Spacing.large) {
             DrillHeader(
-                title: DrillMode.findThemAll.screenTitle,
+                title: title,
                 tuningName: instrument.tuningName,
                 sprint: nil,
                 sprintPassScore: nil,
@@ -42,18 +40,12 @@ struct FindThemAllView: View {
                 beltPulse: false,
                 beltBurst: false
             )
-            if let error = viewModel.errorMessage {
-                Text(error)
-                    .font(Typeface.body)
-                    .foregroundStyle(Palette.accent)
-            }
             content
         }
         .padding(.horizontal, compact ? Spacing.medium : Spacing.xLarge)
         .padding(.vertical, compact ? Spacing.small : Spacing.xLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: compact ? .top : .center)
         .background { PaperBackdrop(assetName: "bg-drill") }
-        .onAppear { allowedNoteNames = allowedNoteNamesStore.load() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { viewModel.stop() }
         }
@@ -62,30 +54,53 @@ struct FindThemAllView: View {
         .sensoryFeedback(trigger: viewModel.lastWrongPosition) { _, wrongPosition in wrongPosition == nil ? nil : .error }
     }
 
+    private var title: String {
+        guard viewModel.state.round != nil else { return bonus.title }
+        return "\(bonus.title) · note \(viewModel.noteNumber) of \(viewModel.hunt.noteNames.count)"
+    }
+
     @ViewBuilder
     private var content: some View {
         switch viewModel.state {
         case .idle:
             setup
+        case .demo(let demo):
+            demoView(demo)
         case .finding(let round, _):
-            roundView(round, result: nil)
-        case .complete(let round, let result):
-            roundView(round, result: result)
+            roundView(round)
+        case .finished(let result):
+            BonusResultCard(
+                heading: "\(bonus.title) · all found",
+                stars: result.stars,
+                score: "\(result.wrongTaps)",
+                scoreCaption: "\(result.wrongTaps == 1 ? "wrong tap" : "wrong taps") in \(Self.seconds(result.seconds))",
+                isNewBest: result.isNewBest,
+                bestStars: result.bestStars,
+                nextStarNote: Self.nextStarNote(after: result),
+                onAgain: viewModel.start,
+                onReturn: bonus.onReturn
+            )
+        }
+    }
+
+    static func seconds(_ seconds: TimeInterval) -> String {
+        "\(Int(seconds.rounded())) s"
+    }
+
+    static func nextStarNote(after result: FindThemAllResult) -> String {
+        switch result.stars {
+        case BonusStars.perStop:
+            "All \(BonusStars.perStop) stars"
+        case 2:
+            "Third star: no wrong tap inside \(seconds(BonusStars.secondsAllowedForThreeStars(noteCount: result.noteCount)))"
+        default:
+            "Second star: \(BonusStars.mostWrongTapsForTwoStars) wrong taps or fewer"
         }
     }
 
     @ViewBuilder
     private var setup: some View {
-        HStack(spacing: Spacing.medium) {
-            Text("One note is asked. Tap every place it lives, on all \(instrument.stringCount) strings.")
-                .font(Typeface.caption)
-                .foregroundStyle(Palette.ink)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            NoteChoiceChip(allowedNoteNames: allowedNoteNames, onChoose: chooseNoteNames, isChoosing: $isChoosingNote)
-        }
-        .frame(minHeight: Sizing.tapTarget)
+        PathBonusFocusRow(focus: bonus)
         FretboardView(minHeight: fretboardMinHeight, instrument: instrument)
             .frame(maxHeight: fretboardMaxHeight)
         Button(action: viewModel.start) {
@@ -94,14 +109,64 @@ struct FindThemAllView: View {
         .buttonStyle(.sticker)
         .keyboardShortcut(.space, modifiers: [])
         .frame(maxWidth: .infinity)
-        .overlay(alignment: .trailing) { DrillModeSwitch() }
+        .overlay(alignment: .trailing) {
+            if viewModel.demo != nil {
+                Button(action: viewModel.showDemo) {
+                    Label(Self.demoTitle, systemImage: "lightbulb.fill")
+                }
+                .buttonStyle(.sticker(.quiet))
+            }
+        }
     }
 
     @ViewBuilder
-    private func roundView(_ round: FindThemAllRound, result: FindThemAllResult?) -> some View {
+    private func demoView(_ demo: FindThemAllDemo) -> some View {
+        let baseName = demo.baseNote.displayName(style: notation.style)
+        let movedName = demo.movedNote.displayName(style: notation.style)
+        HStack(spacing: Spacing.medium) {
+            CompanionView(look: activeStyle.companion, expression: .wink)
+                .frame(height: companionHeight)
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                Text("One shape finds every note")
+                    .font(Typeface.sectionTitle)
+                    .foregroundStyle(Palette.ink)
+                Text("The green dots are every \(baseName). Every \(movedName) is the same shape, \(Self.fretCount(demo.fretsMoved)) higher. The gaps from string to string never change.")
+                    .font(Typeface.caption)
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: promptHeight)
+        FretboardView(
+            foundPositions: demo.movedPlaces,
+            foundLabel: movedName,
+            heatmap: Dictionary(uniqueKeysWithValues: (1...instrument.stringCount).map { (DrillItemKey(noteName: demo.baseNote, string: $0), MasteryLevel.mastered) }),
+            namesHeatmapNotes: true,
+            minHeight: fretboardMinHeight,
+            instrument: instrument
+        )
+        .frame(maxHeight: fretboardMaxHeight)
+        Button(action: viewModel.beginFinding) {
+            Label("Start", systemImage: "play.fill")
+        }
+        .buttonStyle(.sticker)
+        .keyboardShortcut(.space, modifiers: [])
+        .frame(maxWidth: .infinity)
+    }
+
+    private static func fretCount(_ count: Int) -> String {
+        count == 1 ? "one fret" : count == 2 ? "two frets" : "\(count) frets"
+    }
+
+    @ViewBuilder
+    private func roundView(_ round: FindThemAllRound) -> some View {
         let noteName = round.noteName.displayName(style: notation.style)
         HStack(spacing: Spacing.xLarge) {
-            feedback(result)
+            CompanionView(look: activeStyle.companion, expression: viewModel.lastWrongPosition == nil ? .idle : .oops)
+                .frame(height: companionHeight)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
                 Text("Find every")
@@ -118,7 +183,7 @@ struct FindThemAllView: View {
             Text("\(round.found.count) of \(round.targets.count)")
                 .font(Typeface.stat)
                 .monospacedDigit()
-                .foregroundStyle(result == nil ? Palette.ink : Palette.jade)
+                .foregroundStyle(Palette.ink)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.trailing, Spacing.small)
                 .accessibilityLabel("\(round.found.count) of \(round.targets.count) found")
@@ -127,57 +192,29 @@ struct FindThemAllView: View {
         FretboardView(
             foundPositions: round.found.sorted { ($0.string, $0.fret) < ($1.string, $1.fret) },
             foundLabel: noteName,
-            onTap: result == nil ? { viewModel.tap($0) } : nil,
+            onTap: { viewModel.tap($0) },
             wrongPosition: viewModel.lastWrongPosition,
             minHeight: fretboardMinHeight,
             instrument: instrument
         )
         .frame(maxHeight: fretboardMaxHeight)
         DrillControlRow(
-            onSkip: viewModel.start,
+            onSkip: viewModel.skip,
             onEnd: viewModel.stop,
-            onNext: viewModel.start,
-            showsNext: result != nil
+            onNext: {},
+            showsNext: false
         ) {
-            Label("Tap every \(noteName) on the fretboard", systemImage: "hand.tap.fill")
+            Label(wrongTapLine, systemImage: "hand.tap.fill")
                 .font(Typeface.body)
                 .foregroundStyle(Palette.inkSoft)
         }
     }
 
-    private func feedback(_ result: FindThemAllResult?) -> some View {
-        HStack(spacing: Spacing.small) {
-            CompanionView(look: activeStyle.companion, expression: companionExpression(result))
-                .frame(height: companionHeight)
-            if let result {
-                VStack(alignment: .leading, spacing: Spacing.hairline) {
-                    Text(result.isNewBest ? "New best!" : "All found!")
-                        .font(Typeface.sectionTitle)
-                        .foregroundStyle(Palette.jade)
-                    Text(timeLine(result))
-                        .font(Typeface.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.inkSoft)
-                }
-                .lineLimit(1)
-                .accessibilityElement(children: .combine)
-            }
+    private var wrongTapLine: String {
+        switch viewModel.wrongTaps {
+        case 0: "No wrong taps"
+        case 1: "1 wrong tap"
+        default: "\(viewModel.wrongTaps) wrong taps"
         }
-    }
-
-    private func timeLine(_ result: FindThemAllResult) -> String {
-        let time = String(format: "%.1f s", result.seconds)
-        guard let best = result.previousBest, !result.isNewBest else { return time }
-        return "\(time) · best \(String(format: "%.1f s", best))"
-    }
-
-    private func companionExpression(_ result: FindThemAllResult?) -> CompanionExpression {
-        if result != nil { return .cheer }
-        return viewModel.lastWrongPosition == nil ? .idle : .oops
-    }
-
-    private func chooseNoteNames(_ names: Set<NoteName>) {
-        allowedNoteNames = names
-        allowedNoteNamesStore.save(names)
     }
 }

@@ -2,7 +2,6 @@ import SwiftUI
 
 enum DrillMode: String, CaseIterable, Identifiable {
     case notes
-    case findThemAll
     case byEar
 
     var id: String { rawValue }
@@ -10,7 +9,6 @@ enum DrillMode: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .notes: "Notes"
-        case .findThemAll: "Find all"
         case .byEar: "By ear"
         }
     }
@@ -18,7 +16,6 @@ enum DrillMode: String, CaseIterable, Identifiable {
     var screenTitle: String {
         switch self {
         case .notes: "Fretboard Drill"
-        case .findThemAll: "Find them all"
         case .byEar: "By ear"
         }
     }

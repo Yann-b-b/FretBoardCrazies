@@ -245,6 +245,19 @@ final class FrameWalker {
         }
     }
 
+    func findEveryPlace(ofTheNext noteCount: Int) throws {
+        for _ in 0..<noteCount {
+            try tapPlacesOfTheNoteToFind(first: scenario.instrument.stringCount)
+        }
+    }
+
+    func answerByEarAndMoveOn(times questionCount: Int) throws {
+        for _ in 0..<questionCount {
+            try pickTheNoteHeard()
+            try tapButton("Next", effect: .changesThePicture)
+        }
+    }
+
     func tapAPlaceThatIsNotTheNoteToFind() throws {
         let place = try placesOfTheNoteToFind()[0]
         try perform("Tapping a wrong place", { try tapFret((place.fret + 1) % 12, onString: place.string) }, until: try pictureChange())

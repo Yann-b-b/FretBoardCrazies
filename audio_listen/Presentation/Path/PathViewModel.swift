@@ -6,11 +6,14 @@ final class PathViewModel: ObservableObject {
 
     @Published private(set) var stats: [DrillItemKey: ItemStats]
     @Published private(set) var progress: PathProgress
+    @Published private(set) var bonus: PathBonusProgress
     @Published private(set) var selectedStageIndex: Int
+    @Published private(set) var selectedBonusStop: PathBonusStop?
     @Published private(set) var stageWhoseReasonIsOnShow: PathStage?
 
     private let progressRepository: DrillProgressRepositoryProtocol
     private let progressBuilder: PathProgressBuilder
+    private let bonusProgressBuilder: PathBonusProgressBuilder
     private let lessons: PathLessonKeeping
     private let makeSprintProgress: (Int, SprintMedium) -> SprintProgress
 
@@ -18,18 +21,21 @@ final class PathViewModel: ObservableObject {
         instrument: Instrument,
         progressRepository: DrillProgressRepositoryProtocol,
         progressBuilder: PathProgressBuilder,
+        bonusProgressBuilder: PathBonusProgressBuilder,
         lessons: PathLessonKeeping,
         makeSprintProgress: @escaping (Int, SprintMedium) -> SprintProgress
     ) {
         self.instrument = instrument
         self.progressRepository = progressRepository
         self.progressBuilder = progressBuilder
+        self.bonusProgressBuilder = bonusProgressBuilder
         self.lessons = lessons
         self.makeSprintProgress = makeSprintProgress
         let stats = progressRepository.loadAll(for: instrument)
         let progress = progressBuilder.progress(for: instrument, stats: stats)
         self.stats = stats
         self.progress = progress
+        bonus = bonusProgressBuilder.progress(for: instrument, stages: progress.stages)
         selectedStageIndex = Self.restingStageIndex(in: progress)
         showReasonIfUnread()
     }
@@ -47,14 +53,53 @@ final class PathViewModel: ObservableObject {
     func reload() {
         stats = progressRepository.loadAll(for: instrument)
         progress = progressBuilder.progress(for: instrument, stats: stats)
-        selectedStageIndex = Self.restingStageIndex(in: progress)
+        bonus = bonusProgressBuilder.progress(for: instrument, stages: progress.stages)
+        if let selectedBonusStop {
+            selectedStageIndex = selectedBonusStop.boss.index
+        } else {
+            selectedStageIndex = Self.restingStageIndex(in: progress)
+        }
         stageWhoseReasonIsOnShow = nil
         showReasonIfUnread()
     }
 
     func select(_ stage: PathStage) {
         selectedStageIndex = stage.index
+        selectedBonusStop = nil
         stageWhoseReasonIsOnShow = nil
+    }
+
+    func select(_ bonusStop: PathBonusStop) {
+        selectedStageIndex = bonusStop.boss.index
+        selectedBonusStop = bonusStop
+        stageWhoseReasonIsOnShow = nil
+    }
+
+    func isOpen(_ bonusStop: PathBonusStop) -> Bool {
+        progress.isComplete(bonusStop.boss)
+    }
+
+    func bonusRun(for bonusStop: PathBonusStop, in mode: PathBonusMode) -> PathBonusRun {
+        PathBonusRun(stop: bonusStop, mode: mode, title: bonusStop.title, detail: Self.rules(of: bonusStop, in: mode))
+    }
+
+    static func rules(of bonusStop: PathBonusStop, in mode: PathBonusMode) -> String {
+        switch bonusStop.kind {
+        case .byEar(let items):
+            let answer = mode == .earBySaying ? "say" : "pick"
+            let scores = BonusStars.earRightFirstTimeForEachStar.map(String.init).formatted(.list(type: .and))
+            return "Hear a note from the boss's \(items.count), then \(answer) its name. \(scores) of \(BonusStars.earQuestionCount) right first time earn the stars."
+        case .findThemAll(let noteNames):
+            let seconds = Int(BonusStars.secondsAllowedForThreeStars(noteCount: noteNames.count))
+            return "Tap every place of \(noteNames.count) notes, one note at a time. Stars for finishing, for \(BonusStars.mostWrongTapsForTwoStars) wrong taps or fewer, and for none inside \(seconds) seconds."
+        }
+    }
+
+    static func purpose(of bonusStop: PathBonusStop) -> String {
+        switch bonusStop.kind {
+        case .byEar: "Name the boss's notes by sound: a second way to remember them."
+        case .findThemAll: "Every place of one note, on every string: the neck as one map."
+        }
     }
 
     func showReason(for stage: PathStage) {
@@ -114,6 +159,7 @@ final class PathViewModel: ObservableObject {
     }
 
     private func showReasonIfUnread() {
+        guard selectedBonusStop == nil else { return }
         guard let stage = progress.currentStage, stage.index == selectedStageIndex, stage.reason?.hasMoreToRead == true else { return }
         if !lessons.seenIDs().contains(reasonSeenID(of: stage)) {
             stageWhoseReasonIsOnShow = stage
