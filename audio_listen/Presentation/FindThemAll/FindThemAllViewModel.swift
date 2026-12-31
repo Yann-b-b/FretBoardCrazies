@@ -139,6 +139,7 @@ final class FindThemAllViewModel: ObservableObject {
         notePlayer.stop()
         let stars = BonusStars.stars(forFindingAllWith: wrongTaps, seconds: secondsSpentFinding, noteCount: hunt.noteNames.count)
         let earlierBest = bonusStars.stars(forStop: hunt.stopID, instrument: instrument)[.findThemAll] ?? 0
+        let totalBefore = bonusStars.totalStars()
         let isNewBest = bonusStars.record(stars: stars, forStop: hunt.stopID, mode: .findThemAll, instrument: instrument)
         state = .finished(FindThemAllResult(
             noteCount: hunt.noteNames.count,
@@ -146,7 +147,8 @@ final class FindThemAllViewModel: ObservableObject {
             seconds: secondsSpentFinding,
             stars: stars,
             bestStars: max(earlierBest, stars),
-            isNewBest: isNewBest
+            isNewBest: isNewBest,
+            feathersJustUnlocked: Cosmetics.unlocked(byBonusStarsRisingFrom: totalBefore, to: bonusStars.totalStars())
         ))
     }
 }

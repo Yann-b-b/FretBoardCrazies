@@ -165,7 +165,7 @@ struct FindThemAllViewModelTests {
         findEveryPlace(with: viewModel)
         clock.advance(by: 8)
         findEveryPlace(with: viewModel)
-        #expect(try result(of: viewModel) == FindThemAllResult(noteCount: 2, wrongTaps: 0, seconds: 16, stars: 3, bestStars: 3, isNewBest: true))
+        #expect(try result(of: viewModel) == FindThemAllResult(noteCount: 2, wrongTaps: 0, seconds: 16, stars: 3, bestStars: 3, isNewBest: true, feathersJustUnlocked: [Cosmetics.emberFeathers]))
         #expect(bonusStars.stars(forStop: Self.stopID, instrument: guitar) == [.findThemAll: 3])
     }
 
@@ -341,7 +341,7 @@ struct EarBonusRoundTests {
             drill.viewModel.answer(drill.aWrongName(for: prompt))
             try drill.answerRight()
         }
-        #expect(try drill.result() == EarRoundResult(rightFirstTime: 8, questionCount: 10, stars: 2, bestStars: 2, isNewBest: true))
+        #expect(try drill.result() == EarRoundResult(rightFirstTime: 8, questionCount: 10, stars: 2, bestStars: 2, isNewBest: true, feathersJustUnlocked: [Cosmetics.emberFeathers]))
         #expect(drill.bonusStars.stars(forStop: EarDrill.stopID, instrument: guitar) == [.earByTapping: 2])
         #expect(!drill.questionSound.soundsWhenSilenced)
     }

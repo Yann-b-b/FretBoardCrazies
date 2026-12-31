@@ -5,12 +5,13 @@ enum CosmeticTileState: Equatable {
     case ready
     case locked(String)
     case needsStars(needed: Int, earned: Int)
+    case needsBonusStars(needed: Int, earned: Int)
     case needsPro
 
     var isLocked: Bool {
         switch self {
         case .inUse, .ready: false
-        case .locked, .needsStars, .needsPro: true
+        case .locked, .needsStars, .needsBonusStars, .needsPro: true
         }
     }
 
@@ -26,6 +27,7 @@ enum CosmeticTileState: Equatable {
         case .gift(let number): self = .locked("Gift \(number)")
         case .farGoal(let id): self = .locked(FarGoals.goal(withID: id)?.title ?? "Far goal")
         case .stars(let needed): self = .needsStars(needed: needed, earned: access.pathStars)
+        case .bonusStars(let needed): self = .needsBonusStars(needed: needed, earned: access.bonusStars)
         case .pro: self = .needsPro
         }
     }
@@ -99,6 +101,8 @@ struct CosmeticTile: View {
             Text(source).foregroundStyle(Palette.inkSoft)
         case .needsStars(let needed, let earned):
             Text("\(earned) / \(needed) stars\non the Path").foregroundStyle(Palette.inkSoft)
+        case .needsBonusStars(let needed, let earned):
+            Text("\(earned) / \(needed)\nbonus stars").foregroundStyle(Palette.inkSoft)
         case .needsPro:
             Text("Pro").foregroundStyle(Palette.inkSoft)
         }
@@ -110,13 +114,14 @@ struct CosmeticTile: View {
         case .ready: "unlocked"
         case .locked(let source): "locked, comes with \(source)"
         case .needsStars(let needed, let earned): "locked, comes with \(needed) stars on the Path, you have \(earned)"
+        case .needsBonusStars(let needed, let earned): "locked, comes with \(needed) dark-orange stars from bonus stops, you have \(earned)"
         case .needsPro: "locked, comes with Pro"
         }
     }
 }
 
 struct CosmeticGrid: View {
-    let slot: CosmeticSlot
+    let options: [Cosmetic]
     let access: CollectionAccess
     let newIDs: Set<String>
     let columns: [GridItem]
@@ -126,7 +131,7 @@ struct CosmeticGrid: View {
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: Spacing.small) {
-            ForEach(Cosmetics.options(for: slot)) { cosmetic in
+            ForEach(options) { cosmetic in
                 tile(for: cosmetic)
             }
         }
@@ -145,7 +150,7 @@ struct CosmeticGrid: View {
             Button(action: onNeedsPro) { face }
                 .buttonStyle(.plain)
                 .accessibilityHint("Shows what Pro adds")
-        case .locked, .needsStars:
+        case .locked, .needsStars, .needsBonusStars:
             face
         }
     }

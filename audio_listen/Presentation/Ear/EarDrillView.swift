@@ -92,6 +92,7 @@ struct EarDrillView: View {
                     isNewBest: result.isNewBest,
                     bestStars: result.bestStars,
                     nextStarNote: Self.nextStarNote(after: result.rightFirstTime),
+                    feathersJustUnlocked: result.feathersJustUnlocked,
                     onAgain: { Task { await viewModel.start() } },
                     onReturn: bonus.onReturn
                 )

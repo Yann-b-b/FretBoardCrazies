@@ -67,6 +67,7 @@ final class AppDependencyContainer {
             playerRecordStore: playerRecordStore,
             seenStore: SeenUnlocksStore(),
             pathStars: sprintBestStore.totalStars,
+            bonusStars: bonusStarStore.totalStars,
             isPro: subscriptionState.$isSubscribed.eraseToAnyPublisher(),
             storedDataChanged: NotificationCenter.default
                 .publisher(for: UserDefaults.didChangeNotification)
@@ -76,7 +77,7 @@ final class AppDependencyContainer {
     }
 
     var collectionAccess: CollectionAccess {
-        CollectionAccess(record: playerRecordStore.load(), pathStars: sprintBestStore.totalStars(), isPro: subscriptionState.isSubscribed)
+        CollectionAccess(record: playerRecordStore.load(), pathStars: sprintBestStore.totalStars(), bonusStars: bonusStarStore.totalStars(), isPro: subscriptionState.isSubscribed)
     }
 
     var activeStyle: ActiveStyle {

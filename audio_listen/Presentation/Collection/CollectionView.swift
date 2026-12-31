@@ -26,6 +26,7 @@ struct CollectionView: View {
     let playerRecordStore: PlayerRecordStore
     let celebratedTrophyStore: CelebratedTrophyStore
     let pathStars: () -> Int
+    let bonusStars: () -> Int
     let questBoard: () -> DailyQuestBoard
 
     @EnvironmentObject private var subscription: SubscriptionState
@@ -33,6 +34,7 @@ struct CollectionView: View {
     @State private var page = Page.shelf
     @State private var record = PlayerRecord.none
     @State private var starTotal = 0
+    @State private var bonusStarTotal = 0
     @State private var isShowingPaywall = false
     @State private var celebratingTrophyIDs: Set<String> = []
 
@@ -40,7 +42,7 @@ struct CollectionView: View {
     private static let looksColumns = Array(repeating: GridItem(.flexible(), spacing: Spacing.small), count: 6)
 
     private var access: CollectionAccess {
-        CollectionAccess(record: record, pathStars: starTotal, isPro: subscription.isSubscribed)
+        CollectionAccess(record: record, pathStars: starTotal, bonusStars: bonusStarTotal, isPro: subscription.isSubscribed)
     }
 
     var body: some View {
@@ -72,6 +74,7 @@ struct CollectionView: View {
         .onAppear {
             record = playerRecordStore.load()
             starTotal = pathStars()
+            bonusStarTotal = bonusStars()
             celebratingTrophyIDs = celebratedTrophyStore.takeUncelebrated(from: Achievements.earnedIDs(in: record))
         }
         .onChange(of: page) { leftPage, _ in
@@ -109,7 +112,7 @@ struct CollectionView: View {
                         .lineLimit(1)
                 }
                 .padding(.leading, Spacing.small)
-                CosmeticGrid(slot: slot, access: access, newIDs: notices.newIDs, columns: Self.looksColumns) { isShowingPaywall = true }
+                CosmeticGrid(options: Cosmetics.options(for: slot), access: access, newIDs: notices.newIDs, columns: Self.looksColumns) { isShowingPaywall = true }
             }
         }
         .padding(.top, Spacing.xSmall)

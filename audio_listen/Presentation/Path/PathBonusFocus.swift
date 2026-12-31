@@ -35,6 +35,7 @@ struct BonusResultCard: View {
     let isNewBest: Bool
     let bestStars: Int
     let nextStarNote: String
+    let feathersJustUnlocked: [Cosmetic]
     let onAgain: () -> Void
     let onReturn: () -> Void
 
@@ -76,6 +77,11 @@ struct BonusResultCard: View {
                 Label(nextStarNote, systemImage: stars == BonusStars.perStop ? "checkmark.circle.fill" : "flag.checkered")
                     .font(Typeface.body)
                     .foregroundStyle(stars == BonusStars.perStop ? Palette.jade : Palette.inkSoft)
+                if !feathersJustUnlocked.isEmpty {
+                    Label("New in Collection: \(feathersJustUnlocked.map(\.rewardName).joined(separator: ", "))", systemImage: "paintpalette.fill")
+                        .font(Typeface.body)
+                        .foregroundStyle(Palette.ember)
+                }
             }
             .lineLimit(1)
             .minimumScaleFactor(Typeface.tightFitScale)

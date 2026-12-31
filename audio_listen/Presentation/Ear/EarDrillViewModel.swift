@@ -29,6 +29,7 @@ struct EarRoundResult: Equatable {
     let stars: Int
     let bestStars: Int
     let isNewBest: Bool
+    let feathersJustUnlocked: [Cosmetic]
 }
 
 @MainActor
@@ -245,6 +246,7 @@ final class EarDrillViewModel: ObservableObject {
     private func finish(_ round: EarBonusRound) {
         let stars = BonusStars.stars(forEarRoundWithRightFirstTime: rightFirstTime)
         let earlierBest = bonusStars.stars(forStop: round.stopID, instrument: instrument)[round.mode] ?? 0
+        let totalBefore = bonusStars.totalStars()
         let isNewBest = bonusStars.record(stars: stars, forStop: round.stopID, mode: round.mode, instrument: instrument)
         notePlayer.stop()
         wrongAnswers = []
@@ -253,7 +255,8 @@ final class EarDrillViewModel: ObservableObject {
             questionCount: round.questionCount,
             stars: stars,
             bestStars: max(earlierBest, stars),
-            isNewBest: isNewBest
+            isNewBest: isNewBest,
+            feathersJustUnlocked: Cosmetics.unlocked(byBonusStarsRisingFrom: totalBefore, to: bonusStars.totalStars())
         ))
         stopHearingSpokenAnswers()
         questionSound.followTheSilentSwitch()

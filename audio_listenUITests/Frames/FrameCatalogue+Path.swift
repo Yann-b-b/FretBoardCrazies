@@ -4,6 +4,7 @@ import XCTest
 extension FrameCatalogue {
     private static let stagesBeforeTheFirstBoss = [1, 2, 3]
     private static let firstBoss = 4
+    private static let bonusFeathersPoints: CGFloat = 370
     private static let sprintBestsOfThreeTwoAndOneStars = [30, 22, 15]
     private static let streakDays = 4
     private static let onTheNeck = FrameFixtureConfiguration.PathOptions(opensOnNeck: true)
@@ -208,7 +209,7 @@ extension FrameCatalogue {
         FrameScenario(name: "path-bonus-ear", fixture: pastTheFirstBoss) { walker in
             try walker.capture("map", expect: "Between the stage 4 boss and stage 5 a small extra stop sits on the trail, clearly smaller than the round stops: the orange signpost with a small dark-orange round badge carrying an ear on its upper right corner, three tiny grey star outlines under it and the label 'BY EAR' under those; it touches neither the boss's sunburst badge, its stars or its name, nor Riff, who stands just left of stage 5; the trail runs through it; '4 of 24 stages' unchanged")
             try walker.tapButton(earStopAfterTheFirstBoss, effect: .selectsTheButton)
-            try walker.capture("selected", expect: "The small By ear stop carries the accent selection ring and no other stop does; at its left, level with it, a hazy copy of the signpost with a dark-orange microphone badge on its outer side and three tiny faded star outlines under it, touching neither the boss's stars and name nor the stop's own stars; under the map two cards in place of the stage and Sprint cards: at the left eyebrow 'BONUS · AFTER STAGE 4', title 'By ear' with three star outlines at the right, the line 'Name the boss's notes by sound: a second way to remember them.', and a quiet note that it is a bonus stop the Path never waits for, that its dark-orange stars are counted apart from sprint stars, and 'You have 0.'; at the right a card titled 'By ear · tap it' with the caption 'Hear a note from the boss's 8, then pick its name. 6, 8, and 10 of 10 right first time earn the stars.' in full and a wide accent 'Start' button with an ear; both cards ending above the bottom of the screen")
+            try walker.capture("selected", expect: "The small By ear stop carries the accent selection ring and no other stop does; at its left, level with it, a hazy copy of the signpost with a dark-orange microphone badge on its outer side and three tiny faded star outlines under it, touching neither the boss's stars and name nor the stop's own stars; under the map two cards in place of the stage and Sprint cards: at the left eyebrow 'BONUS · AFTER STAGE 4', title 'By ear' with three star outlines at the right, the line 'Name the boss's notes by sound: a second way to remember them.', and a quiet note that it is a bonus stop the Path never waits for, that its dark-orange stars open feather colours for Riff in Collection, and 'You have 0.'; at the right a card titled 'By ear · tap it' with the caption 'Hear a note from the boss's 8, then pick its name. 6, 8, and 10 of 10 right first time earn the stars.' in full and a wide accent 'Start' button with an ear; both cards ending above the bottom of the screen")
             try walker.tapButton(sayIt, effect: .shows(tapIt))
             try walker.capture("say-it", expect: "The stop's corner badge is now a microphone and the hazy sign at its left carries an ear badge; the right card is titled 'By ear · say it', its caption reads 'then say its name', and its Start button carries a microphone")
             try walker.tapButton(tapIt, effect: .shows(sayIt))
@@ -224,9 +225,9 @@ extension FrameCatalogue {
             try walker.capture("asked", expect: "Title 'By ear · 1 of 10' in full; 'Name the note on string' 6 or 5 with that string glowing and no note letter; twelve note buttons in one row with no 'Say it' pill after them; 'Pick the note you hear' with Skip and End")
             try walker.pickAWrongNoteForTheNoteHeard()
             try walker.answerByEarAndMoveOn(times: earQuestionCount)
-            try walker.capture("result", expect: "A result card filling the screen under the title 'By ear': no combo badge in the header; Riff cheering, eyebrow 'BY EAR · ROUND OVER', three large stars of which the first two are filled dark orange (clearly darker and redder than the amber sprint stars) and the third an outline, a large '9' with 'of 10 right first time', a jade trophy line 'New best for this stop', a line '10 right first time for the next star', and at the right an accent 'Again' button over a quiet 'Back to the Path'; nothing clipped")
+            try walker.capture("result", expect: "A result card filling the screen under the title 'By ear': no combo badge in the header; Riff cheering, eyebrow 'BY EAR · ROUND OVER', three large stars of which the first two are filled dark orange (clearly darker and redder than the amber sprint stars) and the third an outline, a large '9' with 'of 10 right first time', a jade trophy line 'New best for this stop', a line '10 right first time for the next star', a last dark-orange line with a palette icon 'New in Collection: Ember feathers' in full, and at the right an accent 'Again' button over a quiet 'Back to the Path'; nothing clipped")
             try walker.tapButton(backToThePath, effect: .shows("Free practice"))
-            try walker.capture("starred", expect: "Back on the Path with stage 5 selected: the small By ear stop after the boss now shows the gold star medal in place of the signpost, still with its ear badge, and under it two tiny filled dark-orange stars and one outline")
+            try walker.capture("starred", expect: "Back on the Path with stage 5 selected: the small By ear stop after the boss now shows the gold star medal in place of the signpost, still with its ear badge, and under it two tiny filled dark-orange stars and one outline; an accent dot on the Collection icon in the rail, for the Ember feathers the round opened")
         },
         FrameScenario(name: "path-bonus-ear-say", fixture: pastTheFirstBoss) { walker in
             try walker.tapButton(earStopAfterTheFirstBoss, effect: .selectsTheButton)
@@ -263,6 +264,20 @@ extension FrameCatalogue {
             try walker.capture("both-modes", expect: "The selected By ear stop is the gold star medal with an ear badge and three tiny filled dark-orange stars under it; the hazy sign at its left is also the star medal, with a microphone badge and one tiny filled dark-orange star and two outlines; the left card shows three filled dark-orange stars and says 'You have 4.'")
         },
         FrameScenario(
+            name: "collection-bonus-feathers",
+            fixture: FrameFixtureConfiguration(
+                progress: .pathPastFirstBoss,
+                path: .init(earStarsAfterFirstBossByTappingThenSaying: [3, 1])
+            )
+        ) { walker in
+            try walker.tapButton("Collection", effect: .selectsTheButton)
+            try walker.tapButton("Riff", effect: .selectsTheButton)
+            try walker.scrollDown(points: bonusFeathersPoints)
+            try walker.capture("section", expect: "A heading row 'BONUS FEATHERS', a dark-orange star with 4, and 'Dark-orange stars from By ear and Find them all on the Path' in full on one line; under it two full rows of four Riff tiles in dark, earthy colours: Ember (dark orange) reading 'Yours' in jade, then Sand, Moss, Cocoa, Lagoon, Wine, Plum and Ink faded with a lock, reading '4 / 6', '4 / 12', '4 / 18', '4 / 24', '4 / 32', '4 / 40' and '4 / 48' over 'bonus stars' in full; the Hats heading below, nothing overlapping")
+            try walker.tapButton("Ember feathers", effect: .changesThePicture)
+            try walker.capture("worn", expect: "Riff at the left is now dark orange; the Ember tile has the accent border and reads 'In use'; the Orange tile above no longer does")
+        },
+        FrameScenario(
             name: "path-find-them-all",
             fixture: FrameFixtureConfiguration(progress: .complete, startingTab: .path, path: .init(unseenLessons: true))
         ) { walker in
@@ -282,9 +297,9 @@ extension FrameCatalogue {
             try walker.tapTheRemainingPlacesOfTheNoteToFind(after: placesFoundBeforeTheWrongTap)
             try walker.capture("next-note", expect: "Finding the sixth A# moves straight to the next note: title 'Find them all · note 2 of 5', 'Find every D#', the fretboard empty again, '0 of 6', '1 wrong tap' kept")
             try walker.findEveryPlace(ofTheNext: notesLeftAfterTheFirst)
-            try walker.capture("result", expect: "A result card under the title 'Find them all': Riff cheering at the same size as on the By ear result, eyebrow 'FIND THEM ALL · ALL FOUND', three large stars with two filled dark orange and one outline, a large '1' with 'wrong tap in 0 s' (the fixture's clock is stopped), a jade 'New best for this stop', the line 'Third star: no wrong tap inside 45 s', and 'Again' over 'Back to the Path' at the right; nothing clipped")
+            try walker.capture("result", expect: "A result card under the title 'Find them all': Riff cheering at the same size as on the By ear result, eyebrow 'FIND THEM ALL · ALL FOUND', three large stars with two filled dark orange and one outline, a large '1' with 'wrong tap in 0 s' (the fixture's clock is stopped), a jade 'New best for this stop', the line 'Third star: no wrong tap inside 45 s', a last dark-orange line with a palette icon 'New in Collection: Ember feathers' in full, and 'Again' over 'Back to the Path' at the right; nothing clipped")
             try walker.tapButton(backToThePath, effect: .shows("Free practice"))
-            try walker.capture("starred", expect: "Back at the end of the trail: the Find all stop is now the gold star medal with its target badge and two tiny filled dark-orange stars and one outline; the By ear stop before it unchanged")
+            try walker.capture("starred", expect: "Back at the end of the trail: the Find all stop is now the gold star medal with its target badge and two tiny filled dark-orange stars and one outline; the By ear stop before it unchanged; an accent dot on the Collection icon in the rail, for the Ember feathers the round opened")
         }
     ]
 }

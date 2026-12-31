@@ -395,7 +395,7 @@ struct PathView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             stageNoteText(isOpen
-                ? "A bonus stop: the Path never waits for it. Its dark-orange stars are counted apart from sprint stars. You have \(bonus.totalStars)."
+                ? "A bonus stop: the Path never waits for it. Its dark-orange stars open feather colours for \(CompanionLook.name) in Collection. You have \(bonus.totalStars)."
                 : "Opens when the stage \(bonusStop.boss.number) boss is finished.")
             Spacer(minLength: 0)
         }

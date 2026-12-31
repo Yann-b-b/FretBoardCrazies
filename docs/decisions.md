@@ -2008,3 +2008,29 @@ trail reads as "after the boss").
 stars buy nothing yet; the star thresholds are guesses until played on a phone; on the Neck
 view a bonus stop is reached from a link on its finished boss's card, so a locked one cannot
 be seen there; `FindThemAllBestStore` and its per-note best times are gone.
+
+## 2026-12-31 — Dark-orange stars open their own section of Riff's feather colours
+**Choice:** Bonus stars buy eight feather colours for Riff, shown in the wardrobe as a section of
+their own, "Bonus feathers", under the ordinary Feathers row: Ember at 2 stars, then Sand 6, Moss
+12, Cocoa 18, Lagoon 24, Wine 32, Plum 40 and Ink 48. They are a dark, earthy set so they read as
+one family beside the bright gift colours. They sit in the existing feathers slot, so Riff still
+wears one colour at a time. A round that crosses a threshold says "New in Collection: Ember
+feathers" on its result card and puts the usual dot on the Collection icon. The stars are counted
+across every instrument, as sprint stars are for boards.
+**Why:** The owner on 2026-12-31, asked what the stars should unlock: "a special section of
+[Riff's] clothing, maybe his colors". Feather colours already exist as a wardrobe row earned
+from gifts and far goals, so a separate section keeps the two sources apart without a second way
+of dressing him. The first colour comes after one decent round (two stars) so the currency pays
+out the first time it is earned.
+**Considered:** A new wardrobe slot such as capes or tail feathers (needs drawn art for every
+piece; colours only need a recolour). Mixing the new colours into the Feathers row (the owner
+asked for a special section, and the row would hold nineteen tiles). Five colours (leaves one
+tile alone on a second row of four). Generating the sprites with the paid image generator in
+`scripts/generate_art.py` (the existing colours are flat palette swaps of one sprite, so the new
+ones were made the same way locally, at no cost).
+**Prompted by:** The open point left by the bonus-stop entry above: the stars bought nothing.
+**Touches:** `Cosmetic.swift` (`UnlockRule.bonusStars`, `CollectionAccess.bonusStars`),
+`CosmeticTile.swift`, `WardrobeView.swift`, `CollectionView.swift`, `UnlockNotices.swift`,
+`PathBonusFocus.swift`, `EarDrillViewModel.swift`, `FindThemAllViewModel.swift`, eight
+`companion-body-*` image sets; scenario `collection-bonus-feathers`. Open: guitar offers 54 bonus
+stars, so Ink at 48 needs nearly all of them; the thresholds are guesses.

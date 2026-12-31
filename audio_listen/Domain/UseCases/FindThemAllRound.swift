@@ -48,4 +48,5 @@ struct FindThemAllResult: Equatable {
     let stars: Int
     let bestStars: Int
     let isNewBest: Bool
+    let feathersJustUnlocked: [Cosmetic]
 }

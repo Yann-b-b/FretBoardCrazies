@@ -50,7 +50,10 @@ struct WardrobeView: View {
                         Text(slot.title)
                             .eyebrowStyle()
                             .padding(.leading, Spacing.small)
-                        CosmeticGrid(slot: slot, access: access, newIDs: newIDs, columns: Self.columns, onNeedsPro: onNeedsPro)
+                        CosmeticGrid(options: Cosmetics.options(for: slot, boughtWithBonusStars: false), access: access, newIDs: newIDs, columns: Self.columns, onNeedsPro: onNeedsPro)
+                        if slot == .feathers {
+                            bonusFeathers
+                        }
                     }
                     farGoals
                 }
@@ -60,6 +63,28 @@ struct WardrobeView: View {
             }
             .scrollRestingOnLaunchGrid()
         }
+    }
+
+    private var bonusFeathers: some View {
+        VStack(alignment: .leading, spacing: Spacing.small) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
+                Text("Bonus feathers")
+                    .eyebrowStyle()
+                Label("\(access.bonusStars)", systemImage: "star.fill")
+                    .font(Typeface.eyebrow)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.ember)
+                    .accessibilityLabel("\(access.bonusStars) dark-orange stars")
+                Text("Dark-orange stars from By ear and Find them all on the Path")
+                    .font(Typeface.eyebrow)
+                    .foregroundStyle(Palette.inkSoft)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Typeface.tightFitScale)
+            }
+            .padding(.leading, Spacing.small)
+            CosmeticGrid(options: Cosmetics.options(for: .feathers, boughtWithBonusStars: true), access: access, newIDs: newIDs, columns: Self.columns, onNeedsPro: onNeedsPro)
+        }
+        .accessibilityIdentifier("bonus-feathers")
     }
 
     private var farGoals: some View {

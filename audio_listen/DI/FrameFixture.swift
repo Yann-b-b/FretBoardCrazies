@@ -130,7 +130,7 @@ struct FrameFixture: Decodable {
         let record = withBoardsKept(withPracticeTotals(withHabit(seededRecord())).recordingStanding(standing))
         PlayerRecordStore().save(record)
         if !unseenUnlocks {
-            SeenUnlocksStore().markSeen(CollectionAccess(record: record, pathStars: SprintBestStore().totalStars(), isPro: subscribed).earnedIDs())
+            SeenUnlocksStore().markSeen(CollectionAccess(record: record, pathStars: SprintBestStore().totalStars(), bonusStars: BonusStarStore().totalStars(), isPro: subscribed).earnedIDs())
         }
     }
 

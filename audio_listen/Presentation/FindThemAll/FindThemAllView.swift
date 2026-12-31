@@ -77,6 +77,7 @@ struct FindThemAllView: View {
                 isNewBest: result.isNewBest,
                 bestStars: result.bestStars,
                 nextStarNote: Self.nextStarNote(after: result),
+                feathersJustUnlocked: result.feathersJustUnlocked,
                 onAgain: viewModel.start,
                 onReturn: bonus.onReturn
             )

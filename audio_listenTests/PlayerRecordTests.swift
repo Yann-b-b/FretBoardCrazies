@@ -235,7 +235,7 @@ struct PlayerRecordTests {
         #expect(record.finishedPathInstrumentIDs == ["bass"])
         #expect(record.masteredStringCount == Instruments.bass.stringCount)
         #expect(Achievements.fourStringsMastered.isEarned(in: record))
-        #expect(CollectionAccess(record: record, pathStars: 0, isPro: false).isUnlocked(Cosmetics.explorerHat))
+        #expect(CollectionAccess(record: record, pathStars: 0, bonusStars: 0, isPro: false).isUnlocked(Cosmetics.explorerHat))
     }
 
     @Test func aNewPlayerIsStoredWithNothingButTheNoteThatNoTrophyBoardIsKept() {
@@ -388,6 +388,6 @@ struct FarGoalTests {
         record.questsCompleted = (Gifts.outfitCount + 50) * Gifts.questsPerGift
         #expect(record.goldenFeatherCount == 50)
         #expect(FarGoals.fiftyGoldenFeathers.isReached(in: record))
-        #expect(CollectionAccess(record: record, pathStars: 0, isPro: false).isUnlocked(Cosmetics.medal))
+        #expect(CollectionAccess(record: record, pathStars: 0, bonusStars: 0, isPro: false).isUnlocked(Cosmetics.medal))
     }
 }

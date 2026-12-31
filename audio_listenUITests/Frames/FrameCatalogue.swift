@@ -10,7 +10,8 @@ enum FrameCatalogue {
     private static let coachDrillsPoints: CGFloat = 320
     private static let coachInsightsPoints: CGFloat = 240
     private static let shelfEndPoints: CGFloat = 720
-    private static let wardrobeEndPoints: CGFloat = 1400
+    private static let wardrobeEndPoints: CGFloat = 1645
+    private static let hatsPoints: CGFloat = 520
     private static let notesPlayedShelfPoints: CGFloat = 200
     private static let questCombo = 8
     private static let sparksCombo = 7
@@ -463,8 +464,9 @@ enum FrameCatalogue {
             try walker.tapButton("Collection", effect: .selectsTheButton)
             try walker.tapButton("Riff", effect: .selectsTheButton)
             try walker.capture("riff", expect: "Golden Riff wearing the crown and star shades, no Pro locks")
+            try walker.scrollDown(points: hatsPoints)
             try walker.tapButton("Top hat", effect: .changesThePicture)
-            try walker.capture("riff-changed", expect: "Riff now wears the top hat, Top hat tile 'In use'")
+            try walker.capture("riff-changed", expect: "The page scrolled to the Hats rows under the Bonus feathers section; Riff at the left now wears the top hat, Top hat tile 'In use'")
             try walker.tapButton("Looks", effect: .selectsTheButton)
             try walker.capture("looks", expect: "Midnight board and Golden flame in use, no locks")
         },

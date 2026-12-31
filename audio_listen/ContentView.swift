@@ -108,6 +108,7 @@ struct ContentView: View {
                 playerRecordStore: container.playerRecordStore,
                 celebratedTrophyStore: container.celebratedTrophyStore,
                 pathStars: container.sprintBestStore.totalStars,
+                bonusStars: container.bonusStarStore.totalStars,
                 questBoard: container.dailyQuestBoard
             )
         case .tuner:

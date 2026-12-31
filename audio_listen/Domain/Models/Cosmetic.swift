@@ -34,6 +34,7 @@ enum UnlockRule: Equatable {
     case gift(Int)
     case farGoal(String)
     case stars(Int)
+    case bonusStars(Int)
     case pro
 }
 
@@ -42,6 +43,11 @@ struct Cosmetic: Identifiable, Equatable {
     let slot: CosmeticSlot
     let title: String
     let unlock: UnlockRule
+
+    var isBoughtWithBonusStars: Bool {
+        if case .bonusStars = unlock { return true }
+        return false
+    }
 
     var rewardName: String {
         switch slot {
@@ -91,6 +97,14 @@ enum Cosmetics {
     static let emeraldFeathers = Cosmetic(id: "feathers-emerald", slot: .feathers, title: "Emerald", unlock: .farGoal(FarGoals.tenThousandNotes.id))
     static let starryFeathers = Cosmetic(id: "feathers-starry", slot: .feathers, title: "Starry", unlock: .farGoal(FarGoals.fiftyThousandNotes.id))
     static let snowyFeathers = Cosmetic(id: "feathers-snowy", slot: .feathers, title: "Snowy", unlock: .farGoal(FarGoals.twoHundredGoldenFeathers.id))
+    static let emberFeathers = Cosmetic(id: "feathers-ember", slot: .feathers, title: "Ember", unlock: .bonusStars(2))
+    static let sandFeathers = Cosmetic(id: "feathers-sand", slot: .feathers, title: "Sand", unlock: .bonusStars(6))
+    static let mossFeathers = Cosmetic(id: "feathers-moss", slot: .feathers, title: "Moss", unlock: .bonusStars(12))
+    static let cocoaFeathers = Cosmetic(id: "feathers-cocoa", slot: .feathers, title: "Cocoa", unlock: .bonusStars(18))
+    static let lagoonFeathers = Cosmetic(id: "feathers-lagoon", slot: .feathers, title: "Lagoon", unlock: .bonusStars(24))
+    static let wineFeathers = Cosmetic(id: "feathers-wine", slot: .feathers, title: "Wine", unlock: .bonusStars(32))
+    static let plumFeathers = Cosmetic(id: "feathers-plum", slot: .feathers, title: "Plum", unlock: .bonusStars(40))
+    static let inkFeathers = Cosmetic(id: "feathers-ink", slot: .feathers, title: "Ink", unlock: .bonusStars(48))
     static let goldFeathers = Cosmetic(id: "feathers-gold", slot: .feathers, title: "Golden", unlock: .pro)
 
     static let noHat = Cosmetic(id: "hat-none", slot: .hat, title: "None", unlock: .always)
@@ -128,6 +142,7 @@ enum Cosmetics {
         classicFlame, blueFlame, roseFlame, jadeFlame, violetFlame, goldenFlame,
         orangeFeathers, tealFeathers, roseFeathers, skyFeathers, violetFeathers, mintFeathers, berryFeathers,
         emeraldFeathers, starryFeathers, snowyFeathers, goldFeathers,
+        emberFeathers, sandFeathers, mossFeathers, cocoaFeathers, lagoonFeathers, wineFeathers, plumFeathers, inkFeathers,
         noHat, daisy, partyHat, roseBeanie, beanie, headphones, topHat, headband,
         explorerHat, graduationCap, laurelWreath, wizardHat, halo, crown,
         noGlasses, shades, roundGlasses, monocle, starShades,
@@ -153,6 +168,17 @@ enum Cosmetics {
             guard case .stars(let needed) = cosmetic.unlock else { return false }
             return starsBefore < needed && needed <= starsNow
         }
+    }
+
+    static func unlocked(byBonusStarsRisingFrom starsBefore: Int, to starsNow: Int) -> [Cosmetic] {
+        all.filter { cosmetic in
+            guard case .bonusStars(let needed) = cosmetic.unlock else { return false }
+            return starsBefore < needed && needed <= starsNow
+        }
+    }
+
+    static func options(for slot: CosmeticSlot, boughtWithBonusStars: Bool) -> [Cosmetic] {
+        options(for: slot).filter { $0.isBoughtWithBonusStars == boughtWithBonusStars }
     }
 
     static let wardrobeRuleSummary = "Belts, gifts and far goals dress \(Gifts.recipientName). Every \(Gifts.questsPerGift) daily quests open a gift."
@@ -196,6 +222,7 @@ struct CollectionAccess: Equatable {
     let bestBelt: Belt
     let giftsOpened: Int
     let pathStars: Int
+    let bonusStars: Int
     let keptCosmeticIDs: Set<String>
     let isPro: Bool
 
@@ -205,6 +232,7 @@ struct CollectionAccess: Equatable {
         bestBelt: Belt,
         giftsOpened: Int,
         pathStars: Int = 0,
+        bonusStars: Int = 0,
         keptCosmeticIDs: Set<String> = [],
         isPro: Bool
     ) {
@@ -213,17 +241,19 @@ struct CollectionAccess: Equatable {
         self.bestBelt = bestBelt
         self.giftsOpened = giftsOpened
         self.pathStars = pathStars
+        self.bonusStars = bonusStars
         self.keptCosmeticIDs = keptCosmeticIDs
         self.isPro = isPro
     }
 
-    init(record: PlayerRecord, pathStars: Int, isPro: Bool) {
+    init(record: PlayerRecord, pathStars: Int, bonusStars: Int, isPro: Bool) {
         self.init(
             earnedTrophyIDs: Achievements.earnedIDs(in: record),
             reachedFarGoalIDs: FarGoals.reachedIDs(in: record),
             bestBelt: record.bestBelt,
             giftsOpened: record.giftsOpened,
             pathStars: pathStars,
+            bonusStars: bonusStars,
             keptCosmeticIDs: record.boardIDsKeptFromTrophies ?? [],
             isPro: isPro
         )
@@ -241,6 +271,7 @@ struct CollectionAccess: Equatable {
         case .gift(let number): number <= giftsOpened
         case .farGoal(let id): reachedFarGoalIDs.contains(id)
         case .stars(let needed): pathStars >= needed
+        case .bonusStars(let needed): bonusStars >= needed
         case .pro: isPro
         }
     }

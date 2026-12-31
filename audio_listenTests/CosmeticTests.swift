@@ -91,8 +91,34 @@ struct CosmeticTests {
         record.bestBeltRank = Belt.yellow.rawValue
         record.questsCompleted = 3
         record.finishedPathInstrumentIDs = ["guitar"]
-        let access = CollectionAccess(record: record, pathStars: 0, isPro: false)
+        let access = CollectionAccess(record: record, pathStars: 0, bonusStars: 0, isPro: false)
         #expect(access.earnedIDs() == [Cosmetics.roseMarker.id, Cosmetics.beanie.id, Cosmetics.tealFeathers.id, Cosmetics.explorerHat.id])
+    }
+
+    @Test func bonusStarsOpenTheirOwnFeathersAndPathStarsDoNot() {
+        let none = CollectionAccess(record: .none, pathStars: 60, bonusStars: 1, isPro: false)
+        let some = CollectionAccess(record: .none, pathStars: 0, bonusStars: 6, isPro: false)
+        #expect(!none.isUnlocked(Cosmetics.emberFeathers))
+        #expect(some.isUnlocked(Cosmetics.emberFeathers))
+        #expect(some.isUnlocked(Cosmetics.sandFeathers))
+        #expect(!some.isUnlocked(Cosmetics.mossFeathers))
+        #expect(!some.isUnlocked(Cosmetics.maple))
+    }
+
+    @Test func aRiseInBonusStarsNamesOnlyTheFeathersItCrosses() {
+        #expect(Cosmetics.unlocked(byBonusStarsRisingFrom: 0, to: 1).isEmpty)
+        #expect(Cosmetics.unlocked(byBonusStarsRisingFrom: 1, to: 6) == [Cosmetics.emberFeathers, Cosmetics.sandFeathers])
+        #expect(Cosmetics.unlocked(byBonusStarsRisingFrom: 6, to: 7).isEmpty)
+    }
+
+    @Test func theWardrobeKeepsBonusFeathersApartFromTheOthers() {
+        let bonus = Cosmetics.options(for: .feathers, boughtWithBonusStars: true)
+        #expect(bonus == [
+            Cosmetics.emberFeathers, Cosmetics.sandFeathers, Cosmetics.mossFeathers, Cosmetics.cocoaFeathers,
+            Cosmetics.lagoonFeathers, Cosmetics.wineFeathers, Cosmetics.plumFeathers, Cosmetics.inkFeathers
+        ])
+        #expect(Cosmetics.options(for: .feathers, boughtWithBonusStars: false).allSatisfy { !$0.isBoughtWithBonusStars })
+        #expect(Cosmetics.options(for: .hat, boughtWithBonusStars: true).isEmpty)
     }
 
     @Test func aChoiceThatIsNoLongerUnlockedFallsBackToTheDefaultButIsRemembered() {

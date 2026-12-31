@@ -38,7 +38,7 @@ struct StarBoardTests {
         let upgraded = decoded.keepingBoardsOwnedThroughTrophies()
         #expect(upgraded.boardIDsKeptFromTrophies == [Cosmetics.maple.id, Cosmetics.walnut.id])
 
-        let owned = CollectionAccess(record: upgraded, pathStars: 0, isPro: false)
+        let owned = CollectionAccess(record: upgraded, pathStars: 0, bonusStars: 0, isPro: false)
         #expect(owned.isUnlocked(Cosmetics.maple))
         #expect(owned.isUnlocked(Cosmetics.walnut))
         #expect(!owned.isUnlocked(Cosmetics.ebony))
@@ -51,8 +51,8 @@ struct StarBoardTests {
         later.totalCorrect = 1200
         later.bestDayCount = 150
         #expect(later.keepingBoardsOwnedThroughTrophies().boardIDsKeptFromTrophies == [])
-        #expect(!CollectionAccess(record: later, pathStars: 4, isPro: false).isUnlocked(Cosmetics.maple))
-        #expect(CollectionAccess(record: later, pathStars: 5, isPro: false).isUnlocked(Cosmetics.maple))
+        #expect(!CollectionAccess(record: later, pathStars: 4, bonusStars: 0, isPro: false).isUnlocked(Cosmetics.maple))
+        #expect(CollectionAccess(record: later, pathStars: 5, bonusStars: 0, isPro: false).isUnlocked(Cosmetics.maple))
     }
 
     @Test func theStoreKeepsTrophyBoardsWhenItBringsARecordUpToDate() throws {
