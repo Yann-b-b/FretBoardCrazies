@@ -8,6 +8,7 @@ final class SilentSpokenNoteListener: SpokenNoteListening {
     }
 
     var noteNames: AnyPublisher<NoteName, Never> { Empty(completeImmediately: false).eraseToAnyPublisher() }
+    var problems: AnyPublisher<String, Never> { Empty(completeImmediately: false).eraseToAnyPublisher() }
     func requestAccess() async -> Bool { isAllowed }
     func start() throws {}
     func forgetWhatWasSaid() {}

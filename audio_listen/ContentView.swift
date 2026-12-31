@@ -125,7 +125,7 @@ struct ContentView: View {
                 allowedStringsStore: container.allowedStringsStore,
                 allowedNoteNamesStore: container.allowedNoteNamesStore
             )
-            .id("ear-\(touchMode)-\(container.currentInstrument.id)")
+            .id("ear-\(container.currentInstrument.id)")
         }
     }
 

@@ -13,6 +13,6 @@ extension AppDependencyContainer {
     }
 
     func makeEarNotePlayer() -> NotePlaying {
-        LaunchOverrides.current.soundEffectsEnabled ? Self.pluckedNotePlayer : SilentNotePlayer()
+        makeNotePlayer(soundingFor: .tapping)
     }
 }

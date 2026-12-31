@@ -1952,3 +1952,23 @@ them all onto the Path as note hunts after boss 21 with an octave-shape demo, an
 after each boss with "say it" as its faded second sign.
 **Touches:** `SprintMediumBadge.swift`, `PathMapView.swift`, `PathView.swift`, `CLAUDE.md`, the
 `path-mediums` and `path-mediums-starred` scenarios.
+
+## 2026-12-31 — By ear owns the audio session while it runs; a dead listener says so
+**Choice:** While a By ear run is on, its question sounds even with the phone silenced
+(`QuestionSoundSession`), and the session goes back to following the silent switch when the run
+ends. The speech listener no longer restores the session itself; the view model re-applies the
+question session whenever listening stops. A listener that is interrupted, or whose recognition
+fails at once three times running, stops and reports "Listening stopped. Tap Say it to listen
+again." instead of restarting for ever. One function, `PathStageSign.asset(forMediumWithStars:
+onStageWith:)`, decides a hazy sign's picture for both the trail and Neck view.
+**Why:** An independent review of the run found the question muted by the silent switch, a
+spoken answer able to count twice, and listening able to die with the switch still on.
+**Considered:** Counting every recognition error towards giving up (the recogniser also ends
+with an error after ordinary silence, so voice would switch itself off while the player
+thinks). Watching engine configuration changes as well as interruptions (they also fire on
+ordinary route changes, which cannot be told apart without a device).
+**Prompted by:** The owner's request for a dependency and logic pass on 2026-12-31.
+**Touches:** `SpeechNoteListener.swift`, `EarDrillViewModel.swift`, `QuestionSoundSession.swift`,
+`SystemQuestionSoundSession.swift`, `LaunchOverrides.swift`, `SprintMediumBadge.swift`,
+`DrillLayoutMetrics.swift`, `FindThemAllViewModel.swift`. Unverified on a device: how the note
+player's engine behaves when the session category changes between playback and record.

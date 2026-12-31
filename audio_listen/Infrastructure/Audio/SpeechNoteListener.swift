@@ -21,6 +21,8 @@ final class SpeechNoteListener: SpokenNoteListening {
     static let secondsATranscriptRestsBeforeItCounts: TimeInterval = 0.45
     private static let recognitionLocale = Locale(identifier: "en-US")
     private static let tapBufferSize: AVAudioFrameCount = 1024
+    private static let secondsARecognitionMustLastToCountAsWorking: TimeInterval = 1
+    private static let failedRecognitionsBeforeGivingUp = 3
 
     private let microphonePermission: MicrophonePermissionRequesting
     private let notationStyle: () -> NotationStyle
@@ -28,11 +30,15 @@ final class SpeechNoteListener: SpokenNoteListening {
     private let engine = AVAudioEngine()
     private let currentRequest = OSAllocatedUnfairLock<SFSpeechAudioBufferRecognitionRequest?>(uncheckedState: nil)
     private let subject = PassthroughSubject<NoteName, Never>()
+    private let problemSubject = PassthroughSubject<String, Never>()
     private let logger = Logger(subsystem: "com.yannbaglinbunod.fretboardmastery", category: "SpeechNoteListener")
     private var task: SFSpeechRecognitionTask?
     private var pendingAnswer: DispatchWorkItem?
     private var lastTranscript = ""
     private var isRunning = false
+    private var recognitionBeganAtUptime: TimeInterval = 0
+    private var failedRecognitionsInARow = 0
+    private var interruptionObserver: NSObjectProtocol?
 
     init(microphonePermission: MicrophonePermissionRequesting, notationStyle: @escaping () -> NotationStyle) {
         self.microphonePermission = microphonePermission
@@ -40,6 +46,7 @@ final class SpeechNoteListener: SpokenNoteListening {
     }
 
     var noteNames: AnyPublisher<NoteName, Never> { subject.eraseToAnyPublisher() }
+    var problems: AnyPublisher<String, Never> { problemSubject.eraseToAnyPublisher() }
 
     func requestAccess() async -> Bool {
         guard await Self.speechRecognitionIsAuthorized() else { return false }
@@ -73,6 +80,8 @@ final class SpeechNoteListener: SpokenNoteListening {
             throw error
         }
         isRunning = true
+        failedRecognitionsInARow = 0
+        stopWhenTheMicrophoneIsTakenAway()
         beginRecognition(with: recognizer)
     }
 
@@ -85,6 +94,10 @@ final class SpeechNoteListener: SpokenNoteListening {
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        if let interruptionObserver {
+            NotificationCenter.default.removeObserver(interruptionObserver)
+        }
+        interruptionObserver = nil
         endRecognition()
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
@@ -105,13 +118,35 @@ final class SpeechNoteListener: SpokenNoteListening {
         request.contextualStrings = SpokenNoteName.vocabulary(style: notationStyle())
         currentRequest.withLockUnchecked { $0 = request }
         lastTranscript = ""
+        recognitionBeganAtUptime = ProcessInfo.processInfo.systemUptime
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
             let transcript = result?.bestTranscription.formattedString
             let hasEnded = result?.isFinal == true || error != nil
+            let failure = error?.localizedDescription
             DispatchQueue.main.async {
-                self?.heard(transcript, from: request, hasEnded: hasEnded)
+                self?.heard(transcript, from: request, hasEnded: hasEnded, failure: failure)
             }
         }
+    }
+
+    private func stopWhenTheMicrophoneIsTakenAway() {
+        #if os(iOS)
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] notification in
+            let rawType = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard rawType == AVAudioSession.InterruptionType.began.rawValue else { return }
+            self?.giveUp()
+        }
+        #endif
+    }
+
+    private func giveUp() {
+        guard isRunning else { return }
+        stop()
+        problemSubject.send(SpokenAnswerCopy.stoppedListening)
     }
 
     private func endRecognition() {
@@ -125,17 +160,27 @@ final class SpeechNoteListener: SpokenNoteListening {
         task = nil
     }
 
-    private func heard(_ transcript: String?, from request: SFSpeechAudioBufferRecognitionRequest, hasEnded: Bool) {
+    private func heard(_ transcript: String?, from request: SFSpeechAudioBufferRecognitionRequest, hasEnded: Bool, failure: String?) {
         guard isRunning, currentRequest.withLockUnchecked({ $0 === request }) else { return }
         if let transcript, transcript != lastTranscript {
             lastTranscript = transcript
             answerOnceTheTranscriptRests(transcript)
         }
         guard hasEnded, let recognizer else { return }
-        logger.debug("Recognition ended; starting again")
+        if let failure {
+            logger.error("Recognition ended with an error: \(failure, privacy: .public)")
+        }
+        let lastedSeconds = ProcessInfo.processInfo.systemUptime - recognitionBeganAtUptime
+        let failedAtOnce = lastTranscript.isEmpty && lastedSeconds < Self.secondsARecognitionMustLastToCountAsWorking
+        failedRecognitionsInARow = failedAtOnce ? failedRecognitionsInARow + 1 : 0
+        guard failedRecognitionsInARow < Self.failedRecognitionsBeforeGivingUp else {
+            giveUp()
+            return
+        }
         let answer = pendingAnswer
         pendingAnswer = nil
         answer?.perform()
+        answer?.cancel()
         endRecognition()
         beginRecognition(with: recognizer)
     }

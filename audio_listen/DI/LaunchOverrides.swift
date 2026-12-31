@@ -22,8 +22,9 @@ struct LaunchOverrides {
         DebouncedPitchDetector(wrapping: AudioKitPitchAdapter(), stabilityDuration: 0.10)
     }
 
-    var makeSpokenNoteListener: () -> SpokenNoteListening = {
-        SpeechNoteListener(microphonePermission: SystemMicrophonePermission(), notationStyle: { NotationStyleStore().load() })
+    var questionSoundSession: QuestionSoundSession = SystemQuestionSoundSession()
+    var makeSpokenNoteListener: (MicrophonePermissionRequesting) -> SpokenNoteListening = { microphonePermission in
+        SpeechNoteListener(microphonePermission: microphonePermission, notationStyle: { NotationStyleStore().load() })
     }
 
     static var current: LaunchOverrides {

@@ -17,9 +17,10 @@ struct DrillPromptView: View {
     @EnvironmentObject private var notation: NotationSettings
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
-    private var compact: Bool { verticalSizeClass == .compact }
-    private var promptHeight: CGFloat { compact ? 44 : 72 }
-    private var promptNoteSize: CGFloat { compact ? 40 : 64 }
+    private var metrics: DrillLayoutMetrics { DrillLayoutMetrics(verticalSizeClass: verticalSizeClass) }
+    private var compact: Bool { metrics.compact }
+    private var promptHeight: CGFloat { metrics.promptHeight }
+    private var promptNoteSize: CGFloat { metrics.promptNoteSize }
 
     private var targetNoteName: String {
         prompt.targetNote.name.displayName(style: notation.style)

@@ -3,13 +3,13 @@ import Foundation
 
 enum EarDrillState: Equatable {
     case idle
-    case listening(DrillPrompt, since: Date)
+    case asked(DrillPrompt, since: Date)
     case success(DrillPrompt, reactionTime: TimeInterval)
 
     var prompt: DrillPrompt? {
         switch self {
         case .idle: nil
-        case .listening(let prompt, _), .success(let prompt, _): prompt
+        case .asked(let prompt, _), .success(let prompt, _): prompt
         }
     }
 }
@@ -27,7 +27,6 @@ final class EarDrillViewModel: ObservableObject {
 
     let instrument: Instrument
     let standing: PlayerStanding
-    let answerChoices = NoteName.allCases
 
     private let selectNextPrompt: SelectNextPromptUseCase
     private let updateStats: UpdateItemStatsUseCase
@@ -40,9 +39,10 @@ final class EarDrillViewModel: ObservableObject {
     private let randomUnit: () -> Double
     private let notePlayer: NotePlaying
     private let spokenNotes: SpokenNoteListening
+    private let questionSound: QuestionSoundSession
     private let spokenAnswerStore: SpokenAnswerStore
 
-    private var spokenSubscription: AnyCancellable?
+    private var spokenSubscriptions: Set<AnyCancellable> = []
     private var advanceToken: AnyCancellable?
 
     init(
@@ -57,6 +57,7 @@ final class EarDrillViewModel: ObservableObject {
         randomUnit: @escaping () -> Double,
         notePlayer: NotePlaying,
         spokenNotes: SpokenNoteListening,
+        questionSound: QuestionSoundSession,
         spokenAnswerStore: SpokenAnswerStore
     ) {
         self.instrument = instrument
@@ -72,15 +73,17 @@ final class EarDrillViewModel: ObservableObject {
         self.randomUnit = randomUnit
         self.notePlayer = notePlayer
         self.spokenNotes = spokenNotes
+        self.questionSound = questionSound
         self.spokenAnswerStore = spokenAnswerStore
     }
 
     func start() async {
         errorMessage = nil
         spokenAnswerProblem = nil
+        questionSound.soundEvenWhenSilenced()
         notePlayer.prepare()
         askNext()
-        if spokenAnswerStore.load() {
+        if state != .idle, spokenAnswerStore.load() {
             await hearSpokenAnswers()
         }
     }
@@ -95,10 +98,10 @@ final class EarDrillViewModel: ObservableObject {
     }
 
     func skip() {
-        if case .listening(let prompt, _) = state {
+        if case .asked(let prompt, _) = state {
             record(prompt) { updateStats.applyMiss(to: $0, now: clock.now()) }
+            streak = 0
         }
-        streak = 0
         askNext()
     }
 
@@ -107,12 +110,12 @@ final class EarDrillViewModel: ObservableObject {
     }
 
     func hearAgain() {
-        guard case .listening(let prompt, _) = state else { return }
+        guard case .asked(let prompt, _) = state else { return }
         notePlayer.play(prompt.targetNote, on: instrument)
     }
 
     func answer(_ name: NoteName) {
-        guard case .listening(let prompt, let since) = state else { return }
+        guard case .asked(let prompt, let since) = state else { return }
         guard name == prompt.targetNote.name else {
             wrongAnswers.insert(name)
             streak = 0
@@ -129,10 +132,11 @@ final class EarDrillViewModel: ObservableObject {
     func stop() {
         advanceToken = nil
         notePlayer.stop()
-        stopHearingSpokenAnswers()
         wrongAnswers = []
         streak = 0
         state = .idle
+        stopHearingSpokenAnswers()
+        questionSound.followTheSilentSwitch()
     }
 
     private func askNext() {
@@ -156,7 +160,7 @@ final class EarDrillViewModel: ObservableObject {
             return
         }
         spokenNotes.forgetWhatWasSaid()
-        state = .listening(prompt, since: clock.now())
+        state = .asked(prompt, since: clock.now())
         notePlayer.play(prompt.targetNote, on: instrument)
     }
 
@@ -173,19 +177,27 @@ final class EarDrillViewModel: ObservableObject {
         } catch {
             spokenAnswerProblem = error.localizedDescription
             spokenAnswerStore.save(false)
+            questionSound.soundEvenWhenSilenced()
             return
         }
-        spokenSubscription = spokenNotes.noteNames
-            .receive(on: DispatchQueue.main)
+        spokenNotes.noteNames
             .sink { [weak self] name in self?.answer(name) }
+            .store(in: &spokenSubscriptions)
+        spokenNotes.problems
+            .sink { [weak self] problem in self?.stopHearingSpokenAnswers(because: problem) }
+            .store(in: &spokenSubscriptions)
         isHearingSpokenAnswers = true
         spokenAnswerStore.save(true)
     }
 
-    private func stopHearingSpokenAnswers() {
-        spokenSubscription = nil
+    private func stopHearingSpokenAnswers(because problem: String? = nil) {
+        spokenSubscriptions.removeAll()
         spokenNotes.stop()
         isHearingSpokenAnswers = false
+        spokenAnswerProblem = problem
+        if state != .idle {
+            questionSound.soundEvenWhenSilenced()
+        }
     }
 
     private func record(_ prompt: DrillPrompt, _ update: (ItemStats) -> ItemStats) {

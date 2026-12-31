@@ -103,7 +103,7 @@ struct FindThemAllViewModelTests {
     private let player = PlayedNotes()
     private let bests = FindThemAllBestStore(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!)
 
-    private func makeViewModel(notes: Set<NoteName> = [.a]) -> FindThemAllViewModel {
+    private func makeViewModel(notes: Set<NoteName> = [.a], playsNotesOnTap: Bool = true) -> FindThemAllViewModel {
         FindThemAllViewModel(
             instrument: guitar,
             standing: newPlayerStanding,
@@ -112,8 +112,16 @@ struct FindThemAllViewModelTests {
             clock: clock,
             randomUnit: { 0 },
             bests: bests,
-            notePlayer: player
+            notePlayer: player,
+            playsNotesOnTap: { playsNotesOnTap }
         )
+    }
+
+    @Test func tapsAreSilentWhenNotesOnTapIsTurnedOff() throws {
+        let viewModel = makeViewModel(playsNotesOnTap: false)
+        viewModel.start()
+        viewModel.tap(try #require(viewModel.state.round?.targets.first))
+        #expect(player.played.isEmpty)
     }
 
     private func findEveryPlace(with viewModel: FindThemAllViewModel) {
@@ -197,8 +205,14 @@ private final class SpokenNotes: SpokenNoteListening {
     var startError: Error?
     private(set) var isStarted = false
     private(set) var timesForgotten = 0
+    let problemSubject = PassthroughSubject<String, Never>()
+    private(set) var timesAccessWasRequested = 0
     var noteNames: AnyPublisher<NoteName, Never> { subject.eraseToAnyPublisher() }
-    func requestAccess() async -> Bool { isAllowed }
+    var problems: AnyPublisher<String, Never> { problemSubject.eraseToAnyPublisher() }
+    func requestAccess() async -> Bool {
+        timesAccessWasRequested += 1
+        return isAllowed
+    }
     func start() throws {
         if let startError { throw startError }
         isStarted = true
@@ -209,18 +223,25 @@ private final class SpokenNotes: SpokenNoteListening {
 
 private struct NoRecognition: Error {}
 
+private final class QuestionSound: QuestionSoundSession {
+    private(set) var soundsWhenSilenced = false
+    func soundEvenWhenSilenced() { soundsWhenSilenced = true }
+    func followTheSilentSwitch() { soundsWhenSilenced = false }
+}
+
 @MainActor
 private struct EarDrill {
     let clock = FakeClock()
     let scheduler = FakeScheduler()
     let player = PlayedNotes()
     let spoken = SpokenNotes()
+    let questionSound = QuestionSound()
     let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
     let earProgress: UserDefaultsDrillProgressRepository
     let spokenAnswerStore: SpokenAnswerStore
     let viewModel: EarDrillViewModel
 
-    init() {
+    init(allowedNoteNames: Set<NoteName> = [.a, .g]) {
         earProgress = UserDefaultsDrillProgressRepository(defaults: defaults, keyPrefix: GameSettingsKeys.earProgressPrefix)
         spokenAnswerStore = SpokenAnswerStore(defaults: defaults)
         viewModel = EarDrillViewModel(
@@ -231,10 +252,11 @@ private struct EarDrill {
             progressRepository: earProgress,
             clock: clock,
             scheduler: scheduler,
-            scope: DrillScope(focusItems: nil, allowedStrings: { [6] }, allowedNoteNames: { [.a, .g] }, fretRange: { firstTwelve }),
+            scope: DrillScope(focusItems: nil, allowedStrings: { [6] }, allowedNoteNames: { allowedNoteNames }, fretRange: { firstTwelve }),
             randomUnit: { 0 },
             notePlayer: player,
             spokenNotes: spoken,
+            questionSound: questionSound,
             spokenAnswerStore: spokenAnswerStore
         )
     }
@@ -252,12 +274,82 @@ struct EarDrillViewModelTests {
         let drill = EarDrill()
         await drill.viewModel.start()
         let prompt = try #require(drill.prompt)
-        #expect(prompt.direction == .findPosition)
         #expect(drill.player.played == [prompt.targetNote])
     }
 
-    @Test func everyNoteNameIsOfferedAsAnAnswer() {
-        #expect(EarDrill().viewModel.answerChoices == NoteName.allCases)
+    @Test func theQuestionSoundsEvenWhenThePhoneIsSilencedUntilTheRunEnds() async {
+        let drill = EarDrill()
+        await drill.viewModel.start()
+        #expect(drill.questionSound.soundsWhenSilenced)
+        drill.viewModel.stop()
+        #expect(!drill.questionSound.soundsWhenSilenced)
+    }
+
+    @Test func withNothingToAskItNeitherStartsNorAsksForTheMicrophone() async {
+        let drill = EarDrill(allowedNoteNames: [])
+        drill.spokenAnswerStore.save(true)
+        await drill.viewModel.start()
+        #expect(drill.viewModel.state == .idle)
+        #expect(drill.viewModel.errorMessage != nil)
+        #expect(drill.spoken.timesAccessWasRequested == 0)
+    }
+
+    @Test func aRightNameAfterAWrongOneStillSucceeds() async throws {
+        let drill = EarDrill()
+        await drill.viewModel.start()
+        let prompt = try #require(drill.prompt)
+        drill.viewModel.answer(drill.aWrongName(for: prompt))
+        drill.viewModel.answer(prompt.targetNote.name)
+        #expect(drill.viewModel.streak == 1)
+        #expect(drill.earProgress.loadAll(for: guitar)[prompt.itemKey]?.attempts == 1)
+    }
+
+    @Test func skippingAfterARightAnswerKeepsTheStreak() async throws {
+        let drill = EarDrill()
+        await drill.viewModel.start()
+        drill.viewModel.answer(try #require(drill.prompt).targetNote.name)
+        drill.viewModel.skip()
+        #expect(drill.viewModel.streak == 1)
+    }
+
+    @Test func endingCancelsTheNoteThatWouldHaveFollowed() async throws {
+        let drill = EarDrill()
+        await drill.viewModel.start()
+        drill.viewModel.answer(try #require(drill.prompt).targetNote.name)
+        drill.viewModel.stop()
+        drill.scheduler.firePending(scheduledAfter: EarDrillViewModel.secondsASuccessIsHeld)
+        #expect(drill.viewModel.state == .idle)
+    }
+
+    @Test func aNameSpokenAfterTheRunEndedIsIgnored() async throws {
+        let drill = EarDrill()
+        await drill.viewModel.start()
+        await drill.viewModel.toggleSpokenAnswers()
+        let prompt = try #require(drill.prompt)
+        drill.viewModel.stop()
+        drill.spoken.subject.send(prompt.targetNote.name)
+        #expect(drill.viewModel.state == .idle)
+        #expect(drill.viewModel.streak == 0)
+    }
+
+    @Test func aListenerThatStopsOnItsOwnTurnsTheSwitchOffAndSaysSo() async {
+        let drill = EarDrill()
+        await drill.viewModel.start()
+        await drill.viewModel.toggleSpokenAnswers()
+        drill.spoken.problemSubject.send(SpokenAnswerCopy.stoppedListening)
+        #expect(!drill.viewModel.isHearingSpokenAnswers)
+        #expect(drill.viewModel.spokenAnswerProblem == SpokenAnswerCopy.stoppedListening)
+        #expect(drill.questionSound.soundsWhenSilenced)
+    }
+
+    @Test func aRememberedVoiceChoiceThatIsNowRefusedIsForgotten() async {
+        let drill = EarDrill()
+        drill.spokenAnswerStore.save(true)
+        drill.spoken.isAllowed = false
+        await drill.viewModel.start()
+        #expect(!drill.viewModel.isHearingSpokenAnswers)
+        #expect(!drill.spokenAnswerStore.load())
+        #expect(drill.viewModel.state != .idle)
     }
 
     @Test func pickingTheRightNameIsASuccessAndIsKeptApartFromNoteMastery() async throws {
@@ -324,7 +416,6 @@ struct EarDrillViewModelTests {
         #expect(drill.viewModel.isHearingSpokenAnswers)
         let prompt = try #require(drill.prompt)
         drill.spoken.subject.send(prompt.targetNote.name)
-        await drainMainQueue()
         #expect(drill.viewModel.streak == 1)
     }
 
@@ -426,8 +517,11 @@ struct SpokenNoteNameTests {
         #expect(SpokenNoteName.lastNoteName(in: "sol", style: .letters) == nil)
     }
 
-    @Test func theVocabularyCoversNaturalsSharpsAndFlats() {
-        #expect(SpokenNoteName.vocabulary(style: .letters).count == 21)
-        #expect(SpokenNoteName.vocabulary(style: .solfege).contains("Sol sharp"))
+    @Test func everyWordOfTheVocabularyIsHeardAsANote() {
+        for style in NotationStyle.allCases {
+            for phrase in SpokenNoteName.vocabulary(style: style) {
+                #expect(SpokenNoteName.lastNoteName(in: phrase, style: style) != nil, "\(phrase)")
+            }
+        }
     }
 }

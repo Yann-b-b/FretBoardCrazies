@@ -2,13 +2,13 @@ import Foundation
 
 enum FindThemAllState: Equatable {
     case idle
-    case finding(FindThemAllRound)
+    case finding(FindThemAllRound, since: Date)
     case complete(FindThemAllRound, FindThemAllResult)
 
     var round: FindThemAllRound? {
         switch self {
         case .idle: nil
-        case .finding(let round), .complete(let round, _): round
+        case .finding(let round, _), .complete(let round, _): round
         }
     }
 }
@@ -27,7 +27,7 @@ final class FindThemAllViewModel: ObservableObject {
     private let randomUnit: () -> Double
     private let bests: FindThemAllBestStore
     private let notePlayer: NotePlaying
-    private var roundStartedAt: Date?
+    private let playsNotesOnTap: () -> Bool
 
     init(
         instrument: Instrument,
@@ -37,7 +37,8 @@ final class FindThemAllViewModel: ObservableObject {
         clock: Clock,
         randomUnit: @escaping () -> Double,
         bests: FindThemAllBestStore,
-        notePlayer: NotePlaying
+        notePlayer: NotePlaying,
+        playsNotesOnTap: @escaping () -> Bool
     ) {
         self.instrument = instrument
         self.standing = standing
@@ -47,6 +48,7 @@ final class FindThemAllViewModel: ObservableObject {
         self.randomUnit = randomUnit
         self.bests = bests
         self.notePlayer = notePlayer
+        self.playsNotesOnTap = playsNotesOnTap
     }
 
     func start() {
@@ -66,13 +68,12 @@ final class FindThemAllViewModel: ObservableObject {
             return
         }
         notePlayer.prepare()
-        roundStartedAt = clock.now()
-        state = .finding(round)
+        state = .finding(round, since: clock.now())
     }
 
     func tap(_ position: FretPosition) {
-        guard case .finding(var round) = state else { return }
-        if let note = instrument.note(at: position.string, fret: position.fret) {
+        guard case .finding(var round, let since) = state else { return }
+        if playsNotesOnTap(), let note = instrument.note(at: position.string, fret: position.fret) {
             notePlayer.play(note, on: instrument)
         }
         switch round.tap(position) {
@@ -80,10 +81,10 @@ final class FindThemAllViewModel: ObservableObject {
             return
         case .miss:
             lastWrongPosition = position
-            state = .finding(round)
+            state = .finding(round, since: since)
         case .found:
             lastWrongPosition = nil
-            state = round.isComplete ? .complete(round, finish(round)) : .finding(round)
+            state = round.isComplete ? .complete(round, finish(round, startedAt: since)) : .finding(round, since: since)
         }
     }
 
@@ -93,9 +94,9 @@ final class FindThemAllViewModel: ObservableObject {
         state = .idle
     }
 
-    private func finish(_ round: FindThemAllRound) -> FindThemAllResult {
+    private func finish(_ round: FindThemAllRound, startedAt: Date) -> FindThemAllResult {
         let range = frets()
-        let seconds = clock.now().timeIntervalSince(roundStartedAt ?? clock.now())
+        let seconds = clock.now().timeIntervalSince(startedAt)
         let previousBest = bests.best(for: round.noteName, instrument: instrument, frets: range)
         bests.record(seconds, for: round.noteName, instrument: instrument, frets: range)
         return FindThemAllResult(seconds: seconds, missCount: round.missCount, previousBest: previousBest)

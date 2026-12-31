@@ -17,7 +17,8 @@ extension AppDependencyContainer {
             clock: LaunchOverrides.current.clock,
             randomUnit: LaunchOverrides.current.randomUnit,
             bests: FindThemAllBestStore(),
-            notePlayer: makeNotePlayer(soundingFor: .tapping)
+            notePlayer: makeNotePlayer(soundingFor: .tapping),
+            playsNotesOnTap: { TapSoundStore().playsNotesOnTap }
         )
     }
 
@@ -35,7 +36,8 @@ extension AppDependencyContainer {
             scope: drillInputFactory.makeScope(focusItems: nil, instrument: instrument),
             randomUnit: LaunchOverrides.current.randomUnit,
             notePlayer: makeEarNotePlayer(),
-            spokenNotes: LaunchOverrides.current.makeSpokenNoteListener(),
+            spokenNotes: LaunchOverrides.current.makeSpokenNoteListener(LaunchOverrides.current.microphonePermission),
+            questionSound: LaunchOverrides.current.questionSoundSession,
             spokenAnswerStore: SpokenAnswerStore()
         )
     }

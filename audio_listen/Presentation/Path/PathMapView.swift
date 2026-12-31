@@ -61,8 +61,6 @@ struct PathMapView: View {
     private static let bossBadgePoints = 12
     private static let bossBadgeDepth = 0.14
     private static let lockedBossBadgeOpacity = 0.35
-    private static let doneSignAsset = "path-stage-done"
-    private static let notYetDoneSignAsset = "path-stage-current"
     private static let gapBetweenGhostSigns: CGFloat = 58
     private static let ghostTapMargin: CGFloat = 4
     private static let ghostLift: CGFloat = 7
@@ -193,8 +191,6 @@ struct PathMapView: View {
     private func mediumBadges(for stage: PathStage, markerHeight: CGFloat) -> some View {
         let alternatives = offeredMediums.filter { $0 != medium }
         let starRowCentre = markerHeight + Spacing.xSmall + PathMapLayout.starSize / 2
-        let status = progress.status(of: stage)
-        let sign = status == .complete ? Self.notYetDoneSignAsset : markerAsset(for: stage, status: status)
         return ZStack(alignment: .top) {
             SprintMediumBadge(medium: medium)
                 .offset(x: PathMapLayout.markerSize / 2, y: -SprintMediumBadge.size / 4)
@@ -206,7 +202,7 @@ struct PathMapView: View {
                     } label: {
                         SprintMediumGhostSign(
                             medium: alternative,
-                            signAsset: progress.stars(of: stage, in: alternative) > 0 ? Self.doneSignAsset : sign,
+                            stageStatus: progress.status(of: stage),
                             stars: progress.stars(of: stage, in: alternative),
                             badgeSide: alternative == alternatives.first ? .leading : .trailing
                         )
@@ -226,7 +222,7 @@ struct PathMapView: View {
 
     @ViewBuilder
     private func marker(for stage: PathStage, status: PathStageStatus) -> some View {
-        let picture = Image(decorative: markerAsset(for: stage, status: status))
+        let picture = Image(decorative: PathStageSign.asset(for: status))
             .resizable()
             .scaledToFit()
         switch stage.kind {
@@ -241,15 +237,6 @@ struct PathMapView: View {
                 picture
                     .frame(width: PathMapLayout.bossMarkerSize, height: PathMapLayout.bossMarkerSize)
             }
-        }
-    }
-
-    private func markerAsset(for stage: PathStage, status: PathStageStatus) -> String {
-        switch status {
-        case .complete: Self.doneSignAsset
-        case .current: Self.notYetDoneSignAsset
-        case .open: "path-stage-open"
-        case .locked: "path-stage-locked"
         }
     }
 

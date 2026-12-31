@@ -98,7 +98,8 @@ struct FrameFixture: Decodable {
             microphonePermission: FixedMicrophonePermission(status: microphone == .granted ? .granted : .denied),
             reminderScheduler: reminderScheduler,
             makePitchDetector: { ScriptedPitchDetector(pitches: scriptedPitches) },
-            makeSpokenNoteListener: { SilentSpokenNoteListener(isAllowed: spokenAnswersAllowed) }
+            questionSoundSession: UnchangedQuestionSoundSession(),
+            makeSpokenNoteListener: { _ in SilentSpokenNoteListener(isAllowed: spokenAnswersAllowed) }
         )
     }
 

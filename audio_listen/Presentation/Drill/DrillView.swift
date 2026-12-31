@@ -21,13 +21,11 @@ struct DrillView: View {
     @Environment(\.soundEffectsEnabled) private var soundEffectsEnabled
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
-    private static let compactFretboardMinHeight: CGFloat = 120
-    private static let regularFretboardMinHeight: CGFloat = 220
-    private static let regularFretboardMaxHeight: CGFloat = 320
 
-    private var compact: Bool { verticalSizeClass == .compact }
-    private var fretboardMinHeight: CGFloat { compact ? Self.compactFretboardMinHeight : Self.regularFretboardMinHeight }
-    private var fretboardMaxHeight: CGFloat { compact ? .infinity : Self.regularFretboardMaxHeight }
+    private var metrics: DrillLayoutMetrics { DrillLayoutMetrics(verticalSizeClass: verticalSizeClass) }
+    private var compact: Bool { metrics.compact }
+    private var fretboardMinHeight: CGFloat { metrics.fretboardMinHeight }
+    private var fretboardMaxHeight: CGFloat { metrics.fretboardMaxHeight }
 
     init(viewModel: DrillViewModel, allowedStringsStore: GameAllowedStringsStore, allowedNoteNamesStore: GameAllowedNoteNamesStore, instrument: Instrument = Instruments.guitar, focus: DrillFocus? = nil) {
         self.focus = focus
@@ -42,7 +40,7 @@ struct DrillView: View {
     var body: some View {
         VStack(spacing: compact ? Spacing.small : Spacing.large) {
             DrillHeader(
-                title: focus?.title ?? "Fretboard Drill",
+                title: focus?.title ?? DrillMode.notes.screenTitle,
                 tuningName: instrument.tuningName,
                 sprint: viewModel.sprint?.standing,
                 sprintPassScore: viewModel.sprint?.medium.passScore,

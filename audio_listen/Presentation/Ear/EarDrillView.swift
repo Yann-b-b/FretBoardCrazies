@@ -14,15 +14,13 @@ struct EarDrillView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     static let promptIdentifierPrefix = "ear-prompt-string-"
-    private static let compactFretboardMinHeight: CGFloat = 120
-    private static let regularFretboardMinHeight: CGFloat = 220
-    private static let regularFretboardMaxHeight: CGFloat = 320
 
-    private var compact: Bool { verticalSizeClass == .compact }
-    private var fretboardMinHeight: CGFloat { compact ? Self.compactFretboardMinHeight : Self.regularFretboardMinHeight }
-    private var fretboardMaxHeight: CGFloat { compact ? .infinity : Self.regularFretboardMaxHeight }
-    private var promptHeight: CGFloat { compact ? 44 : 72 }
-    private var promptNoteSize: CGFloat { compact ? 40 : 64 }
+    private var metrics: DrillLayoutMetrics { DrillLayoutMetrics(verticalSizeClass: verticalSizeClass) }
+    private var compact: Bool { metrics.compact }
+    private var fretboardMinHeight: CGFloat { metrics.fretboardMinHeight }
+    private var fretboardMaxHeight: CGFloat { metrics.fretboardMaxHeight }
+    private var promptHeight: CGFloat { metrics.promptHeight }
+    private var promptNoteSize: CGFloat { metrics.promptNoteSize }
     private var instrument: Instrument { viewModel.instrument }
 
     init(viewModel: EarDrillViewModel, allowedStringsStore: GameAllowedStringsStore, allowedNoteNamesStore: GameAllowedNoteNamesStore) {
@@ -78,7 +76,7 @@ struct EarDrillView: View {
         switch viewModel.state {
         case .idle:
             setup
-        case .listening(let prompt, _):
+        case .asked(let prompt, _):
             round(prompt, reactionTime: nil)
         case .success(let prompt, let reactionTime):
             round(prompt, reactionTime: reactionTime)
@@ -166,7 +164,7 @@ struct EarDrillView: View {
         )
         .frame(maxHeight: fretboardMaxHeight)
         NoteAnswerPad(
-            choices: viewModel.answerChoices,
+            choices: NoteName.allCases,
             wrongAnswers: viewModel.wrongAnswers,
             rightAnswer: isAnswered ? prompt.targetNote.name : nil,
             isHearingSpokenAnswers: viewModel.isHearingSpokenAnswers,

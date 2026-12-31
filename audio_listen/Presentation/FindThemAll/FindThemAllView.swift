@@ -8,18 +8,17 @@ struct FindThemAllView: View {
     @State private var isChoosingNote = false
     @EnvironmentObject private var notation: NotationSettings
     @Environment(\.activeStyle) private var activeStyle
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     static let promptIdentifier = "find-them-all-prompt"
-    private static let compactFretboardMinHeight: CGFloat = 120
-    private static let regularFretboardMinHeight: CGFloat = 220
-    private static let regularFretboardMaxHeight: CGFloat = 320
 
-    private var compact: Bool { verticalSizeClass == .compact }
-    private var fretboardMinHeight: CGFloat { compact ? Self.compactFretboardMinHeight : Self.regularFretboardMinHeight }
-    private var fretboardMaxHeight: CGFloat { compact ? .infinity : Self.regularFretboardMaxHeight }
-    private var promptHeight: CGFloat { compact ? 44 : 72 }
-    private var promptNoteSize: CGFloat { compact ? 40 : 64 }
+    private var metrics: DrillLayoutMetrics { DrillLayoutMetrics(verticalSizeClass: verticalSizeClass) }
+    private var compact: Bool { metrics.compact }
+    private var fretboardMinHeight: CGFloat { metrics.fretboardMinHeight }
+    private var fretboardMaxHeight: CGFloat { metrics.fretboardMaxHeight }
+    private var promptHeight: CGFloat { metrics.promptHeight }
+    private var promptNoteSize: CGFloat { metrics.promptNoteSize }
     private var companionHeight: CGFloat { compact ? 40 : 64 }
     private var instrument: Instrument { viewModel.instrument }
 
@@ -55,6 +54,9 @@ struct FindThemAllView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: compact ? .top : .center)
         .background { PaperBackdrop(assetName: "bg-drill") }
         .onAppear { allowedNoteNames = allowedNoteNamesStore.load() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { viewModel.stop() }
+        }
         .onDisappear { viewModel.stop() }
         .sensoryFeedback(trigger: viewModel.state.round?.found.count ?? 0) { old, new in new > old ? .success : nil }
         .sensoryFeedback(trigger: viewModel.lastWrongPosition) { _, wrongPosition in wrongPosition == nil ? nil : .error }
@@ -65,7 +67,7 @@ struct FindThemAllView: View {
         switch viewModel.state {
         case .idle:
             setup
-        case .finding(let round):
+        case .finding(let round, _):
             roundView(round, result: nil)
         case .complete(let round, let result):
             roundView(round, result: result)
