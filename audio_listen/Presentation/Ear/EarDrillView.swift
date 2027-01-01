@@ -86,7 +86,7 @@ struct EarDrillView: View {
                     award: result.award,
                     score: "\(result.rightFirstTime)",
                     scoreCaption: "of \(result.questionCount) right first time",
-                    nextStarNote: Self.nextStarNote(after: result.rightFirstTime),
+                    nextStarNote: BonusResultCard.nextStarNote(afterRightFirstTime: result.rightFirstTime),
                     onAgain: { Task { await viewModel.start() } },
                     onReturn: bonus.onReturn
                 )
@@ -98,13 +98,6 @@ struct EarDrillView: View {
         guard let bonus else { return DrillMode.byEar.screenTitle }
         guard let round = viewModel.round, viewModel.state.prompt != nil else { return bonus.title }
         return "\(bonus.title) · \(viewModel.questionNumber) of \(round.questionCount)"
-    }
-
-    static func nextStarNote(after rightFirstTime: Int) -> String {
-        guard let next = BonusStars.earRightFirstTimeForEachStar.first(where: { rightFirstTime < $0 }) else {
-            return "All \(BonusStars.perStop) stars"
-        }
-        return "\(next) right first time for the next star"
     }
 
     @ViewBuilder

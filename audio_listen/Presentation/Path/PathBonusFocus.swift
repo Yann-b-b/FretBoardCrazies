@@ -40,6 +40,13 @@ struct BonusResultCard: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     static let identifier = "bonus-result"
+
+    static func nextStarNote(afterRightFirstTime rightFirstTime: Int) -> String {
+        guard let next = BonusStars.rightFirstTimeForEachStar.first(where: { rightFirstTime < $0 }) else {
+            return "All \(BonusStars.perStop) stars"
+        }
+        return "\(next) right first time for the next star"
+    }
     private static let buttonColumnWidth: CGFloat = 230
 
     private var compact: Bool { verticalSizeClass == .compact }

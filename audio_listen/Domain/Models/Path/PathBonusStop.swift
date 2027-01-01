@@ -4,6 +4,7 @@ enum PathBonusMode: String, CaseIterable, Identifiable {
     case earByTapping
     case earBySaying
     case findThemAll
+    case intervalFinder
 
     var id: String { rawValue }
 
@@ -12,6 +13,7 @@ enum PathBonusMode: String, CaseIterable, Identifiable {
         case .earByTapping: "Tap it"
         case .earBySaying: "Say it"
         case .findThemAll: "Find them all"
+        case .intervalFinder: "Interval finder"
         }
     }
 
@@ -20,6 +22,7 @@ enum PathBonusMode: String, CaseIterable, Identifiable {
         case .earByTapping: "ear.fill"
         case .earBySaying: "mic.fill"
         case .findThemAll: "scope"
+        case .intervalFinder: "ruler.fill"
         }
     }
 }
@@ -28,6 +31,7 @@ struct PathBonusStop: Identifiable, Equatable {
     enum Kind: Equatable {
         case byEar(EarNotePool)
         case findThemAll(noteNames: [NoteName])
+        case intervals(IntervalPool)
     }
 
     let kind: Kind
@@ -37,6 +41,7 @@ struct PathBonusStop: Identifiable, Equatable {
         switch kind {
         case .byEar: "\(boss.id).ear"
         case .findThemAll(let noteNames): "\(boss.id).find.\(noteNames.allSatisfy(\.isNatural) ? "naturals" : "sharps")"
+        case .intervals: "\(boss.id).intervals"
         }
     }
 
@@ -44,6 +49,7 @@ struct PathBonusStop: Identifiable, Equatable {
         switch kind {
         case .byEar: [.earByTapping, .earBySaying]
         case .findThemAll: [.findThemAll]
+        case .intervals: [.intervalFinder]
         }
     }
 
@@ -51,6 +57,7 @@ struct PathBonusStop: Identifiable, Equatable {
         switch kind {
         case .byEar: "By ear"
         case .findThemAll: "Find them all"
+        case .intervals: "Interval finder"
         }
     }
 
@@ -58,19 +65,20 @@ struct PathBonusStop: Identifiable, Equatable {
         switch kind {
         case .byEar: "By ear"
         case .findThemAll: "Find all"
+        case .intervals: "Intervals"
         }
     }
 }
 
 enum BonusStars {
     static let perStop = 3
-    static let earQuestionCount = 10
-    static let earRightFirstTimeForEachStar = [6, 8, 10]
+    static let quizQuestionCount = 10
+    static let rightFirstTimeForEachStar = [6, 8, 10]
     static let mostWrongTapsForTwoStars = 2
     static let secondsANoteForThreeStars: TimeInterval = 9
 
-    static func stars(forEarRoundWithRightFirstTime rightFirstTime: Int) -> Int {
-        earRightFirstTimeForEachStar.count { rightFirstTime >= $0 }
+    static func stars(forRightFirstTime rightFirstTime: Int) -> Int {
+        rightFirstTimeForEachStar.count { rightFirstTime >= $0 }
     }
 
     static func secondsAllowedForThreeStars(noteCount: Int) -> TimeInterval {
@@ -97,7 +105,12 @@ extension GuidedPath {
             guard let boss = firstBoss(in: stages, byWhichEveryPlaceIsTaughtOf: noteNames, on: instrument) else { return nil }
             return PathBonusStop(kind: .findThemAll(noteNames: noteNames), boss: boss)
         }
-        return (earStops + findStops).sorted { ($0.boss.index, $0.id) < ($1.boss.index, $1.id) }
+        let intervalStops = IntervalPool.bossOrdinalsOfTheStops(among: bosses.count).compactMap { ordinal -> PathBonusStop? in
+            let boss = bosses[ordinal]
+            guard let pool = IntervalPool.forStop(atBossOrdinal: ordinal, among: bosses.count, after: boss, in: stages, on: instrument) else { return nil }
+            return PathBonusStop(kind: .intervals(pool), boss: boss)
+        }
+        return (earStops + findStops + intervalStops).sorted { ($0.boss.index, $0.id) < ($1.boss.index, $1.id) }
     }
 
     private static func firstBoss(in stages: [PathStage], byWhichEveryPlaceIsTaughtOf noteNames: [NoteName], on instrument: Instrument) -> PathStage? {

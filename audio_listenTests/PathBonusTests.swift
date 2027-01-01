@@ -105,7 +105,7 @@ struct PathBonusStopTests {
 
 struct BonusStarRuleTests {
     @Test func earStarsComeAtSixEightAndTenRightFirstTime() {
-        #expect([5, 6, 7, 8, 9, 10].map(BonusStars.stars(forEarRoundWithRightFirstTime:)) == [0, 1, 1, 2, 2, 3])
+        #expect([5, 6, 7, 8, 9, 10].map(BonusStars.stars(forRightFirstTime:)) == [0, 1, 1, 2, 2, 3])
     }
 
     @Test func findingAllAlwaysEarnsAStarAndCleanQuickRunsEarnThree() {

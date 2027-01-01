@@ -84,6 +84,7 @@ final class PathViewModel: ObservableObject {
     }
 
     static let mostNoteNamesSpeltOut = 5
+    static let mostIntervalsSpeltOut = 2
 
     static func heardNotes(of pool: EarNotePool, style: NotationStyle) -> String {
         if pool.noteNames.count == NoteName.allCases.count { return "any of the twelve notes" }
@@ -95,11 +96,17 @@ final class PathViewModel: ObservableObject {
         switch bonusStop.kind {
         case .byEar(let pool):
             let answer = mode == .earBySaying ? "say" : "pick"
-            let scores = BonusStars.earRightFirstTimeForEachStar.map(String.init).formatted(.list(type: .and))
-            return "Hear \(heardNotes(of: pool, style: style)), then \(answer) its name. \(scores) of \(BonusStars.earQuestionCount) right first time earn the stars."
+            let scores = BonusStars.rightFirstTimeForEachStar.map(String.init).formatted(.list(type: .and))
+            return "Hear \(heardNotes(of: pool, style: style)), then \(answer) its name. \(scores) of \(BonusStars.quizQuestionCount) right first time earn the stars."
         case .findThemAll(let noteNames):
             let seconds = Int(BonusStars.secondsAllowedForThreeStars(noteCount: noteNames.count))
             return "Tap every place of \(noteNames.count) notes, one note at a time. Stars for finishing, for \(BonusStars.mostWrongTapsForTwoStars) wrong taps or fewer, and for none inside \(seconds) seconds."
+        case .intervals(let pool):
+            let scores = BonusStars.rightFirstTimeForEachStar.map(String.init).formatted(.list(type: .and))
+            let asked = pool.intervals.count <= mostIntervalsSpeltOut
+                ? "the " + pool.intervals.map(\.name).formatted(.list(type: .or))
+                : "one of \(pool.intervals.count) intervals"
+            return "A note is shown; tap \(asked) above it. \(scores) of \(BonusStars.quizQuestionCount) right first time earn the stars."
         }
     }
 
@@ -107,6 +114,7 @@ final class PathViewModel: ObservableObject {
         switch bonusStop.kind {
         case .byEar: "Name notes by sound, starting from the open strings and adding a few at each stop."
         case .findThemAll: "Every place of one note, on every string: the neck as one map."
+        case .intervals: "The distance between two notes is a shape that works anywhere on the neck."
         }
     }
 

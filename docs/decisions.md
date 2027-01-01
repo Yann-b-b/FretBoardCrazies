@@ -2165,3 +2165,34 @@ whether custom tunings count, which the owner left for later on 2026-12-31).
 **Prompted by:** The owner's request above and the architecture review given the same day.
 **Touches:** `DrillViewModel.swift`, `DrillInputListener.swift`, `SprintClock.swift`,
 `HandsFreeTurns.swift`, `PathView*.swift`, `SelectNextPromptUseCase.swift` and the moved files.
+
+## 2027-01-01 — Interval finder is a bonus stop on the Path, with a wheel the player can show
+**Choice:** A third kind of bonus stop, answered by tapping. A note is shown on the neck and the
+player taps the asked interval above it ("Find the fifth above C"); any place of that exact pitch
+on frets 0 to 12 is right. Ten questions, dark-orange stars at 6, 8 and 10 right first time, the
+same scoring as By ear.
+- Three stops per instrument, after the bosses a third, two thirds and all of the way along
+  (guitar: stages 7, 15 and 24). They add intervals in the order octave and fifth, then fourth
+  and major third, then minor third. Roots come only from notes the Path has taught by that boss.
+- A "Wheel" button beside the prompt shows or hides a circle of fifths next to the fretboard:
+  the root lit, and the asked interval as a way round ("fifth: 1 step clockwise"). Hidden until
+  asked for, remembered, and free to use: it costs no star.
+- The first round opens on a demo, "A distance is a shape", with one fifth and all its places.
+- `RightFirstTimeResult`, `BonusStars.quizQuestionCount` and `stars(forRightFirstTime:)` lost
+  their "ear" names because two drills now share them.
+**Why:** The owner picked the mode on 2026-12-30 ("I think that's really good") and asked for
+"a wheel that shows and hides info for the interval thing ... so that one can think of the
+circle of fifths". A Path stop rather than a setup-row choice follows the earlier ruling on
+Find them all: free practice already covers note and string choice, and a bonus stop pays in
+its own currency without touching stage stars.
+**Considered:** Naming the answer note instead of tapping it (that is By ear's job, and the
+fretboard shape is the point). Accepting only the nearest place (punishes a right answer an
+octave shape away). Intervals below the root and sixths and sevenths (left out until the five
+are played on a phone). A wheel that is always shown (the owner asked for show and hide). One
+stop per boss as By ear has (eight more stops would crowd the trail).
+**Prompted by:** The owner on 2027-01-01: "Then from there do the interval finder".
+**Touches:** `Interval.swift`, `IntervalPool.swift`, `PathBonusStop.swift`, `Presentation/Intervals/`,
+`PathViewModel.swift`, `ContentView.swift`, `AppDependencyContainer+DrillModes.swift`,
+`FrameWalker.swift`, `FrameCatalogue+Path.swift`. Open: nine more bonus stars exist per
+instrument, so the feather prices (a guess already) are easier to reach; nobody has played it
+on a phone.

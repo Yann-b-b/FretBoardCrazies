@@ -305,7 +305,7 @@ private struct EarDrill {
         scheduler.firePendingAfter()
     }
 
-    func result() throws -> EarRoundResult {
+    func result() throws -> RightFirstTimeResult {
         guard case .finished(let result) = viewModel.state else { throw EarRoundIsNotFinished() }
         return result
     }
@@ -331,7 +331,7 @@ struct EarBonusRoundTests {
     }
 
     @Test func theRoundEndsAfterItsQuestionsWithStarsForRightFirstTime() async throws {
-        let drill = EarDrill(roundAnsweredBy: .earByTapping, questionCount: BonusStars.earQuestionCount)
+        let drill = EarDrill(roundAnsweredBy: .earByTapping, questionCount: BonusStars.quizQuestionCount)
         await drill.viewModel.start()
         for _ in 1...8 { try drill.answerRight() }
         for _ in 1...2 {
@@ -339,7 +339,7 @@ struct EarBonusRoundTests {
             drill.viewModel.answer(drill.aWrongName(for: prompt))
             try drill.answerRight()
         }
-        #expect(try drill.result() == EarRoundResult(rightFirstTime: 8, questionCount: 10, award: BonusStarAward(stars: 2, bestStars: 2, isNewBest: true, feathersJustUnlocked: [Cosmetics.emberFeathers])))
+        #expect(try drill.result() == RightFirstTimeResult(rightFirstTime: 8, questionCount: 10, award: BonusStarAward(stars: 2, bestStars: 2, isNewBest: true, feathersJustUnlocked: [Cosmetics.emberFeathers])))
         #expect(drill.bonusStars.stars(forStop: EarDrill.stopID, instrument: guitar) == [.earByTapping: 2])
         #expect(!drill.questionSound.soundsWhenSilenced)
     }

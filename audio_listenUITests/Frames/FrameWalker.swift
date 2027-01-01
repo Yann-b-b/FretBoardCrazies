@@ -225,6 +225,7 @@ final class FrameWalker {
     private static let earPromptIdentifierPrefix = "ear-prompt-string-"
     private static let noteAnswerIdentifierPrefix = "note-answer-"
     private static let findThemAllPromptIdentifier = "find-them-all-prompt"
+    private static let intervalPromptIdentifierPrefix = "interval-prompt-answer-"
 
     private func readEarAnswer() throws -> Int {
         let prompt = app.descendants(matching: .any)
@@ -301,6 +302,41 @@ final class FrameWalker {
     func answerByEarAndMoveOn(times questionCount: Int) throws {
         for _ in 0..<questionCount {
             try pickTheNoteHeard()
+            try tapButton("Next", effect: .changesThePicture)
+        }
+    }
+
+    private func placeOfTheIntervalAsked() throws -> (string: Int, fret: Int) {
+        let prompt = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", Self.intervalPromptIdentifierPrefix))
+            .firstMatch
+        guard prompt.waitForExistence(timeout: FrameWalkTiming.elementTimeoutSeconds) else {
+            throw FrameWalkError.missingElement("interval prompt in scenario \(scenario.name)")
+        }
+        let numbers = prompt.identifier.dropFirst(Self.intervalPromptIdentifierPrefix.count).split(separator: "-").compactMap { Int($0) }
+        guard numbers.count == 2 else {
+            throw FrameWalkError.unreadablePrompt(prompt.identifier)
+        }
+        return (numbers[0], numbers[1])
+    }
+
+    func tapTheIntervalAsked() throws {
+        let place = try placeOfTheIntervalAsked()
+        let success = successStatus
+        try perform("Tapping the interval asked", { try tapFret(place.fret, onString: place.string) }) {
+            success.waitForExistence(timeout: FrameWalkTiming.effectTimeoutSeconds)
+        }
+    }
+
+    func tapAPlaceThatIsNotTheIntervalAsked() throws {
+        let place = try placeOfTheIntervalAsked()
+        let wrongFret = place.fret == 0 ? 1 : place.fret - 1
+        try perform("Tapping a place that is not the interval", { try tapFret(wrongFret, onString: place.string) }, until: try pictureChange())
+    }
+
+    func findIntervalsAndMoveOn(times questionCount: Int) throws {
+        for _ in 0..<questionCount {
+            try tapTheIntervalAsked()
             try tapButton("Next", effect: .changesThePicture)
         }
     }

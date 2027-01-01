@@ -25,6 +25,7 @@ enum GameSettingsKeys {
     static let drillMode = "drillMode"
     static let bonusStarsPrefix = "bonusStars"
     static let earBonusMode = "earBonusMode"
+    static let intervalWheelShown = "intervalWheelShown"
     static let earProgressPrefix = "audio_listen_ear_progress"
     static let answersBySpeaking = "answersBySpeaking"
 }

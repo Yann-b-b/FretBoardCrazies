@@ -5,6 +5,12 @@ struct BonusStarAward: Equatable {
     let feathersJustUnlocked: [Cosmetic]
 }
 
+struct RightFirstTimeResult: Equatable {
+    let rightFirstTime: Int
+    let questionCount: Int
+    let award: BonusStarAward
+}
+
 extension BonusStarKeeping {
     func award(_ stars: Int, forStop stopID: String, mode: PathBonusMode, instrument: Instrument) -> BonusStarAward {
         let earlierBest = self.stars(forStop: stopID, instrument: instrument)[mode] ?? 0

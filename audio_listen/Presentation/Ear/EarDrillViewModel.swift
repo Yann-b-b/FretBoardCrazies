@@ -5,7 +5,7 @@ enum EarDrillState: Equatable {
     case idle
     case asked(DrillPrompt, since: Date)
     case success(DrillPrompt, reactionTime: TimeInterval)
-    case finished(EarRoundResult)
+    case finished(RightFirstTimeResult)
 
     var prompt: DrillPrompt? {
         switch self {
@@ -22,12 +22,6 @@ struct EarBonusRound: Equatable {
     let noteNames: [NoteName]
 
     var isAnsweredOnlyBySpeaking: Bool { mode == .earBySaying }
-}
-
-struct EarRoundResult: Equatable {
-    let rightFirstTime: Int
-    let questionCount: Int
-    let award: BonusStarAward
 }
 
 @MainActor
@@ -248,11 +242,11 @@ final class EarDrillViewModel: ObservableObject {
     }
 
     private func finish(_ round: EarBonusRound) {
-        let stars = BonusStars.stars(forEarRoundWithRightFirstTime: rightFirstTime)
+        let stars = BonusStars.stars(forRightFirstTime: rightFirstTime)
         let award = bonusStars.award(stars, forStop: round.stopID, mode: round.mode, instrument: instrument)
         notePlayer.stop()
         wrongAnswers = []
-        state = .finished(EarRoundResult(
+        state = .finished(RightFirstTimeResult(
             rightFirstTime: rightFirstTime,
             questionCount: round.questionCount,
             award: award

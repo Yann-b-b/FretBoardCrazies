@@ -16,12 +16,28 @@ extension AppDependencyContainer {
     }
 
     @MainActor
+    func makeIntervalFinderViewModel(stopID: String, pool: IntervalPool) -> IntervalFinderViewModel {
+        IntervalFinderViewModel(
+            instrument: currentInstrument,
+            stopID: stopID,
+            pool: pool,
+            questionCount: BonusStars.quizQuestionCount,
+            scheduler: LaunchOverrides.current.scheduler,
+            randomUnit: LaunchOverrides.current.randomUnit,
+            bonusStars: bonusStarStore,
+            lessons: PathLessonStore(),
+            notePlayer: makeNotePlayer(soundingFor: .tapping),
+            playsNotesOnTap: { TapSoundStore().playsNotesOnTap }
+        )
+    }
+
+    @MainActor
     func makeEarDrillViewModel(bonusRun: PathBonusRun?) -> EarDrillViewModel {
         let instrument = currentInstrument
         var round: EarBonusRound?
         var roundItems: [DrillItemKey]?
         if let bonusRun, case .byEar(let pool) = bonusRun.stop.kind {
-            round = EarBonusRound(stopID: bonusRun.stop.id, mode: bonusRun.mode, questionCount: BonusStars.earQuestionCount, noteNames: pool.noteNames)
+            round = EarBonusRound(stopID: bonusRun.stop.id, mode: bonusRun.mode, questionCount: BonusStars.quizQuestionCount, noteNames: pool.noteNames)
             roundItems = pool.items
         }
         return EarDrillViewModel(

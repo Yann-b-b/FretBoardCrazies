@@ -156,6 +156,12 @@ struct ContentView: View {
                 bonus: bonusFocus(for: run, heatmap: [:])
             )
             .id(run.id)
+        case .intervals(let pool):
+            IntervalFinderView(
+                viewModel: container.makeIntervalFinderViewModel(stopID: run.stop.id, pool: pool),
+                bonus: bonusFocus(for: run, heatmap: [:])
+            )
+            .id(run.id)
         }
     }
 

@@ -392,7 +392,7 @@ enum FrameCatalogue {
             try walker.capture("open-stage", expect: "The open stage 4 boss's card titled 'Boss', the line 'Side by side, the two strings show how they differ.', no note chips, 'Strings 6 and 5 to fret 5, mixed.', a 'Free play' button with lines beside it saying that Riff comes back after stage 2 and to learn 6 or sprint 15 to finish; a small 'Why it matters' link at its top right; nothing below the bottom of the screen")
         },
         FrameScenario(name: "path-finished", fixture: FrameFixtureConfiguration(progress: .complete, startingTab: .path)) { walker in
-            try walker.capture("map", expect: "The trail finished: 24 of 24 stages done, Riff cheering at the last stop, a 'Boss' on its sunburst badge under a 'Whole neck' label with '72/72', the badge not touching the label, star outlines under every stop, the stage card 'Stage 24 · Whole neck' titled 'Final boss' with the line 'The last step is speed: one note, six strings, in time.', 'Free play' and 'All unlocked' buttons side by side, the Sprint card with its wide accent 'Sprint' button, and Free practice in the header; the page as wide as the screen, rail in its usual place")
+            try walker.capture("map", expect: "The trail finished: 24 of 24 stages done, Riff cheering at the last stop, a 'Boss' on its sunburst badge under a 'Whole neck' label with '72/72', the badge not touching the label, star outlines under every stop, three small bonus stops 'By ear', 'Find all' and 'Intervals' after the boss, the stage card 'Stage 24 · Whole neck' titled 'Final boss' with the line 'The last step is speed: one note, six strings, in time.', 'Free play' and 'All unlocked' buttons side by side, the Sprint card with its wide accent 'Sprint' button, and Free practice in the header; the page as wide as the screen, rail in its usual place")
         },
         FrameScenario(
             name: "path-finished-solfege",
@@ -402,7 +402,7 @@ enum FrameCatalogue {
             try walker.tapButton("Stage 10", effect: .changesThePicture)
             try walker.capture("map", expect: "The finished Path with do ré mi names: stage 10, the two root strings' the line '6 notes on strings 6 and 5' in place of note chips, which would not fit on one row, each name in full, inside the stage card above 'Free play' and 'All unlocked', the card ending above the bottom of the screen like the Sprint card beside it, nothing wider than the screen")
             try walker.tapButton("Stage 5", effect: .changesThePicture)
-            try walker.capture("reason-in-solfege", expect: "Stage 5's card with chips si do ré mi and its one-line reason naming the notes the same way: 'Si to do is the second one-fret step; fret 12 is mi again.'")
+            try walker.capture("reason-in-solfege", expect: "Stage 5's card with chips si do ré mi and its one-line reason naming the notes the same way: 'Si to do is the second one-fret step; fret 12 is mi again.'; on the trail above, two small bonus stops 'By ear' and 'Intervals' between the second and third boss")
             try walker.tapButton("Why it matters", effect: .shows("Got it"))
             try walker.capture("fuller-reason-in-solfege", expect: "The fuller reason for stage 5 across the row, note names in do ré mi where a note is meant ('Si to do is the second one-fret step; fret 12 is mi again.' in bold) and chord names left as written ('E-shape barre chord'), ending above the bottom of the screen")
         },
