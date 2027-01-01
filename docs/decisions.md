@@ -2139,3 +2139,29 @@ product choice).
 `PathBonusFocus.swift`, `RecordAnswerUseCase.swift`, `DrillScopeCopy.swift` (new). Open: nothing
 migrates a save whose shape changed, it is only kept; a drag that starts on some content may
 still behave differently from the probe.
+
+## 2027-01-01 — The drill view model hands off three jobs; files are grouped by topic
+**Choice:** A layout pass with no change in behaviour.
+- `DrillViewModel` keeps its initialiser and its published state, and hands three jobs to new
+  classes in `Presentation/Drill/Engine` and `Sprint`: `DrillInputListener` (starting the input
+  and hearing its notes), `SprintClock` (beginning, ticking and ending a sprint) and
+  `HandsFreeTurns` (speaking a prompt, repeating an unanswered one, the right and wrong cues and
+  the gate on a ringing wrong note).
+- `PathView` is one file per card: `PathView.swift`, `+StageCard`, `+SprintCard`, `+BonusCards`.
+  Its members lost `private` because an extension in another file cannot see it.
+- Folders by topic: `Domain/Models` and `Domain/UseCases` into `Music`, `Drill`, `Path` and
+  `Player`; `Infrastructure/Game` into `Progress` and `Settings`; `Presentation/Drill` gains
+  `Engine`, `Effects`, `Sprint` and `Fretboard`.
+- `SelectNextPromptUseCase.next` lost its unused `now` argument.
+**Why:** The owner asked on 2027-01-01 for "a full pass to not only consolidate but also improve
+the code layout" before the Interval finder. The view model was the class every drill feature
+threads through; the flat folders held 69, 41 and 28 files.
+**Considered:** Turning the three input modes into strategy objects (a rewrite of the most
+delicate class with no feature asking for it). Real subviews for the Path cards with explicit
+inputs (cleaner than extensions; each card reads a dozen values of the page, so it is a larger
+job than this pass). A version number on saves (nothing migrates yet, so it would be a stamp
+with no reader; unreadable saves are already set aside). One ledger for star totals (it decides
+whether custom tunings count, which the owner left for later on 2026-12-31).
+**Prompted by:** The owner's request above and the architecture review given the same day.
+**Touches:** `DrillViewModel.swift`, `DrillInputListener.swift`, `SprintClock.swift`,
+`HandsFreeTurns.swift`, `PathView*.swift`, `SelectNextPromptUseCase.swift` and the moved files.

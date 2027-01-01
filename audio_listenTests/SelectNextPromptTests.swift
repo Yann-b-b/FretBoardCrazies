@@ -27,13 +27,13 @@ struct SelectNextPromptTests {
 
     @Test func nextReturnsNilWhenNoCandidates() {
         let uc = SelectNextPromptUseCase()
-        let prompt = uc.next(allowedStrings: [], allowedNoteNames: Set(NoteName.allCases), maxFretInclusive: 11, stats: [:], now: now, randomUnit: { 0.0 })
+        let prompt = uc.next(allowedStrings: [], allowedNoteNames: Set(NoteName.allCases), maxFretInclusive: 11, stats: [:], randomUnit: { 0.0 })
         #expect(prompt == nil)
     }
 
     @Test func nextProducesAValidPromptForTheCandidate() {
         let uc = SelectNextPromptUseCase()
-        let prompt = uc.next(allowedStrings: Set([6]), allowedNoteNames: [.e], maxFretInclusive: 11, stats: [:], now: now, randomUnit: { 0.99 })
+        let prompt = uc.next(allowedStrings: Set([6]), allowedNoteNames: [.e], maxFretInclusive: 11, stats: [:], randomUnit: { 0.99 })
         #expect(prompt != nil)
         #expect(prompt?.string == 6)
         #expect(prompt?.targetNote.name == .e)
@@ -49,7 +49,7 @@ struct SelectNextPromptTests {
             weakKey: ItemStats(box: 0, attempts: 1, correct: 0, lastReactionTime: nil, lastSeenAt: now),
             strongKey: ItemStats(box: 4, attempts: 9, correct: 9, lastReactionTime: 1.0, lastSeenAt: now)
         ]
-        let prompt = uc.next(allowedStrings: Set([6]), allowedNoteNames: [.c, .f], maxFretInclusive: 11, stats: stats, now: now, randomUnit: { 0.0 })
+        let prompt = uc.next(allowedStrings: Set([6]), allowedNoteNames: [.c, .f], maxFretInclusive: 11, stats: stats, randomUnit: { 0.0 })
         #expect(prompt?.itemKey == weakKey)
     }
 
@@ -57,7 +57,7 @@ struct SelectNextPromptTests {
         let uc = SelectNextPromptUseCase(maxBox: 4, nameNoteProbability: 0.5)
         var calls = 0
         let randoms: [Double] = [0.1, 0.0]
-        let prompt = uc.next(allowedStrings: Set([6]), allowedNoteNames: [.e, .a], maxFretInclusive: 11, stats: [:], now: now, randomUnit: {
+        let prompt = uc.next(allowedStrings: Set([6]), allowedNoteNames: [.e, .a], maxFretInclusive: 11, stats: [:], randomUnit: {
             defer { calls += 1 }
             return randoms[min(calls, randoms.count - 1)]
         })

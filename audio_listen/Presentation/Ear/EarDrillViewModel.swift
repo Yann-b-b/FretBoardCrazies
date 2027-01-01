@@ -203,7 +203,6 @@ final class EarDrillViewModel: ObservableObject {
             excluding: state.prompt?.itemKey,
             onlyItems: onlyItems,
             stats: progressRepository.loadAll(for: instrument),
-            now: clock.now(),
             randomUnit: randomUnit
         )
         guard let prompt else {

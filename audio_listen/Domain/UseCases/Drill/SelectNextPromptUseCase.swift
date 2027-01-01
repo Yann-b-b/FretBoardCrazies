@@ -39,7 +39,6 @@ struct SelectNextPromptUseCase {
         excluding excludedKey: DrillItemKey? = nil,
         onlyItems: Set<DrillItemKey>? = nil,
         stats: [DrillItemKey: ItemStats],
-        now _: Date,
         randomUnit: () -> Double
     ) -> DrillPrompt? {
         let allKeys = candidates(

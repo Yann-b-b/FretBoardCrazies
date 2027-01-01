@@ -81,7 +81,6 @@ struct FretRangeTests {
             maxFretInclusive: 11,
             minFretInclusive: 6,
             stats: [:],
-            now: Date(timeIntervalSince1970: 0),
             randomUnit: { 0 }
         )
         #expect(prompt?.targetNote == Instruments.guitar.note(at: 6, fret: 7))
@@ -95,7 +94,6 @@ struct FretRangeTests {
             maxFretInclusive: 11,
             excluding: excluded,
             stats: [:],
-            now: Date(timeIntervalSince1970: 0),
             randomUnit: { 0 }
         )
         #expect(prompt?.itemKey == DrillItemKey(noteName: .a, string: 6))
@@ -109,7 +107,6 @@ struct FretRangeTests {
             maxFretInclusive: 11,
             excluding: onlyKey,
             stats: [:],
-            now: Date(timeIntervalSince1970: 0),
             randomUnit: { 0 }
         )
         #expect(prompt?.itemKey == onlyKey)

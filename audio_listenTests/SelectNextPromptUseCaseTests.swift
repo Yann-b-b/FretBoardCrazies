@@ -21,7 +21,6 @@ struct SelectNextPromptUseCaseTests {
                 allowedNoteNames: [.e],
                 maxFretInclusive: 11,
                 stats: [:],
-                now: Date(timeIntervalSince1970: 0),
                 randomUnit: makeRolls([roll, roll])
             )
             #expect(prompt?.targetNote.name == .e)
@@ -34,7 +33,6 @@ struct SelectNextPromptUseCaseTests {
             allowedNoteNames: [.e],
             maxFretInclusive: 11,
             stats: [:],
-            now: Date(timeIntervalSince1970: 0),
             randomUnit: makeRolls([0.0, 0.5])
         )
         #expect(prompt?.direction == .findPosition)
@@ -46,7 +44,6 @@ struct SelectNextPromptUseCaseTests {
             allowedNoteNames: Set(NoteName.allCases),
             maxFretInclusive: 11,
             stats: [:],
-            now: Date(timeIntervalSince1970: 0),
             randomUnit: makeRolls([0.0, 0.5])
         )
         #expect(prompt?.direction == .nameNote)

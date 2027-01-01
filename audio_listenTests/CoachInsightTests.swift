@@ -165,7 +165,6 @@ struct CoachInsightTests {
                 maxFretInclusive: 11,
                 onlyItems: only,
                 stats: [:],
-                now: now,
                 randomUnit: { fixedRoll }
             )
             #expect(prompt.map { only.contains($0.itemKey) } == true)
@@ -179,7 +178,6 @@ struct CoachInsightTests {
             maxFretInclusive: 11,
             onlyItems: [key(.c, 9)],
             stats: [:],
-            now: now,
             randomUnit: { 0 }
         )
         #expect(prompt == nil)
