@@ -33,6 +33,14 @@ enum Interval: Int, CaseIterable, Equatable {
 enum CircleOfFifths {
     static let semitonesInAFifth = 7
 
+    static func isSpeltFlat(atStep step: Int) -> Bool {
+        step > noteNames.count / 2
+    }
+
+    static func displayName(atStep step: Int, style: NotationStyle) -> String {
+        isSpeltFlat(atStep: step) ? noteNames[step].displayNameSpeltFlat(style: style) : noteNames[step].displayName(style: style)
+    }
+
     static let noteNames: [NoteName] = NoteName.allCases.indices.compactMap { step in
         NoteName(rawValue: step * semitonesInAFifth % NoteName.allCases.count)
     }

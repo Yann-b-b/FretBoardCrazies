@@ -15,6 +15,7 @@ final class PathViewModel: ObservableObject {
     private let progressBuilder: PathProgressBuilder
     private let bonusProgressBuilder: PathBonusProgressBuilder
     private let lessons: PathLessonKeeping
+    private let lookedAtMemory: PathLookedAtMemory
     private let makeSprintProgress: (Int, SprintMedium) -> SprintProgress
 
     init(
@@ -23,6 +24,7 @@ final class PathViewModel: ObservableObject {
         progressBuilder: PathProgressBuilder,
         bonusProgressBuilder: PathBonusProgressBuilder,
         lessons: PathLessonKeeping,
+        lookedAtMemory: PathLookedAtMemory,
         makeSprintProgress: @escaping (Int, SprintMedium) -> SprintProgress
     ) {
         self.instrument = instrument
@@ -30,14 +32,40 @@ final class PathViewModel: ObservableObject {
         self.progressBuilder = progressBuilder
         self.bonusProgressBuilder = bonusProgressBuilder
         self.lessons = lessons
+        self.lookedAtMemory = lookedAtMemory
         self.makeSprintProgress = makeSprintProgress
         let stats = progressRepository.loadAll(for: instrument)
         let progress = progressBuilder.progress(for: instrument, stats: stats)
         self.stats = stats
         self.progress = progress
-        bonus = bonusProgressBuilder.progress(for: instrument, stages: progress.stages)
+        let bonus = bonusProgressBuilder.progress(for: instrument, stages: progress.stages)
+        self.bonus = bonus
         selectedStageIndex = Self.restingStageIndex(in: progress)
+        lookAgainAtWhatWasLookedAt()
         showReasonIfUnread()
+    }
+
+    private func lookAgainAtWhatWasLookedAt() {
+        selectedStageIndex = Self.restingStageIndex(in: progress)
+        selectedBonusStop = nil
+        guard let lookedAt = lookedAtMemory.lookedAt else { return }
+        guard lookedAt.instrumentID == instrument.id,
+              lookedAt.currentStageIndexWhenChosen == progress.currentStage?.index,
+              stages.indices.contains(lookedAt.stageIndex) else {
+            lookedAtMemory.lookedAt = nil
+            return
+        }
+        selectedStageIndex = lookedAt.stageIndex
+        selectedBonusStop = lookedAt.bonusStopID.flatMap { id in bonus.stops.first { $0.id == id } }
+    }
+
+    private func rememberWhatIsLookedAt() {
+        lookedAtMemory.lookedAt = PathLookedAt(
+            instrumentID: instrument.id,
+            currentStageIndexWhenChosen: progress.currentStage?.index,
+            stageIndex: selectedStageIndex,
+            bonusStopID: selectedBonusStop?.id
+        )
     }
 
     private static func restingStageIndex(in progress: PathProgress) -> Int {
@@ -54,11 +82,7 @@ final class PathViewModel: ObservableObject {
         stats = progressRepository.loadAll(for: instrument)
         progress = progressBuilder.progress(for: instrument, stats: stats)
         bonus = bonusProgressBuilder.progress(for: instrument, stages: progress.stages)
-        if let selectedBonusStop {
-            selectedStageIndex = selectedBonusStop.boss.index
-        } else {
-            selectedStageIndex = Self.restingStageIndex(in: progress)
-        }
+        lookAgainAtWhatWasLookedAt()
         stageWhoseReasonIsOnShow = nil
         showReasonIfUnread()
     }
@@ -67,12 +91,14 @@ final class PathViewModel: ObservableObject {
         selectedStageIndex = stage.index
         selectedBonusStop = nil
         stageWhoseReasonIsOnShow = nil
+        rememberWhatIsLookedAt()
     }
 
     func select(_ bonusStop: PathBonusStop) {
         selectedStageIndex = bonusStop.boss.index
         selectedBonusStop = bonusStop
         stageWhoseReasonIsOnShow = nil
+        rememberWhatIsLookedAt()
     }
 
     func isOpen(_ bonusStop: PathBonusStop) -> Bool {

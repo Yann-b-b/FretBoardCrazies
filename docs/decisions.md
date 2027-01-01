@@ -2196,3 +2196,20 @@ stop per boss as By ear has (eight more stops would crowd the trail).
 `FrameWalker.swift`, `FrameCatalogue+Path.swift`. Open: nine more bonus stars exist per
 instrument, so the feather prices (a guess already) are easier to reach; nobody has played it
 on a phone.
+
+## 2027-01-01 — The Path keeps what was looked at; the wheel's left side is spelt in flats
+**Choice:** The stage or bonus stop the player selected stays selected when the Path is opened
+again, from another tab or after a round. It is let go when the current stage changes or the
+instrument does, and it lives only while the app runs (`PathLookedAtMemory`, held by the
+container). The circle of fifths spells its five left-hand names as flats (D♭, A♭, E♭, B♭, F)
+and keeps F# at the bottom; the prompt and the fretboard still use sharps.
+**Why:** The owner answered "Yes" on 2027-01-01 to both questions put after the Interval finder.
+The Path view model is rebuilt on every tab switch, so the selection had nowhere to live.
+**Considered:** Saving the selection to disk (a stale selection after days away is a surprise).
+Keeping the view model alive across tabs (touches how every tab is built). Flats everywhere in
+Interval finder (the rest of the app names sharps, and the fretboard markers would disagree
+with the drill). Both names on a chip (does not fit at 26 points).
+**Prompted by:** `path-flip--remembered` showing the selection was lost, found in the fix pass.
+**Touches:** `PathLookedAtMemory.swift`, `PathViewModel.swift`, `AppDependencyContainer.swift`,
+`Interval.swift`, `NotationStyle.swift`, `CircleOfFifthsWheel.swift`. Open: a C# question lights
+D♭ on the wheel, which a beginner may not connect.

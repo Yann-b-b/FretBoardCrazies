@@ -109,7 +109,7 @@ extension FrameCatalogue {
             try walker.tapButton("Neck view", effect: .selectsTheButton)
             try walker.tapButton("Settings", effect: .shows("Bass"))
             try walker.tapButton("Path", effect: .shows("Trail view"))
-            try walker.capture("remembered", expect: "After leaving for Settings, waiting for it to show, and coming back, the Path opens on the neck, 'Neck' still the filled button; the stage looked at before is not kept: the current stage 3, 'A string', is selected with its B, C and D chips and 'Learn 3 or sprint 15 to finish'")
+            try walker.capture("remembered", expect: "After leaving for Settings, waiting for it to show, and coming back, the Path opens on the neck, 'Neck' still the filled button; the stage looked at before is kept: stage 1 still carries the accent outline round the open-string column and the card under it still reads 'Open strings' with six learned chips")
         },
         FrameScenario(name: "path-neck-start", fixture: FrameFixtureConfiguration(startingTab: .path, path: onTheNeck)) { walker in
             try walker.capture("start", expect: "A new player's neck: the six open strings as dark dots with pale rings naming E B G D A E from the top inside one accent outline, grey fog over frets 1 to 12, no jade or speed colour anywhere, the speed legend strip under the board, eight boss pills with locks in three columns under 'Bosses', every pill inside the panel; under it the stage 1 card 'Open strings' and the Sprint card, both ending above the bottom of the screen")
@@ -230,7 +230,7 @@ extension FrameCatalogue {
             try walker.answerByEarAndMoveOn(times: quizQuestionCount)
             try walker.capture("result", expect: "A result card filling the screen under the title 'By ear': no combo badge in the header; Riff cheering, eyebrow 'BY EAR · ROUND OVER', three large stars of which the first two are filled dark orange (clearly darker and redder than the amber sprint stars) and the third an outline, a large '9' with 'of 10 right first time', a jade trophy line 'New best for this stop', a line '10 right first time for the next star', a last dark-orange line with a palette icon 'New in Collection: Ember feathers' in full, and at the right an accent 'Again' button over a quiet 'Back to the Path'; nothing clipped")
             try walker.tapButton(backToThePath, effect: .shows("Free practice"))
-            try walker.capture("starred", expect: "Back on the Path with stage 5 selected: the small By ear stop after the boss now shows the gold star medal in place of the signpost, still with its ear badge, and under it two tiny filled dark-orange stars and one outline; an accent dot on the Collection icon in the rail, for the Ember feathers the round opened")
+            try walker.capture("starred", expect: "Back on the Path with the By ear stop still selected, as it was before the round: it carries the selection ring and now shows the gold star medal in place of the signpost, still with its ear badge, and under it two tiny filled dark-orange stars and one outline; the cards under the map are the stop's own, 'By ear' with two filled stars and 'You have 2', beside 'By ear · tap it' with Start; an accent dot on the Collection icon in the rail, for the Ember feathers the round opened")
         },
         FrameScenario(name: "path-bonus-ear-say", fixture: pastTheFirstBoss) { walker in
             try walker.tapButton(earStopAfterTheFirstBoss, effect: .selectsTheButton)
@@ -308,7 +308,7 @@ extension FrameCatalogue {
             try walker.findEveryPlace(ofTheNext: notesLeftAfterTheFirst)
             try walker.capture("result", expect: "A result card under the title 'Find them all': Riff cheering at the same size as on the By ear result, eyebrow 'FIND THEM ALL · ALL FOUND', three large stars with two filled dark orange and one outline, a large '1' with 'wrong tap in 0 s' (the fixture's clock is stopped), a jade 'New best for this stop', the line 'Third star: no wrong tap inside 45 s', a last dark-orange line with a palette icon 'New in Collection: Ember feathers' in full, and 'Again' over 'Back to the Path' at the right; nothing clipped")
             try walker.tapButton(backToThePath, effect: .shows("Free practice"))
-            try walker.capture("starred", expect: "Back at the end of the trail: the Find all stop is now the gold star medal with its target badge and two tiny filled dark-orange stars and one outline; the By ear stop before it and the Intervals stop after it unchanged; an accent dot on the Collection icon in the rail, for the Ember feathers the round opened")
+            try walker.capture("starred", expect: "Back at the end of the trail with the Find all stop still selected and its 'Find them all' cards under the map, two stars filled and 'You have 2': the Find all stop is now the gold star medal with its target badge and two tiny filled dark-orange stars and one outline; the By ear stop before it and the Intervals stop after it unchanged; an accent dot on the Collection icon in the rail, for the Ember feathers the round opened")
         },
         FrameScenario(
             name: "path-intervals",
@@ -323,16 +323,16 @@ extension FrameCatalogue {
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("asked", expect: "Title 'Interval finder · 1 of 10'; small Riff at the left, 'Find the fifth above C#' centred with 'fifth' in the accent colour, and a quiet 'Wheel' button with a dashed circle at the right; one accent marker named C# on the fretboard, which fills the width; in the bottom row a hand icon with 'Tap the fifth', then End alone, no Next")
             try walker.tapButton(showTheWheel, effect: .shows("Hide the circle of fifths"))
-            try walker.capture("wheel", expect: "The Wheel button now shows a crossed eye; the fretboard is narrower and a square paper panel at its right holds the circle of fifths: twelve note names round a thin ring with C at the top and G next clockwise, C# lit in the accent colour, and in the middle 'fifth' over '1 step clockwise'; no name clipped or touching the panel edge, the C# marker still on the fretboard")
+            try walker.capture("wheel", expect: "The Wheel button now shows a crossed eye; the fretboard is narrower and a square paper panel at its right holds the circle of fifths: twelve note names round a thin ring with C at the top and G next clockwise, the left side spelt in flats (F, B♭, E♭, A♭, D♭ going down) and F# at the bottom, D♭ lit in the accent colour for the C# asked about, and in the middle 'fifth' over '1 step clockwise'; no name clipped or touching the panel edge, the C# marker still on the fretboard")
             try walker.tapAPlaceThatIsNotTheIntervalAsked()
             try walker.capture("wrong-tap", expect: "A miss-coloured marker on the highest string one fret below where G# lies, the C# marker still showing, Riff with raised brows and a sweat drop, 'Not there. Try another place' with a crossed circle in the bottom row, the wheel unchanged, End alone")
             try walker.tapTheIntervalAsked()
-            try walker.captureWhileCorrect("found", expect: "An accent marker named G# on the highest string at fret 4, the C# marker still showing; on the wheel G# lit in jade next to the accent C#; Riff cheering; 'Correct! G# is the fifth above C#' in jade in the bottom row; End and an accent Next side by side")
+            try walker.captureWhileCorrect("found", expect: "An accent marker named G# on the highest string at fret 4, the C# marker still showing; on the wheel A♭ lit in jade next to the accent D♭; Riff cheering; 'Correct! G# is the fifth above C#' in jade in the bottom row; End and an accent Next side by side")
             try walker.tapButton("Next", effect: .changesThePicture)
             try walker.findIntervalsAndMoveOn(times: intervalsFoundAfterTheFirst)
             try walker.capture("result", expect: "A result card under the title 'Interval finder': Riff cheering, eyebrow 'INTERVAL FINDER · ROUND OVER', three large stars with two filled dark orange and one outline, a large '9' with 'of 10 right first time', a jade 'New best for this stop', the line '10 right first time for the next star', a last dark-orange line with a palette icon 'New in Collection: Ember feathers' in full, and 'Again' over 'Back to the Path' at the right; nothing clipped")
             try walker.tapButton(backToThePath, effect: .shows("Free practice"))
-            try walker.capture("starred", expect: "Back at the end of the trail: the Intervals stop is now the gold star medal with its ruler badge and two tiny filled dark-orange stars and one outline; the By ear and Find all stops before it unchanged; an accent dot on the Collection icon in the rail")
+            try walker.capture("starred", expect: "Back at the end of the trail with the Intervals stop still selected and its 'Interval finder' cards under the map, two stars filled and 'You have 2': the Intervals stop is now the gold star medal with its ruler badge and two tiny filled dark-orange stars and one outline; the By ear and Find all stops before it unchanged; an accent dot on the Collection icon in the rail")
         }
     ]
 }

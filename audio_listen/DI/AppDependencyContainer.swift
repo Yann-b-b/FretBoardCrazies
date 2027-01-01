@@ -87,6 +87,7 @@ final class AppDependencyContainer {
     var clock: Clock { overrides.clock }
 
     let lastOpenTabStore = LastOpenTabStore()
+    let pathLookedAtMemory = PathLookedAtMemory()
 
     var startingTab: AppTab {
         AppTab.opening(overridden: overrides.startingTab, lastOpenName: lastOpenTabStore.load())
@@ -99,6 +100,7 @@ final class AppDependencyContainer {
             progressBuilder: pathProgressBuilder,
             bonusProgressBuilder: PathBonusProgressBuilder(stars: bonusStarStore),
             lessons: PathLessonStore(),
+            lookedAtMemory: pathLookedAtMemory,
             makeSprintProgress: makeSprintProgress
         )
     }

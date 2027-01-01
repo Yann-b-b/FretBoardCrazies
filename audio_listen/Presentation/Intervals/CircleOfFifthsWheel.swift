@@ -32,7 +32,7 @@ struct CircleOfFifthsWheel: View {
                 .frame(width: diameter * Self.hintWidthShare)
                 ForEach(Array(CircleOfFifths.noteNames.enumerated()), id: \.element) { step, name in
                     let angle = Angle.degrees(Double(step) * 360 / Double(CircleOfFifths.noteNames.count) - 90)
-                    chip(for: name)
+                    chip(for: name, atStep: step)
                         .offset(x: radius * cos(angle.radians), y: radius * sin(angle.radians))
                 }
             }
@@ -45,10 +45,10 @@ struct CircleOfFifthsWheel: View {
         .accessibilityValue("A \(interval.name) is \(interval.wayRoundTheCircleOfFifths)")
     }
 
-    private func chip(for name: NoteName) -> some View {
+    private func chip(for name: NoteName, atStep step: Int) -> some View {
         let isRoot = name == root
         let isFound = name == found
-        return Text(name.displayName(style: notation.style))
+        return Text(CircleOfFifths.displayName(atStep: step, style: notation.style))
             .font(Typeface.eyebrow)
             .foregroundStyle(isRoot || isFound ? Palette.onAccent : Palette.ink)
             .minimumScaleFactor(Typeface.tightFitScale)

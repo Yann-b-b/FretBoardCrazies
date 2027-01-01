@@ -21,6 +21,13 @@ extension NoteName {
         case .solfege: Self.solfegeNames[rawValue]
         }
     }
+
+    func displayNameSpeltFlat(style: NotationStyle) -> String {
+        guard !isNatural, let naturalAbove = NoteName(rawValue: (rawValue + 1) % NoteName.allCases.count) else {
+            return displayName(style: style)
+        }
+        return naturalAbove.displayName(style: style) + "♭"
+    }
 }
 
 extension Note {

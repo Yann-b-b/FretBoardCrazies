@@ -16,6 +16,12 @@ struct IntervalTests {
         #expect(CircleOfFifths.noteNames == [.c, .g, .d, .a, .e, .b, .fSharp, .cSharp, .gSharp, .dSharp, .aSharp, .f])
     }
 
+    @Test func theLeftSideOfTheCircleIsSpeltInFlats() {
+        let names = CircleOfFifths.noteNames.indices.map { CircleOfFifths.displayName(atStep: $0, style: .letters) }
+        #expect(names == ["C", "G", "D", "A", "E", "B", "F#", "D♭", "A♭", "E♭", "B♭", "F"])
+        #expect(CircleOfFifths.displayName(atStep: 10, style: .solfege) == "si♭")
+    }
+
     @Test func eachIntervalIsAFixedWayRoundTheCircle() {
         #expect(Interval.fifth.stepsClockwiseOnTheCircleOfFifths == 1)
         #expect(Interval.fourth.stepsClockwiseOnTheCircleOfFifths == -1)

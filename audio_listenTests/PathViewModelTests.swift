@@ -7,6 +7,7 @@ struct PathViewModelTests {
     private let sprintBests = SprintBestsInTests()
     private let lessons = PathLessonsInTests()
     private let bonusStars = BonusStarsInTests()
+    private let lookedAtMemory = PathLookedAtMemory()
     private let defaults: UserDefaults
     private let repository: UserDefaultsDrillProgressRepository
 
@@ -30,6 +31,7 @@ struct PathViewModelTests {
             progressBuilder: PathProgressBuilder(sprintBests: bests),
             bonusProgressBuilder: PathBonusProgressBuilder(stars: bonusStars),
             lessons: lessons,
+            lookedAtMemory: lookedAtMemory,
             makeSprintProgress: { SprintProgress(stageID: $0, medium: $1, instrument: instrument, bests: bests, run: nil) }
         )
     }
@@ -42,6 +44,39 @@ struct PathViewModelTests {
         let viewModel = makeViewModel()
         #expect(viewModel.selectedStage == viewModel.stages[0])
         #expect(viewModel.stageWhoseReasonIsOnShow == viewModel.stages[0])
+    }
+
+    @Test func theStageLookedAtIsKeptWhenThePathIsOpenedAgain() {
+        let stages = GuidedPath.stages(for: Instruments.guitar)
+        learn(Array(stages.prefix(2)), on: Instruments.guitar)
+        makeViewModel().select(stages[0])
+        #expect(makeViewModel().selectedStage == stages[0])
+    }
+
+    @Test func theBonusStopLookedAtIsKeptWhenThePathIsOpenedAgain() throws {
+        let first = makeViewModel()
+        let stop = try #require(first.bonus.stops.first)
+        first.select(stop)
+        let again = makeViewModel()
+        #expect(again.selectedBonusStop == stop)
+        #expect(again.selectedStage == stop.boss)
+    }
+
+    @Test func finishingTheCurrentStageMovesOnFromTheStageLookedAt() {
+        let stages = GuidedPath.stages(for: Instruments.guitar)
+        learn(Array(stages.prefix(2)), on: Instruments.guitar)
+        makeViewModel().select(stages[0])
+        learn([stages[2]], on: Instruments.guitar)
+        let reopened = makeViewModel()
+        #expect(reopened.selectedStage == reopened.progress.currentStage)
+        #expect(reopened.selectedStage != stages[0])
+    }
+
+    @Test func anotherInstrumentDoesNotInheritTheStageLookedAt() {
+        let stages = GuidedPath.stages(for: Instruments.guitar)
+        makeViewModel().select(stages[5])
+        let bass = makeViewModel(Instruments.bass)
+        #expect(bass.selectedStage == bass.stages[0])
     }
 
     @Test func aDismissedReasonIsRememberedAndCanBeReadAgainFromItsStage() {
