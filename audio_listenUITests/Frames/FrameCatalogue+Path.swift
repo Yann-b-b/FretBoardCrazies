@@ -4,7 +4,7 @@ import XCTest
 extension FrameCatalogue {
     private static let stagesBeforeTheFirstBoss = [1, 2, 3]
     private static let firstBoss = 4
-    private static let bonusFeathersPoints: CGFloat = 370
+    private static let bonusFeathersPoints: CGFloat = 380
     private static let sprintBestsOfThreeTwoAndOneStars = [30, 22, 15]
     private static let streakDays = 4
     private static let onTheNeck = FrameFixtureConfiguration.PathOptions(opensOnNeck: true)
@@ -104,9 +104,9 @@ extension FrameCatalogue {
             try walker.tapButton("Trail view", effect: .selectsTheButton)
             try walker.capture("trail-keeps-stage", expect: "Back on the trail with stage 1 still selected: the accent ring round the first stop and the same 'Open strings' card")
             try walker.tapButton("Neck view", effect: .selectsTheButton)
-            try walker.tapButton("Settings", effect: .selectsTheButton)
-            try walker.tapButton("Path", effect: .selectsTheButton)
-            try walker.capture("remembered", expect: "After leaving for Settings and coming back the Path opens on the neck, 'Neck' still the filled button, stage 1 still selected with its 'Open strings' card under it")
+            try walker.tapButton("Settings", effect: .shows("Bass"))
+            try walker.tapButton("Path", effect: .shows("Trail view"))
+            try walker.capture("remembered", expect: "After leaving for Settings, waiting for it to show, and coming back, the Path opens on the neck, 'Neck' still the filled button; the stage looked at before is not kept: the current stage 3, 'A string', is selected with its B, C and D chips and 'Learn 3 or sprint 15 to finish'")
         },
         FrameScenario(name: "path-neck-start", fixture: FrameFixtureConfiguration(startingTab: .path, path: onTheNeck)) { walker in
             try walker.capture("start", expect: "A new player's neck: the six open strings as dark dots with pale rings naming E B G D A E from the top inside one accent outline, grey fog over frets 1 to 12, no jade or speed colour anywhere, the speed legend strip under the board, eight boss pills with locks in three columns under 'Bosses', every pill inside the panel; under it the stage 1 card 'Open strings' and the Sprint card, both ending above the bottom of the screen")

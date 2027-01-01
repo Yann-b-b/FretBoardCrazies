@@ -27,10 +27,7 @@ struct EarBonusRound: Equatable {
 struct EarRoundResult: Equatable {
     let rightFirstTime: Int
     let questionCount: Int
-    let stars: Int
-    let bestStars: Int
-    let isNewBest: Bool
-    let feathersJustUnlocked: [Cosmetic]
+    let award: BonusStarAward
 }
 
 @MainActor
@@ -136,6 +133,7 @@ final class EarDrillViewModel: ObservableObject {
     }
 
     func next() {
+        guard case .success = state else { return }
         askNext()
     }
 
@@ -165,8 +163,13 @@ final class EarDrillViewModel: ObservableObject {
         }
         let now = clock.now()
         let reactionTime = now.timeIntervalSince(since)
-        record(prompt) { updateStats.applyCorrect(to: $0, reactionTime: reactionTime, now: now) }
-        if wrongAnswers.isEmpty {
+        let wasRightFirstTime = wrongAnswers.isEmpty
+        record(prompt) { stats in
+            wasRightFirstTime
+                ? updateStats.applyCorrect(to: stats, reactionTime: reactionTime, now: now)
+                : updateStats.applyCorrectAfterAWrongTry(to: stats, reactionTime: reactionTime, now: now)
+        }
+        if wasRightFirstTime {
             rightFirstTime += 1
         }
         streak += 1
@@ -204,7 +207,7 @@ final class EarDrillViewModel: ObservableObject {
             randomUnit: randomUnit
         )
         guard let prompt else {
-            errorMessage = "Select at least one string and note to practice."
+            errorMessage = DrillScopeCopy.nothingToPractise
             stop()
             return
         }
@@ -247,18 +250,13 @@ final class EarDrillViewModel: ObservableObject {
 
     private func finish(_ round: EarBonusRound) {
         let stars = BonusStars.stars(forEarRoundWithRightFirstTime: rightFirstTime)
-        let earlierBest = bonusStars.stars(forStop: round.stopID, instrument: instrument)[round.mode] ?? 0
-        let totalBefore = bonusStars.totalStars()
-        let isNewBest = bonusStars.record(stars: stars, forStop: round.stopID, mode: round.mode, instrument: instrument)
+        let award = bonusStars.award(stars, forStop: round.stopID, mode: round.mode, instrument: instrument)
         notePlayer.stop()
         wrongAnswers = []
         state = .finished(EarRoundResult(
             rightFirstTime: rightFirstTime,
             questionCount: round.questionCount,
-            stars: stars,
-            bestStars: max(earlierBest, stars),
-            isNewBest: isNewBest,
-            feathersJustUnlocked: Cosmetics.unlocked(byBonusStarsRisingFrom: totalBefore, to: bonusStars.totalStars())
+            award: award
         ))
         stopHearingSpokenAnswers()
         questionSound.followTheSilentSwitch()

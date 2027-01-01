@@ -78,7 +78,7 @@ struct RecordAnswerUseCase {
             combo: combo,
             standing: PlayerStanding(
                 beltRank: beltRank(for: all),
-                todayCount: recorded.record.todayCount(on: now, calendar: .current),
+                todayCount: playerRecord.todayCount(now: now),
                 dayStreak: playerRecord.dayStreak(now: now),
                 questBoard: playerRecord.questBoard(quests: quests, now: now)
             ),

@@ -29,13 +29,10 @@ struct PathBonusFocusRow: View {
 
 struct BonusResultCard: View {
     let heading: String
-    let stars: Int
+    let award: BonusStarAward
     let score: String
     let scoreCaption: String
-    let isNewBest: Bool
-    let bestStars: Int
     let nextStarNote: String
-    let feathersJustUnlocked: [Cosmetic]
     let onAgain: () -> Void
     let onReturn: () -> Void
 
@@ -51,7 +48,7 @@ struct BonusResultCard: View {
     private var starSize: CGFloat { compact ? 26 : 34 }
 
     private var bestText: String {
-        isNewBest ? "New best for this stop" : "Best for this stop: \(PathStarRow.spoken(bestStars, kind: .bonus))"
+        award.isNewBest ? "New best for this stop" : "Best for this stop: \(PathStarRow.spoken(award.bestStars, kind: .bonus))"
     }
 
     var body: some View {
@@ -61,7 +58,7 @@ struct BonusResultCard: View {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 Text(heading)
                     .eyebrowStyle()
-                PathStarRow(earned: stars, size: starSize, kind: .bonus)
+                PathStarRow(earned: award.stars, size: starSize, kind: .bonus)
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
                     Text(score)
                         .font(Typeface.display(scoreSize))
@@ -71,14 +68,14 @@ struct BonusResultCard: View {
                         .font(Typeface.sectionTitle)
                         .foregroundStyle(Palette.ink)
                 }
-                Label(bestText, systemImage: isNewBest ? "trophy.fill" : "trophy")
+                Label(bestText, systemImage: award.isNewBest ? "trophy.fill" : "trophy")
                     .font(Typeface.body)
-                    .foregroundStyle(isNewBest ? Palette.jade : Palette.inkSoft)
-                Label(nextStarNote, systemImage: stars == BonusStars.perStop ? "checkmark.circle.fill" : "flag.checkered")
+                    .foregroundStyle(award.isNewBest ? Palette.jade : Palette.inkSoft)
+                Label(nextStarNote, systemImage: award.stars == BonusStars.perStop ? "checkmark.circle.fill" : "flag.checkered")
                     .font(Typeface.body)
-                    .foregroundStyle(stars == BonusStars.perStop ? Palette.jade : Palette.inkSoft)
-                if !feathersJustUnlocked.isEmpty {
-                    Label("New in Collection: \(feathersJustUnlocked.map(\.rewardName).joined(separator: ", "))", systemImage: "paintpalette.fill")
+                    .foregroundStyle(award.stars == BonusStars.perStop ? Palette.jade : Palette.inkSoft)
+                if !award.feathersJustUnlocked.isEmpty {
+                    Label("New in Collection: \(award.feathersJustUnlocked.map(\.rewardName).joined(separator: ", "))", systemImage: "paintpalette.fill")
                         .font(Typeface.body)
                         .foregroundStyle(Palette.ember)
                 }

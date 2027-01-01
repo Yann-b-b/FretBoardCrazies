@@ -166,7 +166,7 @@ final class DrillViewModel: ObservableObject {
         errorMessage = nil
         isMicrophoneAccessDenied = false
         guard let prompt = nextPrompt(excluding: promptOnScreen?.itemKey) else {
-            errorMessage = "Select at least one string and note to practice."
+            errorMessage = DrillScopeCopy.nothingToPractise
             return
         }
         guard let microphonePermission else {

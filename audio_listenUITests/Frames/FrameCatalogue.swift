@@ -9,8 +9,7 @@ enum FrameCatalogue {
     private static let partWayDownProgressPoints: CGFloat = 120
     private static let coachDrillsPoints: CGFloat = 320
     private static let coachInsightsPoints: CGFloat = 240
-    private static let shelfEndPoints: CGFloat = 720
-    private static let wardrobeEndPoints: CGFloat = 1645
+    private static let wardrobeEndPoints: CGFloat = 1640
     private static let hatsPoints: CGFloat = 520
     private static let notesPlayedShelfPoints: CGFloat = 200
     private static let questCombo = 8
@@ -215,7 +214,7 @@ enum FrameCatalogue {
         },
         FrameScenario(name: "settings-tap-sound") { walker in
             try walker.tapButton("Settings", effect: .selectsTheButton)
-            try walker.scrollDown(points: 330)
+            try walker.scrollDown(points: 340)
             try walker.capture("on", expect: "The whole Game panel from its 'Game' heading down, five rows in this order: Countdown, Touch mode (on), 'Play notes on tap', Left-handed and Space mode. 'Play notes on tap' has its switch on and the caption 'A right tap in touch mode sounds its note' on one line, dividers between all four rows, nothing clipped")
             try walker.tapSwitch("Play notes on tap", effect: .changesThePicture)
             try walker.capture("off", expect: "The same Game panel with the 'Play notes on tap' switch off and grey; Touch mode still on, every other row unchanged")
@@ -423,7 +422,7 @@ enum FrameCatalogue {
         FrameScenario(name: "collection-empty") { walker in
             try walker.tapButton("Collection", effect: .selectsTheButton)
             try walker.capture("shelf", expect: "Collection selected in the rail, Shelf/Riff/Looks switch, a belt rack with only the white belt earned and each belt naming Riff's outfit, the first wooden shelf of grey trophies each with progress and the marker or flame it unlocks")
-            try walker.scrollDown(points: shelfEndPoints)
+            try walker.scrollToEnd()
             try walker.capture("shelf-scrolled", expect: "The last shelf, 'Notes and strings mastered', with titles and goals; the trophies that once opened boards (one string, four strings) name no look now, the others name their marker, nothing clipped at the bottom")
             try walker.tapButton("Riff", effect: .selectsTheButton)
             try walker.capture("riff", expect: "Plain orange Riff at the left, under him the nest with 0 golden feathers saying when they start and the nearest far goal with a progress bar, a count and its outfit named in full; quest strip with the one-sentence rule beside it; wardrobe tiles: Orange in use, others locked naming their source (Gift n, a belt, a far goal, or Pro)")
@@ -439,7 +438,7 @@ enum FrameCatalogue {
             try walker.tapButton("Close quests", effect: .hides("Close quests"))
             try walker.tapButton("Collection", effect: .selectsTheButton)
             try walker.capture("shelf", expect: "Belts up to green earned on the rack, several trophies of the first shelves earned and in colour")
-            try walker.scrollDown(points: shelfEndPoints)
+            try walker.scrollToEnd()
             try walker.capture("shelf-scrolled", expect: "The last shelf with what the seeded progress has mastered")
             try walker.tapButton("Riff", effect: .selectsTheButton)
             try walker.capture("riff", expect: "Teal Riff wearing headphones and round specs; Teal and Headphones tiles 'In use', earned ones 'Yours', locked tiles naming their source in full")
@@ -449,7 +448,7 @@ enum FrameCatalogue {
         FrameScenario(name: "collection-all-earned", fixture: FrameFixtureConfiguration(progress: .complete, collection: .allEarned, ownsBoardsThroughTrophies: true)) { walker in
             try walker.tapButton("Collection", effect: .selectsTheButton)
             try walker.capture("shelf", expect: "Every belt on the rack, every trophy in colour, no celebration burst")
-            try walker.scrollDown(points: shelfEndPoints)
+            try walker.scrollToEnd()
             try walker.capture("shelf-scrolled", expect: "The last shelf, all earned")
             try walker.tapButton("Riff", effect: .selectsTheButton)
             try walker.capture("riff", expect: "All twelve gift outfits and belt outfits unlocked; Golden feathers and Crown show a quiet Pro lock; far-goal outfits locked naming their goal")

@@ -47,15 +47,10 @@ struct DailyHistoryStore: DailyHistoryRecording {
     }
 
     private func load(_ key: String) -> [DailyRecord] {
-        guard let data = defaults.data(forKey: key),
-              let records = try? JSONDecoder().decode([DailyRecord].self, from: data) else {
-            return []
-        }
-        return records
+        StoredJSON(defaults: defaults).read([DailyRecord].self, forKey: key) ?? []
     }
 
     private func save(_ records: [DailyRecord], forKey key: String) {
-        guard let data = try? JSONEncoder().encode(records) else { return }
-        defaults.set(data, forKey: key)
+        StoredJSON(defaults: defaults).write(records, forKey: key)
     }
 }

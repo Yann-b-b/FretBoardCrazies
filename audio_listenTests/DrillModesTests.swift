@@ -158,7 +158,7 @@ struct FindThemAllViewModelTests {
         findEveryPlace(with: viewModel)
         clock.advance(by: 8)
         findEveryPlace(with: viewModel)
-        #expect(try result(of: viewModel) == FindThemAllResult(noteCount: 2, wrongTaps: 0, seconds: 16, stars: 3, bestStars: 3, isNewBest: true, feathersJustUnlocked: [Cosmetics.emberFeathers]))
+        #expect(try result(of: viewModel) == FindThemAllResult(noteCount: 2, wrongTaps: 0, seconds: 16, award: BonusStarAward(stars: 3, bestStars: 3, isNewBest: true, feathersJustUnlocked: [Cosmetics.emberFeathers])))
         #expect(bonusStars.stars(forStop: Self.stopID, instrument: guitar) == [.findThemAll: 3])
     }
 
@@ -168,7 +168,7 @@ struct FindThemAllViewModelTests {
         clock.advance(by: 30)
         findEveryPlace(with: viewModel)
         findEveryPlace(with: viewModel)
-        #expect(try result(of: viewModel).stars == 2)
+        #expect(try result(of: viewModel).award.stars == 2)
     }
 
     @Test func manyWrongTapsLeaveOneStarAndAnEarlierBestStands() throws {
@@ -180,9 +180,9 @@ struct FindThemAllViewModelTests {
         findEveryPlace(with: viewModel)
         findEveryPlace(with: viewModel)
         let result = try result(of: viewModel)
-        #expect(result.stars == 1)
-        #expect(result.bestStars == 2)
-        #expect(!result.isNewBest)
+        #expect(result.award.stars == 1)
+        #expect(result.award.bestStars == 2)
+        #expect(!result.award.isNewBest)
     }
 
     @Test func tapsAfterTheHuntEndedChangeNothing() throws {
@@ -339,7 +339,7 @@ struct EarBonusRoundTests {
             drill.viewModel.answer(drill.aWrongName(for: prompt))
             try drill.answerRight()
         }
-        #expect(try drill.result() == EarRoundResult(rightFirstTime: 8, questionCount: 10, stars: 2, bestStars: 2, isNewBest: true, feathersJustUnlocked: [Cosmetics.emberFeathers]))
+        #expect(try drill.result() == EarRoundResult(rightFirstTime: 8, questionCount: 10, award: BonusStarAward(stars: 2, bestStars: 2, isNewBest: true, feathersJustUnlocked: [Cosmetics.emberFeathers])))
         #expect(drill.bonusStars.stars(forStop: EarDrill.stopID, instrument: guitar) == [.earByTapping: 2])
         #expect(!drill.questionSound.soundsWhenSilenced)
     }
@@ -426,6 +426,24 @@ struct EarDrillViewModelTests {
         drill.viewModel.answer(prompt.targetNote.name)
         #expect(drill.viewModel.streak == 1)
         #expect(drill.earProgress.loadAll(for: guitar)[prompt.itemKey]?.attempts == 1)
+        #expect(drill.earProgress.loadAll(for: guitar)[prompt.itemKey]?.box == 0)
+    }
+
+    @Test func aRightNameFirstTimeMovesTheNoteUpABox() async throws {
+        let drill = EarDrill()
+        await drill.viewModel.start()
+        let prompt = try #require(drill.prompt)
+        drill.viewModel.answer(prompt.targetNote.name)
+        #expect(drill.earProgress.loadAll(for: guitar)[prompt.itemKey]?.box == 1)
+    }
+
+    @Test func nextDoesNothingWhileTheQuestionIsStillOpen() async throws {
+        let drill = EarDrill(roundAnsweredBy: .earByTapping)
+        await drill.viewModel.start()
+        let prompt = try #require(drill.prompt)
+        drill.viewModel.next()
+        #expect(drill.prompt == prompt)
+        #expect(drill.viewModel.questionNumber == 1)
     }
 
     @Test func movingOnAfterARightAnswerKeepsTheStreak() async throws {
@@ -565,10 +583,11 @@ struct EarDrillViewModelTests {
         #expect(!drill.spokenAnswerStore.load())
     }
 
-    @Test func whatWasSaidIsForgottenForEachNewNote() async {
+    @Test func whatWasSaidIsForgottenForEachNewNote() async throws {
         let drill = EarDrill()
         await drill.viewModel.start()
         let forgottenAfterTheFirstNote = drill.spoken.timesForgotten
+        drill.viewModel.answer(try #require(drill.prompt).targetNote.name)
         drill.viewModel.next()
         #expect(drill.spoken.timesForgotten == forgottenAfterTheFirstNote + 1)
     }

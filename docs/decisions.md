@@ -2101,3 +2101,41 @@ scenarios `ear`, `path-bonus-ear`, `path-bonus-ear-say`, `path-bonus-locked`. Op
 answer buttons a guess is right half the time, so 6 of 10 for the first star is easy at the
 first stops; in a tuning whose Path has not yet taught a planned name the stop asks fewer;
 never heard on a phone.
+
+## 2027-01-01 — Frame scrolls are measured; unreadable saves are set aside; the star award has one home
+**Choice:** Three passes prompted by Martin Fowler's fragments of 2026-12-21 (harness built for the
+problem, spot checks of key logic, sweeps for duplicate logic).
+- The walker's `scrollDown(points:)` and `scrollToEnd()` read every labelled element's position
+  before and after each drag and work out how far the page moved. `scrollDown` takes only multiples
+  of 20 points, repeats a drag that fell short and fails the scenario if the page is not where it
+  was sent. `scrollToEnd` stops when two drags in a row move nothing. Catalogue distances 330, 370
+  and 1645 became 340, 380 and 1640; the three Collection scrolls named `shelfEndPoints` (720, on a
+  page about 700 long) became `scrollToEnd()`.
+- `path-flip--remembered` waits for Settings to show before going back. Its expectation now says
+  what the app does: the neck view is remembered, the stage looked at is not.
+- `StoredJSON` reads and writes the drill progress, the daily history and the player record. Data
+  that cannot be decoded is logged and copied once to `<key>.unreadable` before anything can
+  overwrite it.
+- `BonusStarAward` and `BonusStarKeeping.award` replace the best, new-best and unlocked-feathers
+  sums written out in both bonus view models and carried as four fields through two result types.
+- By ear: a right pick after a wrong one no longer moves the note up a box; `next()` does nothing
+  while the question is open. `RecordAnswerUseCase` reads today's count through the player record.
+**Why:** A probe of 25 drag lengths showed a simulated drag moves a page in 20-point steps (90
+asked gives 100, 30 gives 40, 5 gives 0, 240 gives 240). The flaky Settings frames scrolled 330,
+which is 240 plus a 90 that sits on a step boundary and tips to 80 or 100 under load. The
+measured scroll then found two things nobody had seen: three scrolls that relied on the page
+ending early, and a frame whose approved picture came from tapping back before the screen had
+changed.
+**Considered:** A slower drag (repeatable at 60 points a second, still quantised). Correcting an
+overshoot with a small drag back (a 20-point drag down moves nothing). Scrolling from inside the
+app under a fixture (exact, but a test-only channel into every page). Making the progress
+protocol throw (every caller would need an error screen; setting the data aside loses nothing
+and needs none). Remembering the selected Path stage across tabs (not asked for; left as an open
+product choice).
+**Prompted by:** The owner on 2027-01-01: "Go through some fix passes with the useful stuff".
+**Touches:** `FrameWalker.swift`, `FrameCatalogue*.swift`, `CLAUDE.md`, `StoredJSON.swift` (new),
+`UserDefaultsDrillProgressRepository.swift`, `DailyHistoryStore.swift`, `PlayerRecordStore.swift`,
+`BonusStarAward.swift` (new), `EarDrillViewModel.swift`, `FindThemAllViewModel.swift`,
+`PathBonusFocus.swift`, `RecordAnswerUseCase.swift`, `DrillScopeCopy.swift` (new). Open: nothing
+migrates a save whose shape changed, it is only kept; a drag that starts on some content may
+still behave differently from the probe.

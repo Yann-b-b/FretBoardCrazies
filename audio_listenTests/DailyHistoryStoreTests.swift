@@ -58,6 +58,18 @@ struct DailyHistoryStoreTests {
         defaults.set(Data("nope".utf8), forKey: DailyHistoryStore.userDefaultsKey(for: Instruments.guitar))
         let store = DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian))
         #expect(store.history(for: Instruments.guitar).isEmpty)
+        #expect(defaults.data(forKey: DailyHistoryStore.userDefaultsKey(for: Instruments.guitar) + StoredJSON.unreadableSuffix) == Data("nope".utf8))
+    }
+
+    @Test func historySavedByAnEarlierBuildStillLoads() {
+        let (_, defaults, suite) = makeStore()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let saved = #"[{"dayStart":721692800,"reps":12,"reactionSum":18.5,"reactionCount":12,"masteredSnapshot":3}]"#
+        defaults.set(Data(saved.utf8), forKey: DailyHistoryStore.userDefaultsKey(for: Instruments.guitar))
+        let store = DailyHistoryStore(defaults: defaults, calendar: Calendar(identifier: .gregorian))
+        #expect(store.history(for: Instruments.guitar) == [
+            DailyRecord(dayStart: Date(timeIntervalSinceReferenceDate: 721_692_800), reps: 12, reactionSum: 18.5, reactionCount: 12, masteredSnapshot: 3)
+        ])
     }
 
     @Test func perInstrumentHistoryIsIndependent() {

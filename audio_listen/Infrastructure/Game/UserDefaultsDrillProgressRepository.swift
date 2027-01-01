@@ -25,23 +25,12 @@ struct UserDefaultsDrillProgressRepository: DrillProgressRepositoryProtocol {
     }
 
     func loadAll(for instrument: Instrument) -> [DrillItemKey: ItemStats] {
-        decode(defaults.data(forKey: key(for: instrument)))
-    }
-
-    func save(_ stats: [DrillItemKey: ItemStats], for instrument: Instrument) {
-        encode(stats, forKey: key(for: instrument))
-    }
-
-    private func decode(_ data: Data?) -> [DrillItemKey: ItemStats] {
-        guard let data, let entries = try? JSONDecoder().decode([Entry].self, from: data) else {
-            return [:]
-        }
+        let entries = StoredJSON(defaults: defaults).read([Entry].self, forKey: key(for: instrument)) ?? []
         return Dictionary(entries.map { ($0.key, $0.stats) }, uniquingKeysWith: { _, last in last })
     }
 
-    private func encode(_ stats: [DrillItemKey: ItemStats], forKey key: String) {
+    func save(_ stats: [DrillItemKey: ItemStats], for instrument: Instrument) {
         let entries = stats.map { Entry(key: $0.key, stats: $0.value) }
-        guard let data = try? JSONEncoder().encode(entries) else { return }
-        defaults.set(data, forKey: key)
+        StoredJSON(defaults: defaults).write(entries, forKey: key(for: instrument))
     }
 }

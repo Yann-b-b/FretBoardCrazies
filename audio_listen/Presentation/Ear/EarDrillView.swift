@@ -83,13 +83,10 @@ struct EarDrillView: View {
             if let bonus {
                 BonusResultCard(
                     heading: "\(bonus.title) · round over",
-                    stars: result.stars,
+                    award: result.award,
                     score: "\(result.rightFirstTime)",
                     scoreCaption: "of \(result.questionCount) right first time",
-                    isNewBest: result.isNewBest,
-                    bestStars: result.bestStars,
                     nextStarNote: Self.nextStarNote(after: result.rightFirstTime),
-                    feathersJustUnlocked: result.feathersJustUnlocked,
                     onAgain: { Task { await viewModel.start() } },
                     onReturn: bonus.onReturn
                 )

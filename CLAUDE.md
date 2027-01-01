@@ -29,7 +29,11 @@ a landscape iPhone simulator and compares each frame with its approved copy in `
   orientation, a capture landing late). Fix the harness; do not approve it.
 - A catalogue step says what its tap must bring about, `tapButton("Start", effect: .shows("End"))`.
   The walker waits for that, taps once more if nothing happened, and stops the scenario if it
-  still has not. Pages move with `scrollToEnd()` or `scrollDown(points:)`, never a bare swipe.
+  still has not. Pages move with `scrollToEnd()` or `scrollDown(points:)`, never a bare swipe. A simulated drag moves a page
+  only in 20-point steps, so `scrollDown` takes a multiple of 20 and refuses anything else; both calls
+  measure how far the page really moved and stop the scenario if it is not where it was sent.
+  A tap that changes screen names something on the new screen, `.shows("Bass")`, so the next step
+  cannot run before the screen has changed.
   A frame is taken once the picture has stopped changing; a fixed `after:` wait is only for
   system chrome that fades on its own schedule, such as a menu's scroll bar.
 - Under a fixture it is always noon on 15 June 2026 (`FrameFixture.referenceDate`), nothing moves

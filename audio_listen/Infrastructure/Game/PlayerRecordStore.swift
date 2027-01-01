@@ -1,11 +1,8 @@
 import Foundation
-import os
 
 struct PlayerRecordStore: PlayerRecordKeeping {
     static let userDefaultsKey = "audio_listen_player_record"
     static let legacyAchievementKeyPrefix = "audio_listen_achievements."
-
-    private static let logger = Logger(subsystem: "audio_listen", category: "PlayerRecordStore")
 
     private let defaults: UserDefaults
     private let calendar: Calendar
@@ -20,21 +17,11 @@ struct PlayerRecordStore: PlayerRecordKeeping {
     }
 
     func load() -> PlayerRecord {
-        guard let data = defaults.data(forKey: Self.userDefaultsKey) else { return .none }
-        do {
-            return try JSONDecoder().decode(PlayerRecord.self, from: data)
-        } catch {
-            Self.logger.error("Stored player record could not be read: \(error.localizedDescription)")
-            return .none
-        }
+        StoredJSON(defaults: defaults).read(PlayerRecord.self, forKey: Self.userDefaultsKey) ?? .none
     }
 
     func save(_ record: PlayerRecord) {
-        do {
-            defaults.set(try JSONEncoder().encode(record), forKey: Self.userDefaultsKey)
-        } catch {
-            Self.logger.error("Player record could not be saved: \(error.localizedDescription)")
-        }
+        StoredJSON(defaults: defaults).write(record, forKey: Self.userDefaultsKey)
     }
 
     func recordCorrect(_ answer: CorrectAnswer, quests: [Quest], now: Date) -> RecordedAnswer {

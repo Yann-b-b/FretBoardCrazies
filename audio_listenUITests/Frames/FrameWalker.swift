@@ -29,9 +29,12 @@ enum FrameWalkTiming {
     static let stillnessPollSeconds: TimeInterval = 0.25
     static let stillnessTimeoutSeconds: TimeInterval = 10
     static let actionAttempts = 2
-    static let longestPageInSwipes = 8
+    static let longestPageInDrags = 24
+    static let stillDragsThatMeanThePageEnded = 2
     static let longestDragPoints: CGFloat = 240
     static let dragSlopPoints: CGFloat = 10
+    static let dragStepPoints: CGFloat = 20
+    static let repeatedDrags = 2
     static let dragPressSeconds: TimeInterval = 0.1
     static let dragHoldSeconds: TimeInterval = 0.3
 }
@@ -110,26 +113,39 @@ final class FrameWalker {
     }
 
     func scrollToEnd() throws {
-        var pictureBeforeSwipe = try stillPicture(after: 0)
-        for _ in 0..<FrameWalkTiming.longestPageInSwipes {
-            app.swipeUp()
-            let pictureAfterSwipe = try stillPicture(after: FrameWalkTiming.systemChromeFadedSeconds)
-            if pictureAfterSwipe == pictureBeforeSwipe { return }
-            pictureBeforeSwipe = pictureAfterSwipe
+        var dragsInARowThatMovedNothing = 0
+        for _ in 0..<FrameWalkTiming.longestPageInDrags {
+            let positionsBeforeDrag = try scrollingContentPositions()
+            drag(upBy: FrameWalkTiming.longestDragPoints)
+            _ = try stillPicture(after: 0)
+            let moved = try distanceScrolled(from: positionsBeforeDrag, to: try scrollingContentPositions())
+            dragsInARowThatMovedNothing = moved == 0 ? dragsInARowThatMovedNothing + 1 : 0
+            if dragsInARowThatMovedNothing == FrameWalkTiming.stillDragsThatMeanThePageEnded { return }
         }
-        throw FrameWalkError.actionHadNoEffect("Scrolling to the end of the page in scenario \(scenario.name)")
+        throw FrameWalkError.scrollMissedItsTarget("Scrolling to the end of the page in scenario \(scenario.name) never reached it")
     }
 
     func scrollDown(points: CGFloat) throws {
-        var remaining = points
-        while remaining > 0 {
-            let step = min(remaining, FrameWalkTiming.longestDragPoints)
-            let pictureBeforeDrag = try stillPicture(after: 0)
-            try perform("Dragging the page up by \(Int(step)) points", { drag(upBy: step) }) {
-                self.picture() != pictureBeforeDrag
-            }
-            remaining -= step
+        guard points > 0, points.truncatingRemainder(dividingBy: FrameWalkTiming.dragStepPoints) == 0 else {
+            throw FrameWalkError.scrollMissedItsTarget(
+                "A scroll of \(points) points in scenario \(scenario.name) is not a whole number of \(Int(FrameWalkTiming.dragStepPoints))-point drag steps"
+            )
         }
+        var travelled: CGFloat = 0
+        let fewestDrags = Int((points / FrameWalkTiming.longestDragPoints).rounded(.up))
+        for _ in 0..<fewestDrags + FrameWalkTiming.repeatedDrags {
+            let remaining = points - travelled
+            if remaining == 0 { return }
+            guard remaining > 0 else { break }
+            let positionsBeforeDrag = try scrollingContentPositions()
+            drag(upBy: min(remaining, FrameWalkTiming.longestDragPoints))
+            _ = try stillPicture(after: 0)
+            travelled += try distanceScrolled(from: positionsBeforeDrag, to: try scrollingContentPositions())
+        }
+        if travelled == points { return }
+        throw FrameWalkError.scrollMissedItsTarget(
+            "Scrolling down \(Int(points)) points in scenario \(scenario.name) ended \(Int(travelled)) points down"
+        )
     }
 
     private func drag(upBy points: CGFloat) {
@@ -141,6 +157,33 @@ final class FrameWalker {
             withVelocity: .slow,
             thenHoldForDuration: FrameWalkTiming.dragHoldSeconds
         )
+    }
+
+    private func scrollingContentPositions() throws -> [String: CGFloat] {
+        let scrollViews = Self.descendants(of: try app.snapshot()).filter { $0.elementType == .scrollView }
+        guard let page = scrollViews.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }) else {
+            throw FrameWalkError.missingElement("a scrolling page in scenario \(scenario.name)")
+        }
+        var positions: [String: CGFloat] = [:]
+        var repeatedKeys: Set<String> = []
+        for element in Self.descendants(of: page) where !element.label.isEmpty {
+            let key = "\(element.elementType.rawValue)|\(element.label)"
+            if positions.updateValue(element.frame.minY, forKey: key) != nil { repeatedKeys.insert(key) }
+        }
+        return positions.filter { !repeatedKeys.contains($0.key) }
+    }
+
+    private func distanceScrolled(from before: [String: CGFloat], to after: [String: CGFloat]) throws -> CGFloat {
+        let moves = before.compactMap { key, position in after[key].map { (position - $0).rounded() } }
+        let countsByMove = Dictionary(grouping: moves, by: { $0 }).mapValues(\.count)
+        guard let commonest = countsByMove.max(by: { $0.value < $1.value }) else {
+            throw FrameWalkError.missingElement("a labelled element to measure the scroll by in scenario \(scenario.name)")
+        }
+        return commonest.key
+    }
+
+    private static func descendants(of element: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+        element.children.flatMap { [$0] + descendants(of: $0) }
     }
 
     private static let findNotePromptIdentifierPrefix = "find-note-prompt-string-"
@@ -369,6 +412,7 @@ enum FrameWalkError: Error, CustomStringConvertible {
     case stateEndedBeforeCapture(String)
     case actionHadNoEffect(String)
     case pictureKeptMoving(String)
+    case scrollMissedItsTarget(String)
     case unreadableShard(String)
     case unknownScenarios([String])
 
@@ -379,6 +423,7 @@ enum FrameWalkError: Error, CustomStringConvertible {
         case .stateEndedBeforeCapture(let frame): "The success state had already ended when \(frame) was captured"
         case .actionHadNoEffect(let action): "\(action) had no effect, even when repeated"
         case .pictureKeptMoving(let scenario): "The screen never came to rest in scenario \(scenario)"
+        case .scrollMissedItsTarget(let scroll): "\(scroll)"
         case .unreadableShard(let description): "Shard '\(description)' is not 'index/count' with index below count"
         case .unknownScenarios(let names): "The catalogue has no scenarios named \(names.joined(separator: ", "))"
         }

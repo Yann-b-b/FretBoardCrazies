@@ -45,8 +45,5 @@ struct FindThemAllResult: Equatable {
     let noteCount: Int
     let wrongTaps: Int
     let seconds: TimeInterval
-    let stars: Int
-    let bestStars: Int
-    let isNewBest: Bool
-    let feathersJustUnlocked: [Cosmetic]
+    let award: BonusStarAward
 }

@@ -68,13 +68,10 @@ struct FindThemAllView: View {
         case .finished(let result):
             BonusResultCard(
                 heading: "\(bonus.title) · all found",
-                stars: result.stars,
+                award: result.award,
                 score: "\(result.wrongTaps)",
                 scoreCaption: "\(result.wrongTaps == 1 ? "wrong tap" : "wrong taps") in \(Self.seconds(result.seconds))",
-                isNewBest: result.isNewBest,
-                bestStars: result.bestStars,
                 nextStarNote: Self.nextStarNote(after: result),
-                feathersJustUnlocked: result.feathersJustUnlocked,
                 onAgain: viewModel.start,
                 onReturn: bonus.onReturn
             )
@@ -86,7 +83,7 @@ struct FindThemAllView: View {
     }
 
     static func nextStarNote(after result: FindThemAllResult) -> String {
-        switch result.stars {
+        switch result.award.stars {
         case BonusStars.perStop:
             "All \(BonusStars.perStop) stars"
         case 2:

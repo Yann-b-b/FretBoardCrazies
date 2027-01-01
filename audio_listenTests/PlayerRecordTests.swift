@@ -208,6 +208,7 @@ struct PlayerRecordTests {
         let defaults = emptyDefaults()
         defaults.set(Data("not json".utf8), forKey: PlayerRecordStore.userDefaultsKey)
         #expect(PlayerRecordStore(defaults: defaults).load() == .none)
+        #expect(defaults.data(forKey: PlayerRecordStore.userDefaultsKey + StoredJSON.unreadableSuffix) == Data("not json".utf8))
     }
 
     @Test func storeRebuildsOnceFromHistoryAndTheOldPerInstrumentAchievements() throws {

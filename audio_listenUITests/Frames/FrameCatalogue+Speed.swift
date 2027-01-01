@@ -8,7 +8,7 @@ extension FrameCatalogue {
     private static let comboAtTheSixthStep = 300
     private static let comboAtTheLastStep = 2000
     private static let comboPastTheThirdStep = 60
-    private static let spaceModeRowPoints: CGFloat = 330
+    private static let spaceModeRowPoints: CGFloat = 340
     private static let spaceModeKey = "-spaceMode"
 
     private static func spaceArguments(isOn: Bool) -> [String] {
