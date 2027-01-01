@@ -210,7 +210,7 @@ struct PathMapView: View {
     }
 
     private func stop(for bonusStop: PathBonusStop) -> some View {
-        let isOpen = progress.isComplete(bonusStop.boss)
+        let isOpen = bonusStop.isOpen(in: progress)
         let isSelected = bonusStop == selectedBonusStop
         let mode = shownMode(of: bonusStop)
         let stars = bonus.stars(of: bonusStop, in: mode)

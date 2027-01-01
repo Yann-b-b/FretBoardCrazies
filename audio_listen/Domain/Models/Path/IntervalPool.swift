@@ -1,11 +1,33 @@
 import Foundation
 
+struct IntervalShape: Equatable {
+    let stringsTowardTheFirst: Int
+    let fretsUp: Int
+
+    init(from root: FretPosition, to place: FretPosition) {
+        stringsTowardTheFirst = root.string - place.string
+        fretsUp = place.fret - root.fret
+    }
+
+    var reach: Int { abs(stringsTowardTheFirst) + abs(fretsUp) }
+}
+
 struct IntervalQuestion: Equatable {
     let root: FretPosition
     let rootNote: Note
     let interval: Interval
     let targetNote: Note
     let answers: Set<FretPosition>
+
+    var nearestAnswer: FretPosition? {
+        answers.min { first, second in
+            (shape(to: first).reach, first.string, first.fret) < (shape(to: second).reach, second.string, second.fret)
+        }
+    }
+
+    func shape(to place: FretPosition) -> IntervalShape {
+        IntervalShape(from: root, to: place)
+    }
 
     static func all(from roots: [DrillItemKey], asking intervals: [Interval], on instrument: Instrument, frets: ClosedRange<Int>) -> [IntervalQuestion] {
         roots.flatMap { root -> [IntervalQuestion] in
@@ -29,9 +51,10 @@ struct IntervalQuestion: Equatable {
 
 struct IntervalPool: Equatable {
     static let frets = 0...PathNeck.lastFret
-    static let intervalsAddedAtEachStop: [[Interval]] = [[.octave, .fifth], [.fourth, .majorThird], [.minorThird]]
+    static let intervalsAddedAtEachStop: [[Interval]] = [[.fifth, .octave], [.majorThird, .minorThird], [.fourth]]
 
     let intervals: [Interval]
+    let newIntervals: [Interval]
     let questions: [IntervalQuestion]
 
     static func bossOrdinalsOfTheStops(among bossCount: Int) -> [Int] {
@@ -41,10 +64,20 @@ struct IntervalPool: Equatable {
         return ordinals.enumerated().filter { $0.offset == ordinals.lastIndex(of: $0.element) }.map(\.element)
     }
 
-    static func intervals(atBossOrdinal ordinal: Int, among bossCount: Int) -> [Interval] {
+    private static func stepsReached(atBossOrdinal ordinal: Int, among bossCount: Int) -> [Int] {
         let stopCount = intervalsAddedAtEachStop.count
-        let lastStepReached = (1...stopCount).last { max(0, $0 * bossCount / stopCount - 1) <= ordinal }
-        return lastStepReached.map { Array(intervalsAddedAtEachStop.prefix($0).joined()) } ?? []
+        return (1...stopCount).filter { max(0, $0 * bossCount / stopCount - 1) <= ordinal }
+    }
+
+    static func intervals(atBossOrdinal ordinal: Int, among bossCount: Int) -> [Interval] {
+        let stepCount = stepsReached(atBossOrdinal: ordinal, among: bossCount).count
+        return Array(intervalsAddedAtEachStop.prefix(stepCount).joined())
+    }
+
+    static func newIntervals(atBossOrdinal ordinal: Int, among bossCount: Int) -> [Interval] {
+        let stepsFirstReachedHere = stepsReached(atBossOrdinal: ordinal, among: bossCount)
+            .filter { max(0, $0 * bossCount / intervalsAddedAtEachStop.count - 1) == ordinal }
+        return stepsFirstReachedHere.flatMap { intervalsAddedAtEachStop[$0 - 1] }
     }
 
     static func forStop(atBossOrdinal ordinal: Int, among bossCount: Int, after boss: PathStage, in stages: [PathStage], on instrument: Instrument) -> IntervalPool? {
@@ -54,23 +87,22 @@ struct IntervalPool: Equatable {
         let roots = taught.filter { seen.insert($0).inserted }
         let questions = IntervalQuestion.all(from: roots, asking: intervals, on: instrument, frets: frets)
         guard !questions.isEmpty else { return nil }
-        return IntervalPool(intervals: intervals, questions: questions)
+        return IntervalPool(intervals: intervals, newIntervals: newIntervals(atBossOrdinal: ordinal, among: bossCount), questions: questions)
     }
 }
 
 struct IntervalDemo: Equatable {
     static let seenIDPrefix = "interval-finder-demo"
-    static let clearestInterval = Interval.fifth
 
     let question: IntervalQuestion
 
-    static func seenID(instrumentFamilyID: String) -> String {
-        "\(seenIDPrefix).\(instrumentFamilyID)"
+    static func seenID(stopID: String, instrumentFamilyID: String) -> String {
+        "\(seenIDPrefix).\(stopID).\(instrumentFamilyID)"
     }
 
-    static func make(from questions: [IntervalQuestion]) -> IntervalDemo? {
-        let naturalRoots = questions.filter { $0.rootNote.name.isNatural && $0.root.fret > 0 }
-        let question = naturalRoots.first { $0.interval == clearestInterval } ?? questions.first
+    static func make(from pool: IntervalPool) -> IntervalDemo? {
+        let naturalRoots = pool.questions.filter { $0.rootNote.name.isNatural && $0.root.fret > 0 }
+        let question = naturalRoots.first { $0.interval == pool.newIntervals.first } ?? pool.questions.first
         return question.map(IntervalDemo.init)
     }
 }

@@ -62,11 +62,11 @@ final class IntervalFinderViewModel: ObservableObject {
         self.lessons = lessons
         self.notePlayer = notePlayer
         self.playsNotesOnTap = playsNotesOnTap
-        demo = IntervalDemo.make(from: pool.questions)
+        demo = IntervalDemo.make(from: pool)
     }
 
     private var demoSeenID: String {
-        IntervalDemo.seenID(instrumentFamilyID: instrument.familyID)
+        IntervalDemo.seenID(stopID: stopID, instrumentFamilyID: instrument.familyID)
     }
 
     func start() {
@@ -132,7 +132,11 @@ final class IntervalFinderViewModel: ObservableObject {
         }
         let index = min(Int(randomUnit() * Double(candidates.count)), candidates.count - 1)
         questionNumber += 1
-        state = .asked(candidates[index])
+        let question = candidates[index]
+        state = .asked(question)
+        if playsNotesOnTap() {
+            notePlayer.play(question.rootNote, on: instrument)
+        }
     }
 
     private func finish() {

@@ -102,7 +102,7 @@ final class PathViewModel: ObservableObject {
     }
 
     func isOpen(_ bonusStop: PathBonusStop) -> Bool {
-        progress.isComplete(bonusStop.boss)
+        bonusStop.isOpen(in: progress)
     }
 
     func bonusRun(for bonusStop: PathBonusStop, in mode: PathBonusMode, style: NotationStyle) -> PathBonusRun {

@@ -61,6 +61,17 @@ struct PathBonusStop: Identifiable, Equatable {
         }
     }
 
+    var opensFromTheStart: Bool {
+        switch kind {
+        case .byEar, .findThemAll: false
+        case .intervals: true
+        }
+    }
+
+    func isOpen(in progress: PathProgress) -> Bool {
+        opensFromTheStart || progress.isComplete(boss)
+    }
+
     var stopName: String {
         switch kind {
         case .byEar: "By ear"

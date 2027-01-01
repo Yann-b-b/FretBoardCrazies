@@ -250,6 +250,10 @@ extension FrameCatalogue {
             try walker.tapButton("Start", effect: .shows("End"))
             try walker.capture("refused", expect: "Under the fretboard an unfilled pill 'Not listening' with a crossed-out microphone and a quiet 'Listen again' button beside it, centred, no note buttons; at the left of the bottom row, in the accent colour and in full on at most two lines, 'To answer by voice, turn on Microphone and Speech Recognition for FretBoardMastery in Settings.', not touching End")
         },
+        FrameScenario(name: "path-intervals-open", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
+            try walker.tapButton("Interval finder after stage 7", effect: .selectsTheButton)
+            try walker.capture("new-player", expect: "A new player's trail slid along to the stage 7 boss, which is still a locked stone: the Intervals stop after it is an open signpost with a ruler badge in full colour and the selection ring, unlike the grey locked By ear stop beside it; left card 'BONUS · AFTER STAGE 7', 'Interval finder' with three star outlines and the bonus note ending 'You have 0.'; right card 'Interval finder' with 'A note is shown; tap the fifth or octave above it. 6, 8, and 10 of 10 right first time earn the stars.' and a wide accent 'Start' button, not greyed")
+        },
         FrameScenario(name: "path-bonus-locked", fixture: FrameFixtureConfiguration(startingTab: .path)) { walker in
             try walker.capture("map", expect: "A new player's trail: after the locked stage 4 boss a small grey locked stone with a dark-orange ear badge, three faint tiny star outlines and a grey 'BY EAR' label, smaller than the stops around it and touching none of them")
             try walker.tapButton(earStopAfterTheFirstBoss, effect: .selectsTheButton)

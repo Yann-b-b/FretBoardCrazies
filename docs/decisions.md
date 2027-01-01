@@ -2213,3 +2213,32 @@ with the drill). Both names on a chip (does not fit at 26 points).
 **Touches:** `PathLookedAtMemory.swift`, `PathViewModel.swift`, `AppDependencyContainer.swift`,
 `Interval.swift`, `NotationStyle.swift`, `CircleOfFifthsWheel.swift`. Open: a C# question lights
 D♭ on the wheel, which a beginner may not connect.
+
+## 2027-01-01 — Interval stops are open from the start and follow how intervals are taught
+**Choice:**
+- The three Interval finder stops no longer wait for their boss (`PathBonusStop.opensFromTheStart`).
+  By ear and Find them all still do.
+- The stops add intervals in the order fifth and octave, then major and minor third, then fourth.
+- A right answer is followed by its shape from the root and what the interval is for ("From C#:
+  next string, 2 frets up. Root plus fifth is a power chord."). The shape is read from the place
+  tapped, so the one-fret shift at the B string appears without a special case.
+- Each stop opens once on a demo of its own first new interval, with the nearest shape.
+- The root sounds when a question appears, if tap sounds are on.
+- The answer rule is unchanged: any place of the exact pitch, frets 0 to 12.
+**Why:** The owner asked on 2027-01-01 to "unlock these", then to "explain why fourth fifth and
+whatever is important and do research on how and why people learn it ... and then implement
+that", and said of the exact-pitch rule "no need to change". The research (web lessons from
+StringKick, FaChords, TrueFire, Hub Guitar, Blues Guitar Institute, Musical U, bass courses)
+agrees that intervals are taught as movable shapes from a root, chord tones first, ascending
+first, a few at a time, playing root then interval and saying interval and note name. No source
+found puts the fourth ahead of the thirds.
+**Considered:** Descending intervals (bass teaching calls the note a fourth below "the fifth
+below", a naming trap). Sevenths and sixths (second wave in every ordering found). Restricting
+the first stop's roots to the two lowest strings (the Path's first seven stages already are
+mostly those). Singing (no way to check it).
+**Prompted by:** The owner's questions after playing the first build on the phone.
+**Touches:** `IntervalPool.swift`, `IntervalCopy.swift`, `IntervalFinderViewModel.swift`,
+`IntervalFinderView.swift`, `PathBonusStop.swift`, `PathMapView.swift`, `PathViewModel.swift`.
+Open: the frames of `path-intervals` and `path-intervals-open` were not captured or opened after
+this change (the owner needed the laptop), so their approved copies and `expect` texts are stale
+and the next capture will report them; the research is teacher consensus, not trials.

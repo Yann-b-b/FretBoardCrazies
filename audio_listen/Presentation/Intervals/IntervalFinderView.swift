@@ -109,7 +109,7 @@ struct IntervalFinderView: View {
                 Text("A distance is a shape")
                     .font(Typeface.sectionTitle)
                     .foregroundStyle(Palette.ink)
-                Text("The \(targetName) dots are the \(demo.question.interval.name) above this \(rootName). Start from any other note and its \(demo.question.interval.name) sits the same shape away.")
+                Text(Self.demoLine(demo.question, rootName: rootName, targetName: targetName))
                     .font(Typeface.caption)
                     .foregroundStyle(Palette.ink)
                     .lineLimit(2)
@@ -134,6 +134,11 @@ struct IntervalFinderView: View {
         .buttonStyle(.sticker)
         .keyboardShortcut(.space, modifiers: [])
         .frame(maxWidth: .infinity)
+    }
+
+    static func demoLine(_ question: IntervalQuestion, rootName: String, targetName: String) -> String {
+        let nearest = question.nearestAnswer.map { "; the nearest is \(question.shape(to: $0).inWords)" } ?? ""
+        return "The \(targetName) dots are the \(question.interval.name) above this \(rootName)\(nearest). \(question.interval.whatItIsFor)"
     }
 
     private func sorted(_ positions: Set<FretPosition>) -> [FretPosition] {
@@ -186,11 +191,18 @@ struct IntervalFinderView: View {
             onNext: viewModel.next,
             showsNext: foundPosition != nil
         ) {
-            Label(statusLine(question, rootName: rootName, targetName: targetName, isFound: foundPosition != nil), systemImage: statusImage(isFound: foundPosition != nil))
-                .font(Typeface.body)
-                .foregroundStyle(foundPosition == nil ? Palette.inkSoft : Palette.jade)
-                .lineLimit(1)
-                .minimumScaleFactor(Typeface.tightFitScale)
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                Label(statusLine(question, rootName: rootName, targetName: targetName, isFound: foundPosition != nil), systemImage: statusImage(isFound: foundPosition != nil))
+                    .font(Typeface.body)
+                    .foregroundStyle(foundPosition == nil ? Palette.inkSoft : Palette.jade)
+                if let foundPosition {
+                    Text("From \(rootName): \(question.shape(to: foundPosition).inWords). \(question.interval.whatItIsFor)")
+                        .font(Typeface.caption)
+                        .foregroundStyle(Palette.inkSoft)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(Typeface.tightFitScale)
         }
     }
 

@@ -214,6 +214,13 @@ struct PathViewModelTests {
         #expect(viewModel.stageWhoseReasonIsOnShow == stages[4])
     }
 
+    @Test func everyIntervalStopIsOpenToANewPlayer() {
+        let viewModel = makeViewModel()
+        let intervalStops = viewModel.bonus.stops.filter { $0.modes == [.intervalFinder] }
+        #expect(intervalStops.count == 3)
+        #expect(intervalStops.allSatisfy(viewModel.isOpen))
+    }
+
     @Test func aBonusStopOpensOnceItsBossIsFinishedAndNeverCountsAsAStage() throws {
         let stages = GuidedPath.stages(for: Instruments.guitar)
         let locked = makeViewModel()

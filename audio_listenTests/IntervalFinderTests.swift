@@ -57,6 +57,22 @@ struct IntervalQuestionTests {
         #expect(question.answers == [FretPosition(string: 5, fret: 10), FretPosition(string: 4, fret: 5), FretPosition(string: 3, fret: 0)])
     }
 
+    @Test func theNearestAnswerAndItsShapeAreReadFromTheRoot() throws {
+        let question = try #require(IntervalQuestion.all(from: [DrillItemKey(noteName: .c, string: 5)], asking: [.fifth], on: guitar, frets: IntervalPool.frets).first)
+        let nearest = try #require(question.nearestAnswer)
+        #expect(nearest == FretPosition(string: 4, fret: 5))
+        #expect(question.shape(to: nearest).inWords == "next string, 2 frets up")
+        #expect(question.shape(to: FretPosition(string: 5, fret: 10)).inWords == "same string, 7 frets up")
+        #expect(question.shape(to: FretPosition(string: 3, fret: 0)).inWords == "2 strings over, 3 frets back")
+    }
+
+    @Test func theShapeShiftsOneFretWhereTheTuningDoes() throws {
+        let fromTheGString = try #require(IntervalQuestion.all(from: [DrillItemKey(noteName: .a, string: 3)], asking: [.fourth], on: guitar, frets: IntervalPool.frets).first)
+        #expect(fromTheGString.shape(to: try #require(fromTheGString.nearestAnswer)).inWords == "next string, 1 fret up")
+        let fromTheDString = try #require(IntervalQuestion.all(from: [DrillItemKey(noteName: .e, string: 4)], asking: [.fourth], on: guitar, frets: IntervalPool.frets).first)
+        #expect(fromTheDString.shape(to: try #require(fromTheDString.nearestAnswer)).inWords == "next string, same fret")
+    }
+
     @Test func anIntervalThatLeavesTheNeckIsNotAsked() {
         let highA = DrillItemKey(noteName: .a, string: 1)
         let questions = IntervalQuestion.all(from: [highA], asking: [.fifth, .octave], on: guitar, frets: IntervalPool.frets)
@@ -96,10 +112,19 @@ struct IntervalStopTests {
     @Test func guitarHasThreeStopsThatAddIntervalsAlongTheBosses() {
         #expect(intervalStops.map(\.boss.number) == [7, 15, 24])
         #expect(intervalStops.map(intervals) == [
-            [.octave, .fifth],
-            [.octave, .fifth, .fourth, .majorThird],
-            [.octave, .fifth, .fourth, .majorThird, .minorThird]
+            [.fifth, .octave],
+            [.fifth, .octave, .majorThird, .minorThird],
+            [.fifth, .octave, .majorThird, .minorThird, .fourth]
         ])
+    }
+
+    @Test func eachStopNamesTheIntervalsItAddsAndDemonstratesTheFirst() {
+        let pools = intervalStops.compactMap { stop -> IntervalPool? in
+            guard case .intervals(let pool) = stop.kind else { return nil }
+            return pool
+        }
+        #expect(pools.map(\.newIntervals) == [[.fifth, .octave], [.majorThird, .minorThird], [.fourth]])
+        #expect(pools.map { IntervalDemo.make(from: $0)?.question.interval } == [.fifth, .majorThird, .fourth])
     }
 
     @Test func aStopIsAnsweredByTappingAndNamedForThePath() throws {
@@ -124,14 +149,14 @@ struct IntervalStopTests {
         #expect(IntervalPool.bossOrdinalsOfTheStops(among: 1) == [0])
         #expect(IntervalPool.intervals(atBossOrdinal: 0, among: 1) == Array(IntervalPool.intervalsAddedAtEachStop.joined()))
         #expect(IntervalPool.bossOrdinalsOfTheStops(among: 2) == [0, 1])
-        #expect(IntervalPool.intervals(atBossOrdinal: 0, among: 2) == [.octave, .fifth, .fourth, .majorThird])
+        #expect(IntervalPool.intervals(atBossOrdinal: 0, among: 2) == [.fifth, .octave, .majorThird, .minorThird])
         #expect(IntervalPool.bossOrdinalsOfTheStops(among: 0).isEmpty)
     }
 
     @Test func theRulesNameTwoIntervalsAndCountMore() throws {
         let first = try #require(intervalStops.first)
         let last = try #require(intervalStops.last)
-        #expect(PathViewModel.rules(of: first, in: .intervalFinder, style: .letters) == "A note is shown; tap the octave or fifth above it. 6, 8, and 10 of 10 right first time earn the stars.")
+        #expect(PathViewModel.rules(of: first, in: .intervalFinder, style: .letters) == "A note is shown; tap the fifth or octave above it. 6, 8, and 10 of 10 right first time earn the stars.")
         #expect(PathViewModel.rules(of: last, in: .intervalFinder, style: .letters) == "A note is shown; tap one of 5 intervals above it. 6, 8, and 10 of 10 right first time earn the stars.")
     }
 }
@@ -141,8 +166,8 @@ struct IntervalFinderViewModelTests {
     private let scheduler = FakeScheduler()
     private let player = NotesPlayedByTaps()
     private let bonusStars = BonusStarsInTests()
-    private let seenDemo = PathLessonsInTests(seen: [IntervalDemo.seenID(instrumentFamilyID: guitar.familyID)])
     private static let stopID = "stop"
+    private let seenDemo = PathLessonsInTests(seen: [IntervalDemo.seenID(stopID: IntervalFinderViewModelTests.stopID, instrumentFamilyID: guitar.familyID)])
     private static let roots = [DrillItemKey(noteName: .c, string: 5), DrillItemKey(noteName: .g, string: 6)]
 
     private func makeViewModel(questionCount: Int = 3, lessons: PathLessonsInTests? = nil, playsNotesOnTap: Bool = true) -> IntervalFinderViewModel {
@@ -151,7 +176,7 @@ struct IntervalFinderViewModelTests {
         return IntervalFinderViewModel(
             instrument: guitar,
             stopID: Self.stopID,
-            pool: IntervalPool(intervals: intervals, questions: questions),
+            pool: IntervalPool(intervals: intervals, newIntervals: intervals, questions: questions),
             questionCount: questionCount,
             scheduler: scheduler,
             randomUnit: { 0 },
@@ -231,6 +256,16 @@ struct IntervalFinderViewModelTests {
         #expect(viewModel.lastWrongPosition == nil)
     }
 
+    @Test func theDemoIsSeenOncePerStop() {
+        let lessons = PathLessonsInTests(seen: [IntervalDemo.seenID(stopID: "another stop", instrumentFamilyID: guitar.familyID)])
+        let viewModel = makeViewModel(lessons: lessons)
+        viewModel.start()
+        guard case .demo = viewModel.state else {
+            Issue.record("A stop whose demo was not seen did not open on it")
+            return
+        }
+    }
+
     @Test func theNextQuestionFollowsOnItsOwnAndIsNeverTheSameOneAgain() throws {
         let viewModel = makeViewModel()
         viewModel.start()
@@ -282,11 +317,12 @@ struct IntervalFinderViewModelTests {
         sounding.start()
         let place = try rightPlace(for: sounding)
         sounding.tap(place)
-        #expect(player.played == [try #require(guitar.note(at: place.string, fret: place.fret))])
+        let root = try #require(sounding.state.question?.rootNote)
+        #expect(player.played == [root, try #require(guitar.note(at: place.string, fret: place.fret))])
         let silent = makeViewModel(playsNotesOnTap: false)
         silent.start()
         silent.tap(try rightPlace(for: silent))
-        #expect(player.played.count == 1)
+        #expect(player.played.count == 2)
     }
 
     @Test func tapsAfterTheQuestionIsFoundChangeNothing() throws {
